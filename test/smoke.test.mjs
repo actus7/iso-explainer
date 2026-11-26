@@ -24,6 +24,9 @@ for (const file of courses) {
     const { errors, warnings } = resolveCourse(await loadCourse(file), { baseDir: path.dirname(file) });
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
+    // validate.mjs adds geometry checks on top of resolveCourse
+    const out = execFileSync(process.execPath, [CLI, 'validate', file], { encoding: 'utf8' });
+    assert.match(out, / 0 warning\(s\)/, out);
   });
 
   test(`${name} builds a self-contained HTML through the CLI`, () => {
@@ -33,6 +36,15 @@ for (const file of courses) {
     assert.match(html, /window\.__COURSE__ = \{/);
     assert.doesNotMatch(html, /\{\{[A-Z_]+\}\}/, 'unreplaced template placeholder');
     assert.doesNotMatch(html, /<script[^>]+src=/, 'external script: output must be self-contained');
+  });
+}
+
+// The GitHub Pages gallery must be rebuilt whenever the runtime or an example changes.
+for (const [page, example] of [['curso', 'engenharia-na-pratica.course'], ['arquitetura', 'arquitetura-pedidos.docs'], ['historia', 'historia-pedidos.story'], ['catalogo', 'catalogo-looks.course']]) {
+  test(`docs/${page}.html is up to date with examples/${example}.json`, () => {
+    const out = path.join(tmp, `docs-${page}.html`);
+    execFileSync(process.execPath, [CLI, 'build', path.join(ROOT, 'examples', `${example}.json`), '-o', out], { stdio: 'pipe' });
+    assert.ok(fs.readFileSync(out, 'utf8') === fs.readFileSync(path.join(PKG, 'docs', `${page}.html`), 'utf8'), `run: npx iso-explainer build skills/iso-explainer/examples/${example}.json -o docs/${page}.html`);
   });
 }
 

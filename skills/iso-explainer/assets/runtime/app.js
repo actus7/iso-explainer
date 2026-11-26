@@ -198,7 +198,7 @@ document.querySelector('#app').innerHTML = `
       ${tabs.length ? `<nav class="drawer-nav">${navHTML('')}</nav>` : ''}
       <div class="tree-root">
         <svg width="22" height="18" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h4.3l2 2.2H17a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z" fill="currentColor"/></svg>
-        <span>${t('course')}</span><span class="tree-root__meta">${t('lessons', { n: FLAT.length })}</span>
+        <span>${t('course')}</span><span class="tree-root__meta">${t('lessons', { n: playable.length })}</span>
         <button class="icon-btn drawer-close" id="drawer-close" type="button" aria-label="${t('close')}">${I('x', { size: 18, stroke: 2.2 })}</button>
       </div>
       <nav class="course" id="course"></nav>
@@ -266,7 +266,7 @@ new ResizeObserver(syncHud).observe($('#legend'));
 // Phones: size the stage to the lesson's widest scene so the diagram fills the width instead of floating in empty space.
 function fitStageHeight() {
   const el = $('#stage'), L = LESSONS[X.lessonId];
-  if (document.documentElement.dataset.layout !== 'stack' || !L) { el.style.height = ''; return; }
+  if (document.documentElement.dataset.layout !== 'stack' || el.classList.contains('is-full') || !L) { el.style.height = ''; return; }
   let aspect = 0.45;
   for (const s of L.steps) { const b = stage.plans.get(s.scene)?.bounds; if (b) aspect = Math.max(aspect, (b[3] - b[1]) / Math.max(1, b[2] - b[0])); }
   const w = el.clientWidth - 12, want = Math.round(w * aspect * 1.08 + 64 + 46);
@@ -286,7 +286,11 @@ function setTheme(theme) {
   $('#theme-btn').innerHTML = I(theme === 'dark' ? 'sun' : 'moon', { size: 17, stroke: 2 });
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = theme === 'dark' ? '#211e1a' : '#f4ebe0';
   stage.retheme(); renderInlineCard();
-  if (typeof inspect !== 'undefined' && inspect) { inspect.stage?.retheme(); if (inspect.data.kind === 'html') $('#inspect-body iframe').srcdoc = figureDoc(inspect.data); }
+  if (typeof inspect !== 'undefined' && inspect) {
+    inspect.stage?.retheme();
+    const fr = $('#inspect-body iframe');
+    if (fr) { if (inspect.data.htmlDark) fr.srcdoc = figureDoc(inspect.data); else fr.contentWindow?.postMessage({ isx: 'theme', dark: theme === 'dark' }, '*'); }
+  }
 }
 $('#theme-btn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 setTheme(document.documentElement.dataset.theme || 'light');
@@ -499,15 +503,15 @@ function go(lessonId, step) {
   location.hash = `#/${lessonId}/${step + 1}`;
 }
 function parseHash() {
-  const m = /^#\/([\w-]+)\/(\d+)$/.exec(location.hash);
-  if (m && LESSONS[m[1]]) return { lessonId: m[1], step: Math.max(0, Math.min(LESSONS[m[1]].steps.length - 1, m[2] - 1)) };
+  const m = /^#\/([\w-]+)\/(\d+)(?:\/([\w-]+))?$/.exec(location.hash); // #/lesson/step[/entity-with-inside]
+  if (m && LESSONS[m[1]]) return { lessonId: m[1], step: Math.max(0, Math.min(LESSONS[m[1]].steps.length - 1, m[2] - 1)), open: m[3] || null };
   const last = store.get('last', null);
   if (last && LESSONS[last.lessonId]) return last;
   return { lessonId: playable[0].id, step: 0 };
 }
 function route() {
   closeInside(true);
-  const { lessonId, step } = parseHash();
+  const { lessonId, step, open } = parseHash();
   const L = LESSONS[lessonId], info = FLAT.find((l) => l.id === lessonId), fresh = lessonId !== X.lessonId, prev = X.step;
   X.lessonId = lessonId; X.step = step; store.set('last', { lessonId, step });
   X.seen[lessonId] = Math.max(X.seen[lessonId] ?? -1, step); store.set('seen', X.seen);
@@ -524,6 +528,7 @@ function route() {
   updateHud(L, L.steps[step].metrics, !fresh);
   document.title = `${L.title} · ${META.title || brand.name}`;
   speakStep();
+  if (open) scheduleInsideOpen(() => { const e = stage.ents.get(open)?.cur; if (e?.inside) openInside(open, e); }, reduced ? 0 : 900);
 }
 addEventListener('hashchange', route);
 
@@ -537,10 +542,17 @@ function replay() {
 function syncPause() { $('#pause').innerHTML = `${I(stage.paused ? 'play' : 'pause', { size: 15, stroke: 2 })}<span>${stage.paused ? t('play') : t('pause')}</span>`; $('#pause').classList.toggle('is-on', stage.paused); }
 const togglePause = () => { stage.paused = !stage.paused; syncPause(); };
 $('#replay').onclick = replay; $('#pause').onclick = togglePause; $('#fit').onclick = () => stage.fit(); syncPause();
-$('#expand').onclick = () => { const on = !$('#stage').classList.contains('is-full'); $('#stage').classList.toggle('is-full', on); document.documentElement.classList.toggle('stage-full', on); $('#expand').innerHTML = I(on ? 'minimize-2' : 'maximize-2', { size: 15, stroke: 2 }); };
+$('#expand').onclick = () => {
+  const on = $('#stage').classList.toggle('is-full'), button = $('#expand');
+  document.documentElement.classList.toggle('stage-full', on);
+  button.setAttribute('aria-pressed', String(on));
+  button.innerHTML = I(on ? 'minimize-2' : 'maximize-2', { size: 15, stroke: 2 });
+  fitStageHeight();
+};
 addEventListener('keydown', (ev) => {
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); openPalette(); return; }
   if (!$('#palette').hidden || ev.target.closest('input, textarea')) return;
+  if (ev.key === 'Escape' && insideOpenTimer !== null && !inspect) { closeInside(); return; }
   if (inspect) {
     if (ev.key === 'Escape') closeInside();
     else if (inspect.stage && ev.key === 'ArrowRight') { ev.preventDefault(); insideGo(inspect.step + 1); }
@@ -559,6 +571,16 @@ addEventListener('keydown', (ev) => {
 /* ───────────── inside: drill-down into an entity ───────────── */
 const INS = C.insides || {};
 var inspect = null; // { data, stage?, step, trail }
+var opener = null; // id of the stage box whose inside is open (focus returns to it)
+let insideOpenTimer = null;
+function scheduleInsideOpen(open, delay) {
+  clearTimeout(insideOpenTimer);
+  const hash = location.hash;
+  insideOpenTimer = setTimeout(() => {
+    insideOpenTimer = null;
+    if (location.hash === hash) open();
+  }, delay);
+}
 const entLabel = (e) => (Array.isArray(e?.label) ? e.label.join(' ') : e?.label) || '';
 function insideList(st) {
   const list = Object.entries(st.scene.entities || {}).filter(([, e]) => e.inside && INS[e.inside]);
@@ -574,8 +596,11 @@ function openInside(id, ent, nested = false) {
   const data = INS[ent?.inside]; if (!data) return;
   const trail = nested && inspect ? [...inspect.trail, entLabel(ent) || id] : [entLabel(ent) || id];
   if (inspect) { inspect.stage?.destroy(); inspect = null; }
-  if (!nested) { stage.focusOn(id); setTimeout(() => showInside(data, trail), reduced ? 0 : 340); }
-  else showInside(data, trail);
+  if (!nested) {
+    opener = id;
+    history.replaceState(null, '', `#/${X.lessonId}/${X.step + 1}/${id}`); // shareable: the link reopens this view
+    stage.focusOn(id); scheduleInsideOpen(() => showInside(data, trail), reduced ? 0 : 340);
+  } else showInside(data, trail);
 }
 function showInside(data, trail) {
   const box = $('#inspect'), body = $('#inspect-body');
@@ -584,12 +609,9 @@ function showInside(data, trail) {
   $('#inspect-title').textContent = data.title || trail.at(-1);
   body.className = `inspect__body inspect__body--${data.kind}`;
   const caption = data.summary ? `<p class="inspect__caption">${data.summary}</p>` : '';
-  if (data.kind === 'html') {
-    body.innerHTML = `<iframe class="inspect__frame" sandbox="allow-scripts" title="${esc(data.title || '')}"></iframe>${caption}`;
+  if (data.kind === 'html' || data.kind === 'svg') { // figures run sandboxed: their ids, CSS and scripts can't touch ours
+    body.innerHTML = `<iframe class="inspect__frame" sandbox="allow-scripts" title="${esc(data.title || '')}"${data.height ? ` style="height:${+data.height}px"` : ''}></iframe>${caption}`;
     body.querySelector('iframe').srcdoc = figureDoc(data);
-    inspect = { data, trail };
-  } else if (data.kind === 'svg') {
-    body.innerHTML = `<div class="inspect__svg">${data.svg}</div>${caption}`;
     inspect = { data, trail };
   } else {
     body.innerHTML = `<div class="inspect__stage"><div class="inspect__chips" id="inspect-chips"></div><div class="inspect__canvas" id="inspect-canvas"></div><div class="stage__legend inspect__legend" id="inspect-legend"></div></div><aside class="inspect__text" id="inspect-text"></aside>`;
@@ -602,13 +624,24 @@ function showInside(data, trail) {
   }
   setTimeout(() => $('#inspect-close').focus({ preventScroll: true }), 30);
 }
-// Embedded figures can't see our theme: use htmlDark if given, else tell the page via data-theme on its root.
+// Embedded figures run in a sandboxed iframe. A small bridge goes in first: it sets data-theme on the
+// figure's <html> (and on <body class="iso"> for anatomy-kit pages), follows theme changes sent by
+// postMessage without reloading, and hands Esc back to us so the dialog closes from inside the figure.
+const FIGURE_BRIDGE = (theme) => `<script>(function(){var d=document.documentElement;function th(k){d.dataset.theme=k;d.style.colorScheme=k;var b=document.body;if(b&&b.classList.contains('iso'))b.dataset.theme=k}th(${JSON.stringify(theme)});addEventListener('DOMContentLoaded',function(){th(d.dataset.theme)});addEventListener('message',function(e){var m=e.data;if(m&&m.isx==='theme')th(m.dark?'dark':'light')});addEventListener('keydown',function(e){if(e.key==='Escape')parent.postMessage({isx:'key',key:e.key},'*')})})()</` + 'script>';
 function figureDoc(data) {
   const dark = document.documentElement.dataset.theme === 'dark';
   if (dark && data.htmlDark) return data.htmlDark;
-  const tag = `<script>document.documentElement.dataset.theme=${JSON.stringify(dark ? 'dark' : 'light')};document.documentElement.style.colorScheme=${JSON.stringify(dark ? 'dark' : 'light')}</` + 'script>';
-  return /<head[^>]*>/i.test(data.html) ? data.html.replace(/<head[^>]*>/i, (m) => m + tag) : tag + data.html;
+  const html = data.kind === 'svg'
+    ? `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%}body{display:grid;place-items:center}svg{width:100%;height:100%}</style>${data.svg}`
+    : data.html;
+  const tag = FIGURE_BRIDGE(dark ? 'dark' : 'light');
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + tag) : tag + html;
 }
+addEventListener('message', (ev) => {
+  const fr = $('#inspect-body iframe');
+  if (!fr || ev.source !== fr.contentWindow || ev.data?.isx !== 'key') return;
+  if (ev.data.key === 'Escape') closeInside();
+});
 function insideGo(i) {
   if (!inspect?.stage) return;
   const d = inspect.data, n = d.steps.length;
@@ -639,12 +672,19 @@ $('#inspect-body').addEventListener('click', (ev) => {
   else if (c && inspect?.stage) openInside(c.dataset.inspect, inspect.stage.ents.get(c.dataset.inspect)?.cur, true);
 });
 function closeInside(instant = false) {
-  if (!inspect) return;
-  inspect.stage?.destroy(); inspect = null;
+  const pending = insideOpenTimer !== null;
+  clearTimeout(insideOpenTimer); insideOpenTimer = null;
+  if (!inspect && !pending) return;
+  inspect?.stage?.destroy(); inspect = null;
   const box = $('#inspect'); box.classList.remove('is-on');
   const done = () => { if (!inspect) { box.hidden = true; $('#inspect-body').innerHTML = ''; } };
   instant ? done() : setTimeout(done, 240);
   stage.setView(null, !instant);
+  if (!instant && (opener || parseHash().open)) {
+    history.replaceState(null, '', `#/${X.lessonId}/${X.step + 1}`);
+    stage.ents.get(opener)?.el.focus?.({ preventScroll: true }); // focus goes back to the box that opened it
+  }
+  opener = null;
 }
 $('#inspect-close').onclick = () => closeInside();
 $('#inspect').addEventListener('click', (ev) => { if (ev.target === $('#inspect')) closeInside(); });

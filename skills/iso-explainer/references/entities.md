@@ -7,7 +7,7 @@ Tons de pílula (`tone`): `paper` (padrão) `red` `green` `amber` `violet` `blue
 
 ## block — serviço, componente, etapa
 
-Caixa isométrica arredondada com gradiente, brilho, bisel, contorno de tinta e sombra suave.
+Um **objeto** que faz o papel do componente (cancela, esteira, rack, prensa…) sobre um plinto na cor da entidade, com o nome numa plaqueta abaixo — ou, com `"look": "box"` / glyph sem look, a caixa isométrica clássica (gradiente, bisel, nome no topo). Catálogo: `references/looks.md`.
 
 | Campo | Padrão | Notas |
 |---|---|---|
@@ -25,6 +25,8 @@ Caixa isométrica arredondada com gradiente, brilho, bisel, contorno de tinta e 
 | `dim` | 0 | 1 = esmaecido (fora de foco) |
 | `pills` | `above` | `below` coloca medidor/tags embaixo (bom para blocos no topo da cena) |
 | `radius` | 9 | arredondamento |
+| `look` | pelo `glyph` | `gateway queue server balancer worker database cache external dlq scheduler llm webhook` ou `box` (cubo clássico) |
+| `items` | 3 | bandejas na `queue` / cartas na `dlq` (0–6) |
 
 Convenções de cor: azul = serviços/apps; laranja = borda/entrada (balanceador, gateway); amarelo = cache/fila/broker; roxo = workers/dados; verde = sucesso/saudável/armazenamento auxiliar; rosa = externo/terceiro/alerta (DLQ); cinza = dependência externa lenta (LLM, API de terceiro); teal = réplica/secundário.
 
@@ -34,7 +36,7 @@ Convenções de cor: azul = serviços/apps; laranja = borda/entrada (balanceador
 
 ## db — banco, armazenamento
 
-Cilindro. `r` (1.7) raio em unidades, `h` (38) altura px, `color` (`purple`), `glyph` (`database`; ex. `key-round`, `hard-drive`, `archive`), `label` (pílula à direita), `cpu` aqui é **nível de preenchimento** (uso de disco/carga), `heat`, `dead`, `tags`.
+Por padrão o look `database` (pilha de pratos com braço e medidor de vidro; `"look": "box"` volta ao cilindro). `r` (1.7) raio em unidades, `h` (38) altura px, `color` (`purple`), `glyph` (`database`; ex. `key-round`, `hard-drive`, `archive`), `label` (pílula à direita), `cpu` aqui é **nível de preenchimento** (uso de disco/carga), `heat`, `dead`, `tags`.
 
 ## crowd — usuários, clientes, tráfego
 
@@ -42,7 +44,7 @@ Laje com pessoinhas coloridas. Retângulo `x0,x1,y0,y1` (ou `at`/`x,y` + `size:[
 
 ## queue — fila visual
 
-Bolinhas enfileiradas. `x`, `y` = cabeça da fila; `n` = quantidade (fracionário anima a entrada); `dir` direção na grade (`[0,-1]` = ao longo de −y); `gap` espaçamento; `color`. Use junto de um `block` "Fila"/broker para mostrar backlog crescendo e esvaziando.
+Bolinhas enfileiradas. `x`, `y` = cabeça da fila (obrigatórios: o layout automático não posiciona `queue`); `n` = quantidade (fracionário anima a entrada); `dir` direção na grade (`[0,-1]` = ao longo de −y); `gap` espaçamento; `color`. Use junto de um `block` "Fila"/broker para mostrar backlog crescendo e esvaziando.
 
 ## zone — fronteira, região, camada
 

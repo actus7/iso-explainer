@@ -1,0 +1,599 @@
+{
+  "meta": {
+    "id": "catalogo-looks",
+    "title": "Catálogo de looks",
+    "description": "Os 12 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz.",
+    "locale": "pt-BR",
+    "brand": {
+      "name": "iso-explainer",
+      "highlight": "explainer"
+    }
+  },
+  "metricDefs": {
+    "rps": {
+      "label": "Vazão",
+      "icon": "activity",
+      "format": "number",
+      "unit": "req/s",
+      "higher": true
+    },
+    "cpu": {
+      "label": "CPU da API",
+      "icon": "cpu",
+      "format": "percent",
+      "good": 60,
+      "warn": 85
+    }
+  },
+  "modules": [
+    {
+      "id": "looks",
+      "title": "Looks",
+      "color": "blue",
+      "lessons": [
+        "catalogo"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "catalogo",
+      "title": "Doze objetos, doze papéis",
+      "summary": "Cada caixa do palco vira um objeto cujo funcionamento é o próprio papel do componente.",
+      "metrics": [
+        "rps",
+        "cpu"
+      ],
+      "legend": [
+        "req",
+        "res",
+        "msg",
+        "fail"
+      ],
+      "defs": {
+        "entities": {
+          "gw": {
+            "type": "block",
+            "x": -10,
+            "y": -15,
+            "s": 4,
+            "color": "orange",
+            "look": "gateway",
+            "label": [
+              "Gateway"
+            ],
+            "sub": "gateway"
+          },
+          "lb": {
+            "type": "block",
+            "x": -10,
+            "y": -5,
+            "s": 4,
+            "color": "teal",
+            "look": "balancer",
+            "label": [
+              "Balanceador"
+            ],
+            "sub": "balancer"
+          },
+          "api": {
+            "type": "block",
+            "x": -10,
+            "y": 5,
+            "s": 4,
+            "color": "blue",
+            "look": "server",
+            "label": [
+              "API"
+            ],
+            "sub": "server"
+          },
+          "pg": {
+            "type": "db",
+            "x": -10,
+            "y": 15,
+            "r": 2,
+            "color": "purple",
+            "label": "Postgres"
+          },
+          "hook": {
+            "type": "block",
+            "x": 0,
+            "y": -15,
+            "s": 4,
+            "color": "green",
+            "look": "webhook",
+            "label": [
+              "Webhook"
+            ],
+            "sub": "webhook"
+          },
+          "fila": {
+            "type": "block",
+            "x": 0,
+            "y": -5,
+            "s": 4,
+            "color": "yellow",
+            "look": "queue",
+            "label": [
+              "Fila"
+            ],
+            "sub": "queue"
+          },
+          "wk": {
+            "type": "block",
+            "x": 0,
+            "y": 5,
+            "s": 4,
+            "color": "purple",
+            "look": "worker",
+            "label": [
+              "Worker"
+            ],
+            "sub": "worker",
+            "pills": "below"
+          },
+          "psp": {
+            "type": "block",
+            "x": 0,
+            "y": 15,
+            "s": 4,
+            "color": "gray",
+            "look": "external",
+            "label": [
+              "PSP"
+            ],
+            "sub": "external"
+          },
+          "cron": {
+            "type": "block",
+            "x": 10,
+            "y": -15,
+            "s": 4,
+            "color": "rose",
+            "look": "scheduler",
+            "label": [
+              "Agendador"
+            ],
+            "sub": "scheduler"
+          },
+          "ia": {
+            "type": "block",
+            "x": 10,
+            "y": -5,
+            "s": 4,
+            "color": "teal",
+            "look": "llm",
+            "label": [
+              "LLM"
+            ],
+            "sub": "llm"
+          },
+          "redis": {
+            "type": "block",
+            "x": 10,
+            "y": 5,
+            "s": 4,
+            "color": "orange",
+            "look": "cache",
+            "label": [
+              "Cache"
+            ],
+            "sub": "cache"
+          },
+          "dlq": {
+            "type": "block",
+            "x": 10,
+            "y": 15,
+            "s": 4,
+            "color": "rose",
+            "look": "dlq",
+            "label": [
+              "DLQ"
+            ],
+            "sub": "dlq",
+            "items": 3
+          }
+        },
+        "links": {
+          "a": {
+            "from": "gw",
+            "to": "lb"
+          },
+          "b": {
+            "from": "lb",
+            "to": "api"
+          },
+          "c": {
+            "from": "api",
+            "to": "pg",
+            "heads": "both"
+          },
+          "d": {
+            "from": "hook",
+            "to": "fila"
+          },
+          "e": {
+            "from": "fila",
+            "to": "wk"
+          },
+          "f": {
+            "from": "wk",
+            "to": "psp",
+            "heads": "both",
+            "fail": 0.25
+          },
+          "g": {
+            "from": "cron",
+            "to": "fila"
+          },
+          "h": {
+            "from": "wk",
+            "to": "redis",
+            "heads": "both"
+          },
+          "i": {
+            "from": "wk",
+            "to": "ia",
+            "heads": "both"
+          },
+          "j": {
+            "from": "wk",
+            "to": "dlq",
+            "style": "cut"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Todos",
+          "chapter": "problem",
+          "title": "O catálogo inteiro",
+          "body": [
+            "Cada caixa é um objeto que <b>faz</b> o papel do componente: a cancela do gateway sobe a cada requisição, a esteira da fila não para, a prensa do worker desce a cada job.",
+            "Sem <code>look</code>, a caixa escolhe o objeto pelo <code>glyph</code>. Com <code>\"look\": \"box\"</code>, volta a ser um cubo."
+          ],
+          "metrics": {
+            "rps": 220,
+            "cpu": 45
+          },
+          "scene": {
+            "entities": {
+              "gw": "gw",
+              "lb": "lb",
+              "api": "api",
+              "pg": "pg",
+              "hook": "hook",
+              "fila": "fila",
+              "wk": "wk",
+              "psp": "psp",
+              "cron": "cron",
+              "ia": "ia",
+              "redis": "redis",
+              "dlq": "dlq"
+            },
+            "links": {
+              "a": "a",
+              "b": "b",
+              "c": "c",
+              "d": "d",
+              "e": "e",
+              "f": "f",
+              "g": "g",
+              "h": "h",
+              "i": "i",
+              "j": "j"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "d",
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "g"
+                ],
+                "kind": "msg",
+                "rate": 0.25
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "h"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "i"
+                    ]
+                  }
+                ],
+                "bounce": true,
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "j"
+                ],
+                "kind": "poison",
+                "rate": 0.3
+              }
+            ]
+          }
+        },
+        {
+          "short": "Entrada",
+          "chapter": "technique",
+          "title": "Gateway, balanceador, API, banco",
+          "body": [
+            "A cancela abre para cada requisição; o ponteiro do balanceador gira para a saída da vez; os LEDs da API piscam mais rápido quando a CPU sobe; o braço do disco varre quando uma escrita chega."
+          ],
+          "metrics": {
+            "cpu": 91
+          },
+          "scene": {
+            "entities": {
+              "api": {
+                "cpu": 0.91,
+                "heat": 0.4
+              },
+              "pg": {
+                "cpu": 0.62
+              },
+              "hook": {
+                "dim": 1
+              },
+              "fila": {
+                "dim": 1
+              },
+              "wk": {
+                "dim": 1
+              },
+              "psp": {
+                "dim": 1
+              },
+              "cron": {
+                "dim": 1
+              },
+              "ia": {
+                "dim": 1
+              },
+              "redis": {
+                "dim": 1
+              },
+              "dlq": {
+                "dim": 1
+              }
+            },
+            "links": {
+              "d": {
+                "dim": true
+              },
+              "e": {
+                "dim": true
+              },
+              "f": {
+                "dim": true
+              },
+              "g": {
+                "dim": true
+              },
+              "h": {
+                "dim": true
+              },
+              "i": {
+                "dim": true
+              },
+              "j": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 2.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "Assíncrono",
+          "chapter": "technique",
+          "title": "Webhook, fila, worker, PSP",
+          "body": [
+            "A bandeira da caixa de correio sobe quando chega uma entrega; as bandejas andam na esteira; a prensa desce a cada job; o cartão entra no terminal e a luz responde verde ou vermelha."
+          ],
+          "metrics": {
+            "cpu": 45
+          },
+          "scene": {
+            "entities": {
+              "api": {
+                "cpu": -1,
+                "heat": 0,
+                "dim": 1
+              },
+              "pg": {
+                "cpu": -1,
+                "dim": 1
+              },
+              "gw": {
+                "dim": 1
+              },
+              "lb": {
+                "dim": 1
+              },
+              "hook": {
+                "dim": 0
+              },
+              "fila": {
+                "dim": 0
+              },
+              "wk": {
+                "dim": 0,
+                "cpu": 0.7
+              },
+              "psp": {
+                "dim": 0
+              }
+            },
+            "links": {
+              "a": {
+                "dim": true
+              },
+              "b": {
+                "dim": true
+              },
+              "c": {
+                "dim": true
+              },
+              "d": {
+                "dim": false
+              },
+              "e": {
+                "dim": false
+              },
+              "f": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "d",
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 1.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "Apoio",
+          "chapter": "recap",
+          "title": "Agendador, LLM, cache, DLQ",
+          "body": [
+            "O relógio toca quando um job agendado dispara; as células do chip acendem em onda a cada chamada; uma gaveta do arquivo abre em cada acerto de cache; as cartas mortas caem na caçamba."
+          ],
+          "scene": {
+            "entities": {
+              "hook": {
+                "dim": 1
+              },
+              "fila": {
+                "dim": 0.5
+              },
+              "psp": {
+                "dim": 1
+              },
+              "cron": {
+                "dim": 0
+              },
+              "ia": {
+                "dim": 0
+              },
+              "redis": {
+                "dim": 0
+              },
+              "dlq": {
+                "dim": 0
+              }
+            },
+            "links": {
+              "d": {
+                "dim": true
+              },
+              "f": {
+                "dim": true
+              },
+              "g": {
+                "dim": false
+              },
+              "h": {
+                "dim": false
+              },
+              "i": {
+                "dim": false
+              },
+              "j": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "g"
+                ],
+                "kind": "msg",
+                "rate": 0.6
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "h"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "i"
+                    ]
+                  }
+                ],
+                "bounce": true,
+                "rate": 1.4
+              },
+              {
+                "route": [
+                  "j"
+                ],
+                "kind": "poison",
+                "rate": 0.6
+              }
+            ]
+          }
+        }
+      ],
+      "minutes": 3,
+      "level": "beginner",
+      "goals": [
+        {
+          "text": "Cada caixa é um objeto que faz o seu papel",
+          "step": 0
+        },
+        {
+          "text": "Entrada: cancela, distribuidor, rack, discos",
+          "step": 1
+        },
+        {
+          "text": "Assíncrono: correio, esteira, prensa, terminal",
+          "step": 2
+        },
+        {
+          "text": "Apoio: relógio, chip, arquivo, caçamba",
+          "step": 3
+        }
+      ]
+    }
+  ]
+}

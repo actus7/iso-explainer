@@ -12,7 +12,7 @@ Ative com `"meta": { "mode": "story" }`. Exemplo: `examples/historia-pedidos.sto
 4. **Para cada virada**, escreva o passo: o que doía (`incident`/`motivation`), o que se decidiu (`decision` com o registro), o que mudou (`consequence`). A cena muda junto: entra a peça nova, sai a antiga, `ghost` para o que foi cogitado e descartado.
 5. **Cite as fontes** em cada passo. Sem fonte → diga no texto que é reconstrução ("pelo histórico de commits, provavelmente…").
 6. **Feche** com um passo `learning`/`milestone` "Hoje" e um `panel` com a linha do tempo resumida.
-7. Valide (o validador cobra `date` e `sources` em passos de decisão/incidente), compile, confira com snapshot.
+7. Valide (o validador avisa quando faltam `date` e `sources` em passos de decisão/incidente), compile, confira com snapshot.
 
 ## O coletor (`scripts/harvest.mjs`)
 
@@ -26,7 +26,7 @@ node scripts/harvest.mjs ../meu-projeto --sessions ~/exports/chats,~/notas      
 | Fonte | O que extrai |
 |---|---|
 | ADRs, RFCs, design docs, postmortems (`docs/adr`, `decisions/`, `rfcs/`, `ADR-001.md`, `0003-*.md`…), ARCHITECTURE, CHANGELOG, CLAUDE.md, AGENTS.md, README | título, status, data (do arquivo ou do 1º commit dele), seções Contexto / Decisão / Alternativas / Consequências (MADR, Nygard ou livre) |
-| git | tags, merges (PRs), commits que mexem em infra/deps/migrations (docker-compose, Dockerfile, Terraform, k8s/Helm, CI, package.json, migrations…), commits com sinal de decisão, commits por mês |
+| git | tags, merges (PRs), commits que mexem em infra/deps/migrations (docker-compose, Dockerfile, Terraform, k8s/Helm, CI, package.json, migrations…), commits com sinal de decisão, commits por mês (lê os 4000 commits mais recentes) |
 | Sessões do **Claude Code** (`~/.claude/projects/<pasta-do-projeto>`) | data, pedido inicial, resumos, trechos com sinal de decisão/motivação, arquivos editados |
 | Sessões do **Codex CLI** (`~/.codex/sessions`, filtradas pelo `cwd` do projeto) | idem |
 | Qualquer pasta (`--sessions dir`) | `.jsonl`/`.json` de chats exportados (Cursor, Gemini, ChatGPT…) e notas `.md` |

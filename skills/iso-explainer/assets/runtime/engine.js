@@ -1,8 +1,10 @@
 // iso-explainer · engine.js
 // Isometric SVG stage: projection, primitives, entity renderers, dark-theme remap,
 // and the Stage class (scene diff -> tween timeline, auto camera, link labels, packets).
-// Original implementation. Depends only on icons.js.
+// Original implementation. Depends on icons.js and looks.js (object looks built with the vendored anatomy kit).
 import { ICONS } from './icons.js';
+import { LOOKS, lookOf } from './looks.js';
+import { lookP, PX_PER_Z, darkHex } from './looks-core.js';
 
 /* ───────────────────────── numbers & projection ───────────────────────── */
 
@@ -53,43 +55,7 @@ export const TONES = {
 };
 const LEVEL = (v) => (v < 0.6 ? '#7fc278' : v < 0.85 ? '#efb041' : '#e5534b');
 
-/* Dark theme: every lowercase hex in generated SVG is remapped in HSL.
-   - near-neutral warm colours invert lightness (paper → charcoal, ink → cream)
-   - light pastels become deep, low-saturation tones
-   - mid tones stay, dark tones become light.
-   UPPERCASE hex is never remapped (use it for colours that must stay fixed). */
-const hexToHsl = (hex) => {
-  const n = parseInt(hex.length === 4 ? hex.slice(1).replace(/./g, '$&$&') : hex.slice(1), 16);
-  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), c = max - min, l = (max + min) / 2;
-  let h = 0;
-  if (c) {
-    h = max === r ? ((g - b) / c) % 6 : max === g ? (b - r) / c + 2 : (r - g) / c + 4;
-    h *= 60; if (h < 0) h += 360;
-  }
-  const s = c ? c / (1 - Math.abs(2 * l - 1)) : 0;
-  return { h, s, l, c };
-};
-const hslToHex = (h, s, l) => {
-  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  const t = (v) => Math.round(clamp01(v + m) * 255).toString(16).padStart(2, '0');
-  return `#${t(r)}${t(g)}${t(b)}`;
-};
-const darkCache = new Map();
-export function darkHex(hex) {
-  if (darkCache.has(hex)) return darkCache.get(hex);
-  const { h, s, l, c } = hexToHsl(hex);
-  let out;
-  if (c < 0.05 || (c < 0.14 && h >= 10 && h <= 64)) {
-    const L = l >= 0.88 ? 0.11 + (l - 0.9) * 0.9 : 1 - l;
-    out = hslToHex(c < 0.02 ? 34 : h, 0.12, Math.max(0.06, Math.min(0.93, L)));
-  } else if (l >= 0.66) out = hslToHex(h, Math.min(s, 0.5) * 0.62, 0.17 + (l - 0.66) * 0.55);
-  else if (l >= 0.36) out = hex;
-  else out = hslToHex(h, Math.min(s, 0.6), 0.8);
-  darkCache.set(hex, out);
-  return out;
-}
+// Dark theme remap (darkHex) lives in looks-core.js so figures share it.
 export const isDark = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
 export const themed = (svg) => (!svg || !isDark() ? svg : svg.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/g, darkHex));
 
@@ -215,15 +181,14 @@ export function prism({ x0, x1, y0, y1, h, radius = 9 }) {
     bevel: roundLine([L, B, R], 8),
   };
 }
-function paintPrism(g, color, { stroke = INK, sw = 1.9 } = {}) {
+function paintPrism(g, color, { stroke = '#484139', sw = 1 } = {}) {
   return `
     <path d="${g.sil}" fill="url(#g-${color}-side)"/>
     <path d="${g.right}" fill="#3a2a14" opacity=".06"/>
     <path d="${g.top}" fill="url(#g-${color}-top)"/>
     <path d="${g.sheen}" fill="#ffffff" opacity=".22" filter="url(#blur-sm)"/>
-    <path d="${g.bevel}" transform="translate(0 1.4)" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="${g.bevel}" transform="translate(0 3.4)" fill="none" stroke="#5a4123" stroke-opacity=".07" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="${g.sil}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+    <path class="prism-bevel" d="${g.bevel}" transform="translate(0 1.4)" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+    <path class="prism-outline" d="${g.sil}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
 }
 const shadowOf = (g, h, lift, alpha) => {
   const dy = Math.min(9, 3 + h * 0.15), fade = 1 - Math.min(1, lift / 140) * 0.85;
@@ -242,8 +207,8 @@ export function pill(cx, cy, text, { tone = 'paper', size = 10.5, icon = null } 
   const x = cx - w / 2, y = cy - h / 2, tx = x + 9 + (icon ? 15 : 0) + tw / 2;
   const body = lines.map((l, i) => svgText(tx, cy + size * 0.36 + (i - (lines.length - 1) / 2) * lh, l, size, 700, t.fg)).join('');
   return `<g class="pill">
-    <rect x="${r2(x)}" y="${r2(y + 2)}" width="${r2(w)}" height="${h}" rx="10.5" fill="${DROP}"/>
-    <rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${h}" rx="10.5" fill="${t.bg}" stroke="${INK}" stroke-width="1.3"/>
+    <rect x="${r2(x)}" y="${r2(y + 1.5)}" width="${r2(w)}" height="${h}" rx="10.5" fill="${DROP}" opacity=".16"/>
+    <rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${h}" rx="10.5" fill="${t.bg}" stroke="#82776b" stroke-width=".85"/>
     ${icon ? iconSVG(icon, x + 15, cy, 12, { stroke: 2.2, color: t.fg }) : ''}${body}</g>`;
 }
 function meterPill(cx, cy, v, icon = 'cpu') {
@@ -300,7 +265,56 @@ export const DEFAULTS = {
   panel: { title: '', icon: 'sparkles', lines: [], bars: [], w: 0, opacity: 1, lift: 0, corner: null },
 };
 
-function renderBlock(e) {
+// A block drawn as a look: the object stands on a plinth in the block's colour; state overlays
+// (heat, dead, dim) and pills work as for plain blocks; the label moves to a plate below.
+const lookCache = new Map();
+const lookKey = (name, e) => `${name}|${e.d ?? e.s ?? e.r * 2}|${e.w ?? e.s ?? e.r * 2}|${e.color}|${e.items ?? ''}`;
+function renderLook(e, name, se) {
+  const L = LOOKS[name], d = e.d ?? e.s ?? e.r * 2, w = e.w ?? e.s ?? e.r * 2, key = lookKey(name, e);
+  if (!lookCache.has(key)) lookCache.set(key, L.build(e, lookP([0, 0]), PALETTE[e.color] || PALETTE.blue));
+  const built = lookCache.get(key), st = se ? (se.look?.name === name ? se.look : (se.look = { name, s: L.state() })) : { s: L.state() };
+  const hx = d / 2, hy = w / 2, topPx = built.env.top * PX_PER_Z, lift = e.lift;
+  const g = prism({ x0: e.x - hx, x1: e.x + hx, y0: e.y - hy, y1: e.y + hy, h: topPx, radius: 9 });
+  const [ox, oy] = iso(e.x, e.y, 0);
+  const layers = built.layers.map((l) => (typeof l === 'string' ? l : `<g data-live="${l.live}">${l.draw(st.s, e)}</g>`)).join('');
+  const fade = 1 - e.dead * 0.5 - e.dim * 0.35;
+  const X = iso(e.x, e.y, 0)[0];
+  const body = `<g opacity="${r2(e.opacity)}">
+    ${shadowOf(g, topPx * 0.5, lift, 0.14)}
+    <g transform="translate(0 ${r2(-lift)})">
+      ${e.heat > 0.01 ? `<g class="pulse"><path d="${g.sil}" fill="#f0552f" opacity="${r2(e.heat * 0.55)}" filter="url(#glow)"/></g>` : ''}
+      <g class="look look--${name}" transform="translate(${r2(ox)} ${r2(oy)})" opacity="${r2(fade)}">${layers}</g>
+      ${e.heat > 0.01 ? `<path d="${g.sil}" fill="#f0552f" opacity="${r2(e.heat * 0.18)}"/>` : ''}
+      ${e.dead > 0.01 ? `<path d="${g.sil}" fill="#b9b2a8" opacity="${r2(e.dead * 0.55)}"/>` : ''}
+      ${e.dim > 0.01 ? `<path d="${g.sil}" fill="#f4ebe0" opacity="${r2(e.dim * 0.5)}"/>` : ''}
+      ${e.dead > 0.01 ? `<g opacity="${r2(e.dead)}" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"><path d="M${r2(X - 9)},${r2(g.ty - 10)} L${r2(X + 9)},${r2(g.ty + 8)} M${r2(X + 9)},${r2(g.ty - 10)} L${r2(X - 9)},${r2(g.ty + 8)}"/></g>` : ''}
+    </g></g>`;
+  const labels = Array.isArray(e.label) ? e.label : e.label ? [e.label] : [];
+  // name plate under the plinth: bold name in a pill, the sub line as quiet text beneath it
+  const name1 = labels.join(' '), ly = g.Bd[1] - lift + 15, subW = e.sub ? textWidth(e.sub, 9.5, 600) : 0;
+  let over = '';
+  const boxes = [boxOf(g.outline.map(([x, y]) => [x, y - lift]))];
+  if (name1) {
+    over += `<g opacity="${r2(e.labelFade ?? 1)}">${pill(X, ly, name1, { size: 11 })}${e.sub ? svgText(X, ly + 22, e.sub, 9.5, 600, '#6f6961', 'stroke="#f4ebe0" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round"') : ''}</g>`;
+    const half = Math.max(pillWidth(name1, 11), subW) / 2;
+    boxes.push([X - half, ly - PILL_H / 2, X + half, ly + PILL_H / 2 + (e.sub ? 16 : 2)]);
+  }
+  const below = e.pills === 'below', y0 = below ? ly + 34 : g.T[1] - lift - 17;
+  const pe = name === 'database' ? { ...e, cpu: -1 } : e; // the database shows its level in the glass gauge
+  const stk = pillStack(pe, X, y0, below);
+  over = over || stk.svg ? `<g opacity="${r2(e.opacity)}">${over}${stk.svg}</g>` : '';
+  const poly = g.outline.map(([x, y]) => [x, y - lift]);
+  const bottom = (name1 ? (e.sub ? 46 : 32) : 14) + (below ? stk.n * 26 : 0);
+  return {
+    body, over, poly, live: !!L.tick,
+    boxes: [...boxes, ...stackRects(pe, X, y0, below)],
+    bounds: widen(boxOf(g.outline, [8, below ? 8 : 8 + Math.max(stk.n, 1) * 26, 8, bottom]), X, Math.max(stackHalfWidth(pe), name1 ? Math.max(pillWidth(name1, 11), subW) / 2 : 0)),
+  };
+}
+
+function renderBlock(e, se) {
+  const look = lookOf(e);
+  if (look) return renderLook(e, look, se);
   const hx = (e.d ?? e.s) / 2, hy = (e.w ?? e.s) / 2;
   const g = prism({ x0: e.x - hx, x1: e.x + hx, y0: e.y - hy, y1: e.y + hy, h: e.h, radius: e.radius ?? 9 });
   const lift = e.lift, ty = g.ty;
@@ -318,7 +332,7 @@ function renderBlock(e) {
   const fade = 1 - e.dead * 0.5 - e.dim * 0.35;
   const cross = e.dead > 0.01 ? `<g opacity="${r2(e.dead)}" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"><path d="M${r2(X - 9)},${r2(ty - 10)} L${r2(X + 9)},${r2(ty + 8)} M${r2(X + 9)},${r2(ty - 10)} L${r2(X - 9)},${r2(ty + 8)}"/></g>` : '';
   const body = `<g opacity="${r2(e.opacity)}">
-    ${shadowOf(g, e.h, lift, 0.26)}
+    ${shadowOf(g, e.h, lift, 0.18)}
     <g transform="translate(0 ${r2(-lift)})">
       ${e.heat > 0.01 ? `<g class="pulse"><path d="${g.sil}" fill="#f0552f" opacity="${r2(e.heat * 0.7)}" filter="url(#glow)"/></g>` : ''}
       ${paintPrism(g, PALETTE[e.color] ? e.color : 'blue')}
@@ -409,7 +423,9 @@ function renderDevice(e) {
   return { body, over, poly: dpoly, boxes: dboxes, bounds: boxOf([...base.outline, anchor], tagStackBounds(e.tags, ax, base.outline)) };
 }
 
-function renderDb(e) {
+function renderDb(e, se) {
+  const look = lookOf(e);
+  if (look) return renderLook(e, look, se);
   const rx = Math.SQRT2 * 14 * e.r, ry = rx / 2, [cx, cy] = iso(e.x, e.y, 0), lift = e.lift;
   const bot = cy - lift, top = bot - e.h;
   const col = PALETTE[e.color] ? e.color : 'purple';
@@ -610,7 +626,7 @@ const ENTER_FROM = { crowd: { count: 0, lift: 26 }, device: { lift: 40 }, ghost:
 const EXIT_TO = { crowd: { count: 0 }, queue: { n: 0, opacity: 1 }, ghost: {}, zone: {}, panel: { lift: -10 } };
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-function defsSVG() {
+function defsSVG(gridPatternId) {
   let g = '';
   for (const [k, c] of Object.entries(PALETTE)) {
     g += `<linearGradient id="g-${k}-top" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${c.top[0]}"/><stop offset="1" stop-color="${c.top[1]}"/></linearGradient>
@@ -627,23 +643,27 @@ function defsSVG() {
     <marker id="arrow" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M1,1.2 L9,5 L1,8.8 Z" fill="${INK}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/></marker>
     <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M1,1.2 L9,5 L1,8.8 Z" fill="#a59c90" stroke="#a59c90" stroke-width="1" stroke-linejoin="round"/></marker>
     <marker id="arrow-red" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M1,1.2 L9,5 L1,8.8 Z" fill="#c0392b" stroke="#c0392b" stroke-width="1" stroke-linejoin="round"/></marker>
-    <pattern id="iso-grid" patternUnits="userSpaceOnUse" x="0" y="-7" width="28" height="14"><path d="M0 7 L14 0 L28 7 L14 14 Z" fill="none" stroke="#a8916f" stroke-opacity=".3" stroke-width=".8"/></pattern>`;
+    <pattern id="${gridPatternId}" patternUnits="userSpaceOnUse" x="0" y="-7" width="28" height="14"><path d="M0 7 L14 0 L28 7 L14 14 Z" fill="none" stroke="#a8916f" stroke-opacity=".3" stroke-width=".8"/></pattern>`;
 }
 
+let stageCount = 0;
 export class Stage {
   constructor(host, { reducedMotion = false } = {}) {
     this.host = host;
     this.reduced = reducedMotion;
+    // Fragment IDs resolve across the document, including when two SVG stages are open.
+    const gridId = `isx-grid-${++stageCount}`, fadeId = `${gridId}-fade`, maskId = `${gridId}-mask`;
+    this.gridPatternId = `${gridId}-pattern`;
     this.svg = el('svg', { class: 'stage-svg', xmlns: NS, preserveAspectRatio: 'xMidYMid meet', role: 'img' });
-    this.svg.innerHTML = `<defs class="defs-theme">${themed(defsSVG())}</defs>
-      <defs><radialGradient id="grid-fade" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#fff" stop-opacity=".92"/><stop offset=".78" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-      <mask id="grid-mask" maskUnits="userSpaceOnUse" x="-6000" y="-6000" width="12000" height="12000"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#grid-fade)"/></mask></defs>
-      <rect class="stage-grid" x="-6000" y="-6000" width="12000" height="12000" fill="url(#iso-grid)" mask="url(#grid-mask)"/>
+    this.svg.innerHTML = `<defs class="defs-theme">${themed(defsSVG(this.gridPatternId))}</defs>
+      <defs><radialGradient id="${fadeId}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#fff" stop-opacity=".92"/><stop offset=".78" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <mask id="${maskId}" maskUnits="userSpaceOnUse" x="-6000" y="-6000" width="12000" height="12000"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#${fadeId})"/></mask></defs>
+      <rect class="stage-grid" x="-6000" y="-6000" width="12000" height="12000" fill="url(#${this.gridPatternId})" mask="url(#${maskId})"/>
       <g class="layer-floor"></g><g class="layer-links"></g><g class="layer-packets"></g><g class="layer-ents"></g><g class="layer-over"></g><g class="layer-hud"></g>`;
     host.appendChild(this.svg);
     const q = (s) => this.svg.querySelector(s);
     this.L = { floor: q('.layer-floor'), links: q('.layer-links'), packets: q('.layer-packets'), ents: q('.layer-ents'), over: q('.layer-over'), hud: q('.layer-hud') };
-    this.fadeGrad = q('#grid-fade');
+    this.fadeGrad = q(`#${fadeId}`);
     this.defs = q('.defs-theme');
     this.ents = new Map(); this.links = new Map(); this.plans = new Map();
     this.scenes = []; this.scene = null; this.flows = []; this.packets = [];
@@ -683,10 +703,15 @@ export class Stage {
     let b = [Infinity, Infinity, -Infinity, -Infinity], panel = null;
     const grow = (r) => { b = [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])]; };
     const shapes = {};
+    // Focus steps (docs/story "dim" pattern): the camera frames what is in focus; dimmed context stays
+    // visible around it but does not shrink the picture. Without focus, everything is framed.
+    const inFocus = (e) => (e.dim || 0) < 0.5;
+    const focusing = Object.values(ents).filter((e) => e.type !== 'panel' && e.type !== 'zone').some((e) => !inFocus(e))
+      && Object.values(ents).filter((e) => e.type !== 'panel' && e.type !== 'zone' && inFocus(e)).length >= 2;
     for (const [id, e] of Object.entries(ents)) {
       if (e.type === 'panel') { if (this.showCards) panel = { ...renderPanel(e).size, corner: e.corner }; continue; }
       const r = RENDER[e.type](e);
-      shapes[id] = r.poly; grow(r.bounds); boxes.push(r.bounds);
+      shapes[id] = r.poly; if (!focusing || (inFocus(e) && e.type !== 'zone')) grow(r.bounds); boxes.push(r.bounds);
       if (e.type !== 'zone') { const bx = r.boxes || [r.bounds]; obstacles.push(bx[0]); texts.push(...bx.slice(1)); }
       if (r.poly && e.type !== 'zone') polys.push(r.poly);
     }
@@ -697,7 +722,8 @@ export class Stage {
       pts = clipStart(pts, shapes[l.from], 3);
       if (l.to) pts = clipEnd(pts, shapes[l.to], l.heads === 'none' ? 3 : 4);
       paths[id] = pts;
-      for (const [x, y] of samplePath(pts)) { samples.push([x, y, id]); grow([x - 3, y - 3, x + 3, y + 3]); }
+      const framed = !focusing || (!l.dim && inFocus(ents[l.from]) && (!l.to || inFocus(ents[l.to])));
+      for (const [x, y] of samplePath(pts)) { samples.push([x, y, id]); if (framed) grow([x - 3, y - 3, x + 3, y + 3]); }
     }
     const picks = {};
     for (const [id, l] of Object.entries(scene.links || {})) {
@@ -707,14 +733,14 @@ export class Stage {
       for (const s of labelSpots(paths[id], l.labelAt ?? 0.5, w, h)) {
         let cost = s.drift * 90 + (s.side < 0 ? 2 : 0) + (s.onLine ? 12 : 0);
         const pad = [s.rect[0] - 3, s.rect[1] - 3, s.rect[2] + 3, s.rect[3] + 3];
-        for (const o of obstacles) { const a = overlap(pad, o); if (a) cost += 110 + a / 5; }
+        for (const o of obstacles) { const a = overlap(pad, o); if (a) cost += 240 + a / 2; } // a label on an object hides the object: as bad as two labels on each other
         for (const o of texts) { const a = overlap(pad, o); if (a) cost += 260 + a / 2; }
         for (const o of labelRects) { const a = overlap([s.rect[0] - 4, s.rect[1] - 4, s.rect[2] + 4, s.rect[3] + 4], o); if (a) cost += 300 + a / 2; }
         for (const [x, y, lid] of samples) if (lid !== id && x > s.rect[0] - 3 && x < s.rect[2] + 3 && y > s.rect[1] - 3 && y < s.rect[3] + 3) cost += 14;
         if (!best || cost < best.cost) best = { ...s, cost };
       }
       picks[id] = { t: best.t, side: best.side, gap: best.gap };
-      labelRects.push(best.rect); grow([best.rect[0] - 2, best.rect[1] - 2, best.rect[2] + 2, best.rect[3] + 4]);
+      labelRects.push(best.rect); if (!focusing || !l.dim) grow([best.rect[0] - 2, best.rect[1] - 2, best.rect[2] + 2, best.rect[3] + 4]);
     }
     if (b[0] === Infinity) b = [-100, -60, 100, 60];
     return { b, boxes: [...obstacles, ...texts, ...labelRects], polys, panel, picks };
@@ -796,8 +822,10 @@ export class Stage {
   setCam(c) {
     this.cam = c;
     const d = this.displayCam(c);
+    const pixelWidth = Math.max(1, this.host.clientWidth);
+    this.svg.classList.toggle('is-magnified', pixelWidth > d.w);
     this.svg.setAttribute('viewBox', `${r2(d.x)} ${r2(d.y)} ${r2(d.w)} ${r2(d.h)}`);
-    this.L.hud.setAttribute('transform', `translate(${r2(d.x)} ${r2(d.y)}) scale(${(d.w / Math.max(1, this.host.clientWidth)).toFixed(5)})`);
+    this.L.hud.setAttribute('transform', `translate(${r2(d.x)} ${r2(d.y)}) scale(${(d.w / pixelWidth).toFixed(5)})`);
     const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
     this.fadeGrad.setAttribute('cx', r2(cx)); this.fadeGrad.setAttribute('cy', r2(cy)); this.fadeGrad.setAttribute('r', r2(d.w * 0.56));
     this.fadeGrad.setAttribute('gradientTransform', `translate(${r2(cx)} ${r2(cy)}) scale(1 0.6) translate(${r2(-cx)} ${r2(-cy)})`);
@@ -979,7 +1007,7 @@ export class Stage {
     this.onSettle?.();
   }
   retheme() {
-    this.defs.innerHTML = themed(defsSVG());
+    this.defs.innerHTML = themed(defsSVG(this.gridPatternId));
     for (const e of this.ents.values()) this.renderEntity(e);
     for (const l of this.links.values()) l.labelKey = null;
     this.updateLinks(true);
@@ -998,14 +1026,15 @@ export class Stage {
       e.overEl.innerHTML = `<g transform="translate(${r2(e.cur.sx || 0)} ${r2((e.cur.sy || 0) - (e.cur.lift || 0))}) scale(${r2(this.hudScale)})">${themed(p.over)}</g>`;
       e.poly = null; return;
     }
-    const r = RENDER[e.cur.type](e.cur);
+    const r = RENDER[e.cur.type](e.cur, e);
     let over = r.over;
     const insp = !!e.cur.inside && !!r.poly;
     if (insp) { // magnifier badge on the right-top corner of the outline
       const tip = r.poly.reduce((a, p) => (p[0] > a[0] + 0.5 || (Math.abs(p[0] - a[0]) <= 0.5 && p[1] < a[1]) ? p : a), r.poly[0]);
-      over += `<g class="inspect-badge" opacity="${r2(e.cur.opacity ?? 1)}" transform="translate(${r2(tip[0] - 2)} ${r2(tip[1] - 6)})"><circle class="inspect-badge__ring" r="11" fill="none" stroke="#5fae57" stroke-width="2"/><circle r="10" fill="${DROP}" transform="translate(0 1.5)"/><circle r="10" fill="#dcefd2" stroke="${INK}" stroke-width="1.4"/>${iconSVG('zoom-in', 0, 0, 12, { stroke: 2.4, color: INK })}</g>`;
+      over += `<g class="inspect-badge" opacity="${r2(e.cur.opacity ?? 1)}" transform="translate(${r2(tip[0] - 2)} ${r2(tip[1] - 6)})"><circle class="inspect-badge__ring" r="11" fill="none" stroke="#5fae57" stroke-width="1"/><circle r="10" fill="#dcefd2" stroke="#66835c" stroke-width=".9"/>${iconSVG('zoom-in', 0, 0, 12, { stroke: 1.45, color: INK })}</g>`;
     }
     e.el.innerHTML = themed(r.body); e.overEl.innerHTML = themed(over); e.poly = r.poly; e.bounds = r.bounds;
+    e.liveEls = r.live ? Object.fromEntries([...e.el.querySelectorAll('[data-live]')].map((n) => [n.dataset.live, n])) : null;
     if (insp !== !!e.insp) {
       e.insp = insp;
       for (const n of [e.el, e.overEl]) { n.classList.toggle('is-inspectable', insp); if (insp) { n.setAttribute('tabindex', '0'); n.setAttribute('role', 'button'); } else { n.removeAttribute('tabindex'); n.removeAttribute('role'); } }
@@ -1094,8 +1123,8 @@ export class Stage {
   launch(route, kind, f) {
     if (!route.every((id) => this.links.has(id))) return;
     const g = el('g', { class: `pkt pkt--${kind}` });
-    g.innerHTML = kind === 'ping' || kind === 'kill' ? '<circle r="3.6"/>' : kind === 'heavy' ? '<rect x="-6" y="-6" width="12" height="12" rx="3.5"/>'
-      : kind === 'write' ? '<rect x="-4.2" y="-4.2" width="8.4" height="8.4" rx="2"/>' : kind === 'msg' || kind === 'poison' ? '<rect x="-4.8" y="-4.8" width="9.6" height="9.6" rx="2.4"/>' : '<circle r="4.3"/>';
+    g.innerHTML = kind === 'ping' || kind === 'kill' ? '<circle r="4.4"/>' : kind === 'heavy' ? '<rect x="-7" y="-7" width="14" height="14" rx="3.5"/>'
+      : kind === 'write' ? '<rect x="-4.9" y="-4.9" width="9.8" height="9.8" rx="2"/>' : kind === 'msg' || kind === 'poison' ? '<rect x="-5.8" y="-5.8" width="11.6" height="11.6" rx="2.6"/>' : '<circle r="5.3"/>';
     this.L.packets.appendChild(g);
     this.packets.push({ route, seg: 0, d: 0, kind, el: g, back: false, bounce: !!f.bounce, dwell: 0, speed: f.speed || 1, hold: f.hold || 0 });
   }
@@ -1118,7 +1147,8 @@ export class Stage {
       const span = b - a;
       if (p.d >= span) {
         const end = l.el.getPointAtLength(p.back ? a : b);
-        if (!p.back && Math.random() < (l.spec.fail || 0)) { this.burst(end.x, end.y, 'fail'); p.el.remove(); continue; }
+        if (!p.back && Math.random() < (l.spec.fail || 0)) { this.burst(end.x, end.y, 'fail'); this.ping(l.spec.to, p.kind, true); p.el.remove(); continue; }
+        if (!p.back) this.ping(l.spec.to, p.kind, false);
         if (!p.back && p.seg < p.route.length - 1) { p.seg++; p.d = 0; p.dwell = 0.16; p.el.style.opacity = 0; keep.push(p); continue; }
         if (p.bounce && !p.back) { p.back = true; p.d = 0; if (p.hold) { p.dwell = p.hold; p.el.classList.add('pkt--held'); } else p.el.classList.add('pkt--back'); keep.push(p); continue; }
         if (p.back && p.seg > 0) { p.seg--; p.d = 0; p.dwell = 0.16; p.el.style.opacity = 0; keep.push(p); continue; }
@@ -1129,6 +1159,23 @@ export class Stage {
       keep.push(p);
     }
     this.packets = keep;
+  }
+
+  /* ── looks: live parts ── */
+  ping(id, kind, failed) {
+    const e = id && this.ents.get(id);
+    if (e?.look && LOOKS[e.look.name].ping) LOOKS[e.look.name].ping(e.look.s, kind, failed);
+  }
+  stepLooks(dt) {
+    if (this.reduced) return;
+    for (const e of this.ents.values()) {
+      if (!e.liveEls || !e.look) continue;
+      const L = LOOKS[e.look.name], dirty = L.tick(e.look.s, dt, e.cur);
+      if (!dirty) continue;
+      const built = lookCache.get(lookKey(e.look.name, e.cur));
+      if (!built) continue;
+      for (const l of built.layers) if (typeof l !== 'string' && dirty[l.live] && e.liveEls[l.live]) e.liveEls[l.live].innerHTML = themed(l.draw(e.look.s, e.cur));
+    }
   }
 
   /* ── frame loop ── */
@@ -1172,6 +1219,6 @@ export class Stage {
       if (t >= this.anim.end) { const a = this.anim; this.anim = null; this.updateLinks(true); this.settle(a); }
     }
     if (this.blend && !this.anim) this.setCam(this.cam);
-    if (!this.paused) this.stepPackets(dt);
+    if (!this.paused) { this.stepPackets(dt); this.stepLooks(dt); }
   }
 }

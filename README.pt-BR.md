@@ -2,7 +2,7 @@
 
 > 🇺🇸 [Read in English](README.md)
 
-**Skill para agentes de IA que transforma sistemas, arquiteturas e a história de um projeto em diagramas isométricos animados, passo a passo.**
+**Skill para agentes de IA que transforma sistemas, arquiteturas e a história de um projeto em diagramas isométricos animados, passo a passo.** Cada caixa é uma pequena máquina que faz o seu papel: a cancela do gateway sobe a cada requisição, a esteira da fila leva as mensagens, a prensa do worker desce a cada job.
 
 O agente escreve um JSON tipado; um compilador gera **um único `index.html`** autocontido, que funciona offline e pode ser publicado em qualquer lugar.
 
@@ -29,13 +29,7 @@ npx skills add actus7/iso-explainer -g
 
 **Manual**: copie `skills/iso-explainer/` para a pasta de skills do seu agente (ex.: `~/.claude/skills/iso-explainer`).
 
-Requer Node.js ≥ 18 para os scripts. Playwright é opcional (só para a conferência visual).
-
-Para figuras de mecanismos dentro das caixas, instale também a skill irmã [anatomy](https://github.com/wheresryan22/anatomy):
-
-```bash
-npx skills add wheresryan22/anatomy -g
-```
+Requer Node.js ≥ 18 para os scripts. Para a conferência visual, Playwright **ou** um Chrome/Edge instalado.
 
 ## Três modos
 
@@ -45,7 +39,13 @@ npx skills add wheresryan22/anatomy -g
 | **Documentação** (`mode: "docs"`) | mostrar como um sistema existente funciona, fluxo por fluxo, com foco no trecho de cada passo | [Plataforma de Pedidos: arquitetura](https://actus7.github.io/iso-explainer/arquitetura.html) |
 | **História** (`mode: "story"`) | contar por que o sistema é assim: cada decisão com contexto, alternativas descartadas, consequências e fontes (ADRs, RFCs, PRs, sessões de agentes) | [Plataforma de Pedidos: a história](https://actus7.github.io/iso-explainer/historia.html) |
 
-Em qualquer modo, uma caixa pode ter **`inside`**: uma lupa aparece nela e, ao clicar, a câmera mergulha e abre a visão interna. Pode ser um mini-diagrama com passos próprios ou uma figura interativa de mecanismo feita com o anatomy.
+## Caixas que mostram o que fazem
+
+Os blocos são desenhados como **objetos cujo funcionamento é o papel do componente**, no estilo da skill [anatomy](https://github.com/wheresryan22/anatomy) (cujo kit, MIT, vem embutido): muitas peças pequenas e precisas, sombreamento em quatro tons, uma peça acesa que se move, movimento calmo guiado pela cena. São 12 looks: `gateway`, `queue`, `server`, `balancer`, `worker`, `database`, `cache`, `external`, `dlq`, `scheduler`, `llm`, `webhook`. A caixa escolhe pelo ícone ou por `"look"`; `"look": "box"` mantém o cubo clássico. **[▶ Catálogo](https://actus7.github.io/iso-explainer/catalogo.html)**
+
+![Os 12 looks](docs/img/catalogo.png)
+
+Em qualquer modo, uma caixa pode ter **`inside`**: uma lupa aparece nela e, ao clicar, a câmera mergulha e abre a visão interna. Pode ser um mini-diagrama com passos próprios ou uma **figura de mecanismo** construída como objeto real (o token bucket é um tubo de fichas com dispensador e catraca), feita com `assets/figure/figure.mjs`. A figura segue o tema sem recarregar, `Esc` fecha de dentro dela, e `#/lição/passo/caixa` abre a visão direto.
 
 <p>
 <img src="docs/img/curso.png" width="49%" alt="Modo curso"> <img src="docs/img/historia.png" width="49%" alt="Modo história com registro de decisão">
@@ -76,13 +76,14 @@ skills/iso-explainer/
   references/               esquema, entidades, layout, fluxos, roteiro, docs, história, inside, design system, motor
   scripts/validate.mjs      valida o curso (erros com caminho JSON, geometria, textos)
   scripts/build.mjs         curso → index.html único
-  scripts/snapshot.mjs      screenshots por passo + auditoria de layout (Playwright)
+  scripts/snapshot.mjs      screenshots por passo (+ cada visão interna) e auditoria de layout (Playwright ou Chrome/Edge)
   scripts/harvest.mjs       dossiê cronológico de ADRs, RFCs, git e sessões do Claude Code/Codex (segredos mascarados)
-  assets/runtime/           motor isométrico, shell, estilos, ícones
-  examples/                 um curso, um tour de arquitetura, uma história e uma figura de mecanismo
+  assets/runtime/           motor isométrico, shell, os 12 looks, o kit do anatomy (MIT), estilos, ícones
+  assets/figure/            construtor de páginas de figura de mecanismo
+  examples/                 um curso, um tour de arquitetura, uma história, o catálogo de looks e uma figura
 ```
 
 ## Licença
 
-MIT. Ícones [Lucide](https://lucide.dev) (ISC) e fonte [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL) mantêm suas licenças.
+MIT. Ícones [Lucide](https://lucide.dev) (ISC), fonte [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL) e o kit do [anatomy](https://github.com/wheresryan22/anatomy) (MIT, © 2026 Ryan) mantêm suas licenças.
 Inspirado na linguagem visual de cursos interativos de system design e no fluxo JSON → HTML do [Archify](https://github.com/tt-a1i/archify). Nenhum código desses projetos foi copiado.

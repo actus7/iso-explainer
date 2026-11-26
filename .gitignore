@@ -6,3 +6,10 @@ dossier.md
 dossier.json
 *.tgz
 .DS_Store
+
+# local, fora do repo
+handoff/
+/graft/
+.remember/
+plans/
+.impeccable/

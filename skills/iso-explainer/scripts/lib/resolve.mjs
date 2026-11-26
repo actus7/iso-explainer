@@ -8,6 +8,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { LOOKS } from '../../assets/runtime/looks.js';
+import { autoLayout } from './layout.mjs';
+
+// Course-level defs merged with a lesson's (or inside's) own, as copies: auto layout writes positions
+// into them, and one lesson's layout must not leak into another's.
+const ownDefs = (g, own = {}) => ({
+  entities: Object.fromEntries(Object.entries({ ...g.entities, ...(own.entities || {}) }).map(([k, v]) => [k, { ...v }])),
+  links: Object.fromEntries(Object.entries({ ...g.links, ...(own.links || {}) }).map(([k, v]) => [k, { ...v }])),
+});
+
+export const LOOK_NAMES = ['box', ...Object.keys(LOOKS)];
 
 export async function loadCourse(file) {
   const abs = path.resolve(file);
@@ -111,6 +122,10 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
             const [d, w] = e.size; e.x0 = e.x - d / 2; e.x1 = e.x + d / 2; e.y0 = e.y - w / 2; e.y1 = e.y + w / 2; delete e.size; delete e.x; delete e.y;
           }
           if (e.type !== 'panel' && e.type !== 'zone' && e.type !== 'crowd' && (typeof e.x !== 'number' || typeof e.y !== 'number')) { err(EP, 'needs numeric x,y (or at:[col,row])'); continue; }
+          if (e.look != null) {
+            if (e.type !== 'block' && e.type !== 'db') { warn(EP, `look is only used on block and db (ignored on ${e.type})`); delete e.look; }
+            else if (!LOOK_NAMES.includes(e.look)) { err(EP, `unknown look "${e.look}" (use ${LOOK_NAMES.join(', ')})`); continue; }
+          }
           if (e.type === 'block' && typeof e.label === 'string') e.label = e.label.split('\n');
           if (e.type === 'block') { // text is drawn on the block face: keep it inside
             const size = Math.min(e.s ?? 4, e.d ?? e.s ?? 4, e.w ?? e.s ?? 4), maxL = Math.floor(size * 3.3), maxS = Math.floor(size * 4.2);
@@ -186,12 +201,14 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
       if (!fs.existsSync(abs)) { err(`${IP}.${key}`, `file not found: ${f} (paths are relative to the course file)`); return null; }
       return fs.readFileSync(abs, 'utf8');
     };
+    if ([obj.html, obj.svg, obj.steps || obj.scene].filter(Boolean).length > 1) warn(IP, 'use only one of html, svg, steps/scene (html wins, then svg)');
     if (obj.html) { out.kind = 'html'; out.html = read(obj.html, 'html'); if (obj.htmlDark) out.htmlDark = read(obj.htmlDark, 'htmlDark'); out.height = obj.height || null; if (out.html == null) return null; }
     else if (obj.svg) { out.kind = 'svg'; out.svg = read(obj.svg, 'svg'); if (out.svg == null) return null; }
     else if (obj.steps || obj.scene) {
       out.kind = 'scene';
-      const idefs = { entities: { ...gdefs.entities, ...(obj.defs?.entities || {}) }, links: { ...gdefs.links, ...(obj.defs?.links || {}) } };
+      const idefs = ownDefs(gdefs, obj.defs);
       const raw = obj.steps || [{ title: obj.title || '', short: '1', scene: obj.scene, body: obj.body || [] }];
+      autoLayout(idefs.entities, raw, idefs.links);
       out.metrics = obj.metrics || [];
       out.legend = obj.legend || null;
       out.steps = resolveSteps(raw, idefs, out.metrics, IP, depth + 1);
@@ -220,9 +237,10 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
   const out = {};
   for (const [lid, L] of Object.entries(lessons)) {
     const P = `lessons.${lid}`;
-    const defs = { entities: { ...gdefs.entities, ...(L.defs?.entities || {}) }, links: { ...gdefs.links, ...(L.defs?.links || {}) } };
+    const defs = ownDefs(gdefs, L.defs);
     if (!L.title) err(P, 'missing title');
     if (!Array.isArray(L.steps) || !L.steps.length) { err(P, 'needs at least one step'); continue; }
+    autoLayout(defs.entities, L.steps, defs.links); // entities without x/y are placed from the links
     if (L.steps.length < 4 && !docs) warn(P, `only ${L.steps.length} steps — lessons read best with 6–12`);
     if (L.steps.length > 14) warn(P, `${L.steps.length} steps — consider splitting the lesson (max ~12)`);
     const metricKeys = L.metrics || [];

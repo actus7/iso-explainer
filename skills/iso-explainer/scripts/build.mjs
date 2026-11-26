@@ -36,7 +36,10 @@ function bundle(files) {
   }
   return code;
 }
-const js = bundle(['icons.js', 'engine.js', 'app.js']);
+// Inline <script> safety: "</script" ends the element early and "<!--" can swallow the rest of it.
+// Escaping both is harmless inside JS strings, templates, regexes and JSON.
+const inlineSafe = (src) => src.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\u0021--');
+const js = inlineSafe(bundle(['icons.js', 'kit.js', 'looks-core.js', 'looks.js', 'engine.js', 'app.js']));
 const css = fs.readFileSync(path.join(RT, 'styles.css'), 'utf8');
 
 let fonts = '';
@@ -59,8 +62,7 @@ const og = [
 ].filter(Boolean).map(([k, v]) => `<meta property="${k}" content="${esc(v)}" />`).join('\n    ')
   + `\n    <meta name="twitter:card" content="${meta.ogImage ? 'summary_large_image' : 'summary'}" />`;
 const favicon = meta.favicon || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 5 27 10.5 16 16 5 10.5Z" fill="#fcd4ad" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round"/><path d="M5 16.5 16 22l11-5.5M5 21.5 16 27l11-5.5" fill="none" stroke="#1d1b18" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>');
-// Keep "</script" out of the inline JSON.
-const json = JSON.stringify(course).replace(/<\/(script)/gi, '<\\/$1').replace(/[\u2028\u2029]/g, (c) => (c === '\u2028' ? '\\u2028' : '\\u2029'));
+const json = inlineSafe(JSON.stringify(course)).replace(/[\u2028\u2029]/g, (c) => (c === '\u2028' ? '\\u2028' : '\\u2029'));
 
 const html = fs.readFileSync(path.join(RT, 'template.html'), 'utf8')
   .replaceAll('{{LANG}}', esc((meta.locale || 'en').split('-')[0]))

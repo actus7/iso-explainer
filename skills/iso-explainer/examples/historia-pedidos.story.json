@@ -43,14 +43,14 @@
       "cli": {
         "type": "device",
         "form": "phone",
-        "x": -13,
+        "x": -18,
         "y": 0,
         "label": "app do cliente",
         "inside": "app-cliente"
       },
       "gw": {
         "type": "block",
-        "x": -3,
+        "x": -4.5,
         "y": 0,
         "s": 3.6,
         "color": "orange",
@@ -124,7 +124,7 @@
       },
       "dlq": {
         "type": "block",
-        "x": 16,
+        "x": 18.5,
         "y": 9,
         "s": 3,
         "h": 32,
@@ -836,7 +836,7 @@
   "insides": {
     "rate-limit": {
       "title": "Rate limit: token bucket",
-      "summary": "Cada cliente tem um balde com 10 fichas, reposto a 2 fichas/s. Cada requisição gasta uma ficha; sem ficha, o Gateway responde <code>429</code>. Mexa no tráfego para ver o balde esvaziar.",
+      "summary": "Suba o tráfego acima da reposição e veja o tubo esvaziar: daí em diante cada requisição extra vira 429.",
       "html": "figures/token-bucket.html"
     },
     "worker-loop": {
@@ -876,7 +876,7 @@
           "d": {
             "type": "db",
             "x": 0,
-            "y": -8,
+            "y": -10,
             "label": "pedidos"
           },
           "p": {
@@ -1109,7 +1109,7 @@
           "st": {
             "type": "block",
             "x": 0,
-            "y": -8,
+            "y": -10,
             "s": 3.4,
             "h": 40,
             "color": "yellow",
@@ -1130,7 +1130,8 @@
             "label": [
               "HTTP"
             ],
-            "sub": "cliente"
+            "sub": "cliente",
+            "look": "box"
           }
         },
         "links": {
@@ -1476,7 +1477,8 @@
             "glyph": "inbox",
             "label": [
               "waiting"
-            ]
+            ],
+            "look": "box"
           },
           "a": {
             "type": "block",
@@ -1779,7 +1781,7 @@
           },
           "op": {
             "type": "device",
-            "x": 10,
+            "x": 14,
             "y": 0,
             "label": "plantão"
           }

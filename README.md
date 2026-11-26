@@ -6,9 +6,9 @@
 
 > 🇧🇷 [Leia em português](README.pt-BR.md)
 
-An **agent skill** that turns a system, an architecture or a project's history into an **animated, step-by-step isometric explainer**. Blocks drop onto the stage, links draw themselves, request packets flow, servers overheat and fail, HUD metrics count to their new values, and a side panel explains *why* each change happens.
+An **agent skill** that turns a system, an architecture or a project's history into an **animated, step-by-step isometric explainer**. Every box is a small machine that does its job: the gateway's boom lifts for each request, the queue's conveyor carries the messages, the worker's press comes down for each job. Links draw themselves, packets flow, servers overheat and fail, HUD metrics count to their new values, and a side panel explains *why* each change happens.
 
-Your agent writes **one typed JSON file**. A deterministic compiler turns it into **one self-contained `index.html`** (~400 KB, with fonts, icons and engine inlined) that works offline and deploys anywhere.
+Your agent writes **one typed JSON file**. A deterministic compiler turns it into **one self-contained `index.html`** (~450–600 KB, with fonts, icons and engine inlined) that works offline and deploys anywhere.
 
 **[▶ Live demos](https://actus7.github.io/iso-explainer/)** (the examples are in Portuguese; the UI also ships in English and Spanish)
 
@@ -43,7 +43,13 @@ Requires Node.js ≥ 18. Visual QA (`snapshot`) also needs Playwright *or* an in
 | **Docs** (`mode: "docs"`) | showing how an existing system works, flow by flow, focusing on one part per step | [Plataforma de Pedidos: architecture](https://actus7.github.io/iso-explainer/arquitetura.html) |
 | **Story** (`mode: "story"`) | why the system is the way it is: each decision with context, rejected alternatives, consequences and sources (ADRs, RFCs, PRs, agent sessions) | [Plataforma de Pedidos: the story](https://actus7.github.io/iso-explainer/historia.html) |
 
-In every mode, a box can have an **`inside`**: a magnifier appears on it and clicking dives the camera into an internal view. That view is either a mini diagram with its own steps or an interactive mechanism figure (token bucket, LSM tree, circuit breaker…).
+## Boxes that show what they do
+
+Blocks are drawn as **objects whose working is the component's job**, in the style of the [anatomy](https://github.com/wheresryan22/anatomy) skill (whose MIT kit is bundled): many small precise parts, four-tone shading, one lit moving part, calm motion driven by the scene. Twelve looks ship: `gateway`, `queue`, `server`, `balancer`, `worker`, `database`, `cache`, `external`, `dlq`, `scheduler`, `llm`, `webhook`. A block picks one from its icon, or by `"look"`; `"look": "box"` keeps the classic cube. **[▶ Catalogue](https://actus7.github.io/iso-explainer/catalogo.html)**
+
+![The 12 looks](docs/img/catalogo.png)
+
+In every mode, a box can have an **`inside`**: a magnifier appears on it and clicking dives the camera into an internal view. That view is either a mini diagram with its own steps or an interactive **mechanism figure** built as a real object (the token bucket is a coin tube with a dispenser and a turnstile), made with `assets/figure/figure.mjs`. Figures follow the host theme without reloading, `Esc` closes them from inside, and `#/lesson/step/box` links straight to an open view.
 
 <p>
 <img src="docs/img/curso.png" width="49%" alt="Course mode"> <img src="docs/img/historia.png" width="49%" alt="Story mode with a decision record">
@@ -87,10 +93,11 @@ skills/iso-explainer/
   references/               schema, entities, layout, flows, storytelling, docs, story, inside, design system, engine
   scripts/validate.mjs      validates the course (JSON-path errors, geometry, text length)
   scripts/build.mjs         course → single index.html
-  scripts/snapshot.mjs      per-step screenshots + layout audit (Playwright or installed Chrome/Edge)
+  scripts/snapshot.mjs      per-step screenshots (+ every inside view) and layout audit (Playwright or Chrome/Edge)
   scripts/harvest.mjs       chronological dossier from ADRs, RFCs, git and Claude Code/Codex sessions (secrets masked)
-  assets/runtime/           isometric engine, shell, styles, icons
-  examples/                 a course, an architecture tour, a project story and a mechanism figure
+  assets/runtime/           isometric engine, shell, the 12 looks, the anatomy kit (MIT), styles, icons
+  assets/figure/            page builder for mechanism figures
+  examples/                 a course, an architecture tour, a project story, the looks catalogue and a figure
 ```
 
 The scripts are plain Node with zero dependencies.
@@ -98,8 +105,10 @@ The scripts are plain Node with zero dependencies.
 ## Development
 
 ```bash
-npm test   # validates and builds every example and tests the installer
+npm test   # validates and builds every example, checks docs/ is current, tests the installer
 ```
+
+After changing the runtime or an example, rebuild the gallery (`npx iso-explainer build skills/iso-explainer/examples/<example>.json -o docs/<page>.html`; `npm test` names the command) and refresh the README images with `node scripts/readme-images.mjs`.
 
 Before opening a PR that touches the runtime, build an example and run `snapshot` on it at every viewport, in both themes.
 
@@ -107,5 +116,5 @@ Releasing: bump `version` in `package.json`, update `CHANGELOG.md`, then `git ta
 
 ## License
 
-MIT. [Lucide](https://lucide.dev) icons (ISC) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL) keep their own licenses.
+MIT. [Lucide](https://lucide.dev) icons (ISC), [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL) and the [anatomy](https://github.com/wheresryan22/anatomy) kit (MIT, © 2026 Ryan) keep their own licenses.
 Inspired by the visual language of interactive system design courses and by [Archify](https://github.com/tt-a1i/archify)'s JSON → HTML flow. No code from those projects was copied.

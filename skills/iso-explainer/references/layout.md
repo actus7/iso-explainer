@@ -1,5 +1,17 @@
 # Layout: coordenadas, receitas e roteamento
 
+## Layout automático (padrão)
+
+Entidade sem `x`/`y` (em `defs`, em `insides.*.defs` ou inline num passo) é posicionada no build por `scripts/lib/layout.mjs`:
+
+- **Colunas pelo fluxo.** A coluna é a distância a partir da origem do fluxo, seguindo os `links` (as entidades que ninguém chama). Ciclos de ida e volta não esticam a cena: a volta vira um link de retorno.
+- **Folhas ao lado.** Banco, cache ou chave que só fala com um componente central (3 ou mais vizinhos) fica na coluna dele, logo abaixo. Até 2 por componente; com mais, viram uma coluna (fan-out).
+- **Ordem** dentro da coluna por baricentro dos predecessores, para descruzar links.
+- **Faixas.** Fluxos longos quebram em faixas de até 6 colunas, em serpentina; o número de colunas é o que dá o maior zoom num palco 16:10.
+- **Espaçamento** pelo maior objeto: cerca de 210 px entre colunas (cabe um rótulo de link) e 133 px entre linhas (objeto + plaqueta). Links sem rota viram `via: "straight"`.
+
+Ou seja: declare **o que existe e quem fala com quem**; para o layout, a ordem e a direção dos `links` importam. Entidades com `x`/`y` (e `zone`, `crowd`, `queue`, `panel`) mantêm a posição escrita, então dá para fixar só uma peça. Misturar as duas coisas exige cuidado: o layout não desvia das peças fixas, e o `validate` avisa quando elas colidem.
+
 ## Sistema de coordenadas
 
 Projeção dimétrica 2:1. Uma unidade de grade = losango de 28 × 14 px.

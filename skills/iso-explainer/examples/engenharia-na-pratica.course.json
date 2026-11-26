@@ -179,7 +179,8 @@
             "label": [
               "API 1"
             ],
-            "cpu": 0.4
+            "cpu": 0.4,
+            "pills": "below"
           },
           "apiB": {
             "type": "block",
@@ -191,7 +192,8 @@
             "label": [
               "API 2"
             ],
-            "cpu": 0.4
+            "cpu": 0.4,
+            "pills": "below"
           },
           "apiC": {
             "type": "block",
@@ -203,7 +205,8 @@
             "label": [
               "API 3"
             ],
-            "cpu": 0.4
+            "cpu": 0.4,
+            "pills": "below"
           },
           "tier": {
             "type": "zone",
@@ -225,7 +228,8 @@
               "Redis"
             ],
             "sub": "cache",
-            "inside": "cache-aside"
+            "inside": "cache-aside",
+            "look": "cache"
           },
           "replica": {
             "type": "db",
@@ -1848,7 +1852,8 @@
             "glyph": "zap",
             "label": [
               "Redis"
-            ]
+            ],
+            "look": "cache"
           },
           "db": {
             "type": "db",

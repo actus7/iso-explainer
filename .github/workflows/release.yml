@@ -13,10 +13,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Validate examples
-        working-directory: skills/iso-explainer
-        run: |
-          for f in examples/*.json assets/templates/*.json; do node scripts/validate.mjs "$f"; done
+      - name: Test (validates and builds every example, checks the gallery is current)
+        run: npm test
+      - name: Tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - name: Package skill
         run: cd skills && zip -qr ../iso-explainer.zip iso-explainer -x '*/node_modules/*'
       - name: Publish release

@@ -57,7 +57,7 @@ O build gera um HTML único, sem requisições externas (com `--fonts inline`, p
 - **Artifact / anexo**: o arquivo já é autocontido; abra direto do disco.
 - `--fonts google` gera um HTML ~110 KB menor que baixa a fonte do Google Fonts; `--fonts none` usa a monoespaçada do sistema.
 
-Imagem de compartilhamento: gere um PNG 1200×630 com `snapshot.mjs --step N` (recorte o palco) e aponte `meta.ogImage` para a URL pública.
+Imagem de compartilhamento: gere a captura com `snapshot.mjs --step N --viewport desktop` (1440×900), recorte para 1200×630 em qualquer editor e aponte `meta.ogImage` para a URL pública.
 
 ## Licenças de terceiros
 

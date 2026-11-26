@@ -33,17 +33,17 @@
       ],
       "defs": {
         "entities": {
-          "user": { "type": "device", "x": -10, "y": 0, "label": "cliente" },
-          "app": { "type": "block", "x": 0, "y": 0, "color": "blue", "glyph": "workflow", "label": ["Orquestrador"] },
-          "llm": { "type": "block", "x": 0, "y": 9, "s": 3.6, "color": "gray", "glyph": "brain", "label": ["LLM"] },
-          "catalog": { "type": "db", "x": 9, "y": 0, "label": "catálogo" },
-          "ship": { "type": "block", "x": 9, "y": -8, "s": 3.4, "h": 38, "color": "green", "glyph": "truck", "label": ["Frete"], "sub": "API" }
+          "user": { "type": "device", "label": "cliente" },
+          "app": { "type": "block", "color": "blue", "glyph": "workflow", "label": ["Orquestrador"] },
+          "llm": { "type": "block", "s": 3.6, "color": "gray", "glyph": "brain", "label": ["LLM"] },
+          "catalog": { "type": "db", "label": "catálogo" },
+          "ship": { "type": "block", "s": 3.4, "h": 38, "color": "green", "glyph": "truck", "label": ["Frete"], "sub": "API" }
         },
         "links": {
           "ask": { "from": "user", "to": "app", "label": "quanto custa?" },
           "think": { "from": "app", "to": "llm", "heads": "both" },
           "db": { "from": "app", "to": "catalog", "label": "get_price()", "heads": "both" },
-          "fr": { "from": "app", "to": "ship", "via": "y", "label": "quote()", "heads": "both" }
+          "fr": { "from": "app", "to": "ship", "label": "quote()", "heads": "both" }
         }
       },
       "steps": [
