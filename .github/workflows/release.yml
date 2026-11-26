@@ -1,0 +1,26 @@
+name: release
+# Push a tag like v1.2.0 → builds iso-explainer.zip (skill folder at the top, as claude.ai expects)
+# and attaches it to the GitHub Release.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Validate examples
+        working-directory: skills/iso-explainer
+        run: |
+          for f in examples/*.json assets/templates/*.json; do node scripts/validate.mjs "$f"; done
+      - name: Package skill
+        run: cd skills && zip -qr ../iso-explainer.zip iso-explainer -x '*/node_modules/*'
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: iso-explainer.zip
+          generate_release_notes: true

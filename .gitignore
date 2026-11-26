@@ -1,0 +1,7 @@
+node_modules/
+shots/
+dist/
+*.dossier.*
+dossier.md
+dossier.json
+.DS_Store

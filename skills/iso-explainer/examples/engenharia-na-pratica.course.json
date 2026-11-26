@@ -1,0 +1,1630 @@
+{
+  "meta": {
+    "id": "engenharia-na-pratica",
+    "title": "Engenharia na Prática",
+    "description": "Um curso interativo: cada ideia é um diagrama animado que você percorre passo a passo — escala, cache, filas, retries e idempotência.",
+    "locale": "pt-BR",
+    "currency": "USD",
+    "brand": {
+      "name": "Engenharia na Prática",
+      "highlight": "Prática"
+    },
+    "tabs": [
+      {
+        "label": "Aprender",
+        "icon": "book-open",
+        "active": true
+      },
+      {
+        "label": "Exercícios",
+        "icon": "flask-conical"
+      },
+      {
+        "label": "Resumos",
+        "icon": "layout-grid"
+      }
+    ]
+  },
+  "metricDefs": {
+    "ack": {
+      "label": "Resposta ao webhook",
+      "icon": "timer",
+      "format": "ms",
+      "good": 500,
+      "warn": 3000
+    },
+    "dups": {
+      "label": "Duplicadas",
+      "icon": "copy",
+      "format": "number",
+      "good": 0,
+      "warn": 5
+    },
+    "lost": {
+      "label": "Perdidas",
+      "icon": "alert",
+      "format": "percent",
+      "good": 0,
+      "warn": 1
+    },
+    "depth": {
+      "label": "Na fila",
+      "icon": "inbox",
+      "format": "number",
+      "good": 50,
+      "warn": 500
+    }
+  },
+  "glossary": {
+    "load balancer": "Componente que recebe todas as requisições e as distribui entre vários servidores iguais.",
+    "health check": "Requisição periódica do balanceador para saber se um servidor ainda responde.",
+    "cache-aside": "Padrão em que a aplicação consulta o cache primeiro e, num miss, lê do banco e grava no cache.",
+    "idempotente": "Operação que pode ser executada várias vezes com o mesmo resultado de executá-la uma vez.",
+    "DLQ": "Dead-letter queue: fila separada para mensagens que falharam vezes demais."
+  },
+  "modules": [
+    {
+      "id": "escala",
+      "title": "Fundamentos de escala",
+      "color": "green",
+      "lessons": [
+        "escalando-api"
+      ]
+    },
+    {
+      "id": "fluxos",
+      "title": "Fluxos de trabalho",
+      "color": "orange",
+      "lessons": [
+        "webhook-fila",
+        {
+          "id": "pipeline-cicd",
+          "title": "Pipeline de CI/CD"
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "escalando-api",
+      "title": "Escalando uma API",
+      "summary": "De um servidor sobrecarregado a uma arquitetura que aguenta o triplo do tráfego — uma peça por vez.",
+      "minutes": 9,
+      "level": "beginner",
+      "metrics": [
+        "latency",
+        "throughput",
+        "errors",
+        "cost",
+        "hitRate"
+      ],
+      "legend": [
+        "req",
+        "res",
+        "write",
+        "fail"
+      ],
+      "goals": [
+        {
+          "text": "Por que um servidor só tem um teto",
+          "step": 1
+        },
+        {
+          "text": "Escala vertical e seus limites",
+          "step": 3
+        },
+        {
+          "text": "Balanceador + servidores sem estado",
+          "step": 4
+        },
+        {
+          "text": "Cache-aside para aliviar o banco",
+          "step": 6
+        },
+        {
+          "text": "Réplicas de leitura",
+          "step": 7
+        }
+      ],
+      "defs": {
+        "entities": {
+          "users": {
+            "type": "crowd",
+            "x0": -19,
+            "x1": -10,
+            "y0": 1.5,
+            "y1": 10.5,
+            "count": 5,
+            "label": "usuários"
+          },
+          "api": {
+            "type": "block",
+            "x": 6,
+            "y": 6,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API"
+            ],
+            "sub": "2 vCPU",
+            "cpu": 0.35
+          },
+          "db": {
+            "type": "db",
+            "x": 17,
+            "y": 6,
+            "label": "postgres",
+            "cpu": 0.3
+          },
+          "lb": {
+            "type": "block",
+            "x": -4,
+            "y": 6,
+            "color": "orange",
+            "glyph": "balancer",
+            "label": [
+              "Load",
+              "Balancer"
+            ],
+            "pills": "below"
+          },
+          "apiA": {
+            "type": "block",
+            "x": 6,
+            "y": -2,
+            "s": 3.6,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API 1"
+            ],
+            "cpu": 0.4
+          },
+          "apiB": {
+            "type": "block",
+            "x": 6,
+            "y": 6,
+            "s": 3.6,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API 2"
+            ],
+            "cpu": 0.4
+          },
+          "apiC": {
+            "type": "block",
+            "x": 6,
+            "y": 14,
+            "s": 3.6,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API 3"
+            ],
+            "cpu": 0.4
+          },
+          "tier": {
+            "type": "zone",
+            "x0": 3,
+            "x1": 9,
+            "y0": -6.5,
+            "y1": 17.5,
+            "label": "camada de API"
+          },
+          "cache": {
+            "type": "block",
+            "x": 17,
+            "y": -5,
+            "s": 3.4,
+            "h": 38,
+            "color": "yellow",
+            "glyph": "zap",
+            "label": [
+              "Redis"
+            ],
+            "sub": "cache"
+          },
+          "replica": {
+            "type": "db",
+            "x": 17,
+            "y": 16,
+            "color": "teal",
+            "label": "réplica"
+          }
+        },
+        "links": {
+          "u": {
+            "from": "users",
+            "to": "api",
+            "label": "HTTPS"
+          },
+          "q": {
+            "from": "api",
+            "to": "db",
+            "label": "SQL",
+            "heads": "both"
+          },
+          "ul": {
+            "from": "users",
+            "to": "lb",
+            "label": "HTTPS"
+          },
+          "a": {
+            "from": "lb",
+            "to": "apiA",
+            "pts": [
+              "lb",
+              [
+                1,
+                6
+              ],
+              [
+                1,
+                -2
+              ],
+              "apiA"
+            ]
+          },
+          "b": {
+            "from": "lb",
+            "to": "apiB"
+          },
+          "c": {
+            "from": "lb",
+            "to": "apiC",
+            "pts": [
+              "lb",
+              [
+                1,
+                6
+              ],
+              [
+                1,
+                14
+              ],
+              "apiC"
+            ]
+          },
+          "tq": {
+            "from": "tier",
+            "to": "db",
+            "label": "SQL",
+            "heads": "both"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Um servidor",
+          "chapter": "problem",
+          "title": "Uma API, um servidor",
+          "body": [
+            "Todo produto começa assim: os usuários chamam uma <span class=\"term\">API</span> que roda num único servidor, e ela conversa com um banco <code>postgres</code>.",
+            "Com 300 requisições por segundo tudo vai bem: respostas em ~120 ms e a CPU folgada."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "Antes de escalar, saiba onde está o gargalo. Aqui ainda não há nenhum."
+          },
+          "metrics": {
+            "latency": 120,
+            "throughput": 300,
+            "errors": 0.1,
+            "cost": 120
+          },
+          "scene": {
+            "entities": {
+              "users": "users",
+              "api": "api",
+              "db": "db"
+            },
+            "links": {
+              "u": "u",
+              "q": "q"
+            },
+            "flows": [
+              {
+                "route": [
+                  "u",
+                  "q"
+                ],
+                "bounce": true,
+                "rate": 1.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "Pico",
+          "chapter": "problem",
+          "title": "O tráfego triplicou",
+          "body": [
+            "Uma campanha deu certo e chegam <b>900 req/s</b>. O servidor só dá conta de ~320: as requisições fazem fila na CPU, a latência explode e parte delas estoura o timeout.",
+            "Observe os pacotes ficando lentos e alguns falhando antes de chegar."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "Latência alta e erros ao mesmo tempo quase sempre indicam saturação, não bug."
+          },
+          "changes": [
+            "~ Tráfego 300 → 900 req/s",
+            "~ CPU 35% → 97%",
+            "+ Timeouts: ~6% das requisições"
+          ],
+          "metrics": {
+            "latency": 1400,
+            "throughput": 320,
+            "errors": 6
+          },
+          "scene": {
+            "entities": {
+              "users": {
+                "count": 18
+              },
+              "api": {
+                "cpu": 0.97,
+                "heat": 1,
+                "tags": [
+                  {
+                    "text": "fila na CPU",
+                    "tone": "red",
+                    "icon": "alert"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "u": {
+                "fail": 0.25
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "u",
+                  "q"
+                ],
+                "bounce": true,
+                "rate": 4.5,
+                "kind": "slow"
+              }
+            ]
+          }
+        },
+        {
+          "short": "Vertical",
+          "chapter": "technique",
+          "title": "Escalar verticalmente",
+          "body": [
+            "O caminho mais rápido: trocar a máquina por uma maior. De 2 para 16 vCPUs, sem mudar uma linha de código.",
+            "A latência volta ao normal e os erros somem. Mas a conta mensal foi de US$ 120 para US$ 960."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Escalar verticalmente é ótimo como primeiro passo: simples, reversível e sem mudanças na aplicação."
+          },
+          "changes": [
+            "~ API: 2 → 16 vCPU",
+            "~ CPU 97% → 55%",
+            "~ Custo 8×"
+          ],
+          "metrics": {
+            "latency": 180,
+            "throughput": 900,
+            "errors": 0.2,
+            "cost": 960
+          },
+          "scene": {
+            "entities": {
+              "api": {
+                "s": 5,
+                "h": 56,
+                "sub": "16 vCPU",
+                "cpu": 0.55,
+                "heat": 0,
+                "tags": [
+                  {
+                    "text": "2 → 16 vCPU",
+                    "tone": "amber",
+                    "icon": "cpu"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "u": {
+                "fail": 0
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "u",
+                  "q"
+                ],
+                "bounce": true,
+                "rate": 4
+              }
+            ]
+          }
+        },
+        {
+          "short": "O teto",
+          "chapter": "tradeoff",
+          "title": "O teto (e o risco) do vertical",
+          "body": [
+            "Duas coisas não mudaram. O preço cresce mais rápido que a capacidade, e existe um maior servidor que dá para comprar.",
+            "Pior: continua sendo <b>uma</b> máquina. Numa atualização do sistema operacional, ela reinicia — e a API inteira cai junto."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "Um único servidor é um ponto único de falha, não importa o tamanho."
+          },
+          "changes": [
+            "- API fora do ar (reboot)",
+            "~ Erros: 100%"
+          ],
+          "metrics": {
+            "latency": null,
+            "throughput": 0,
+            "errors": 100
+          },
+          "scene": {
+            "entities": {
+              "api": {
+                "dead": 1,
+                "cpu": -1,
+                "tags": [
+                  {
+                    "text": "DOWN",
+                    "tone": "red",
+                    "icon": "alert"
+                  }
+                ]
+              },
+              "card": {
+                "type": "panel",
+                "title": "Escala vertical",
+                "icon": "scale",
+                "lines": [
+                  "**custo** cresce mais rápido que a capacidade",
+                  "! um servidor = um ponto único de falha"
+                ],
+                "bars": [
+                  {
+                    "label": "2 vCPU",
+                    "value": 0.08,
+                    "note": "$120",
+                    "tone": "green"
+                  },
+                  {
+                    "label": "16 vCPU",
+                    "value": 0.3,
+                    "note": "$960",
+                    "tone": "amber"
+                  },
+                  {
+                    "label": "64 vCPU",
+                    "value": 1,
+                    "note": "$4.8k",
+                    "tone": "red"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "u": {
+                "fail": 1
+              },
+              "q": {
+                "style": "off"
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "u"
+                ],
+                "rate": 3
+              }
+            ]
+          }
+        },
+        {
+          "short": "Balancear",
+          "chapter": "technique",
+          "title": "Vários servidores atrás de um balanceador",
+          "body": [
+            "Em vez de uma máquina enorme, três pequenas e iguais. Um <span class=\"term\">load balancer</span> recebe todo o tráfego e reparte entre elas em rodízio.",
+            "Isso só funciona porque a API é <b>sem estado</b>: a sessão e os dados ficam no banco, então qualquer servidor atende qualquer usuário."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "Escala horizontal troca uma máquina grande por várias comuns — e ganha tolerância a falhas de brinde."
+          },
+          "changes": [
+            "+ Load balancer",
+            "+ 3 servidores de 4 vCPU",
+            "~ Custo US$ 960 → US$ 400"
+          ],
+          "metrics": {
+            "latency": 140,
+            "throughput": 900,
+            "errors": 0.1,
+            "cost": 400
+          },
+          "scene": {
+            "entities": {
+              "api": null,
+              "card": null,
+              "users": {
+                "count": 18
+              },
+              "lb": "lb",
+              "tier": "tier",
+              "apiA": "apiA",
+              "apiB": "apiB",
+              "apiC": "apiC"
+            },
+            "links": {
+              "u": null,
+              "q": null,
+              "ul": "ul",
+              "a": "a",
+              "b": "b",
+              "c": "c",
+              "tq": "tq"
+            },
+            "flows": [
+              {
+                "route": [
+                  "ul",
+                  [
+                    "a",
+                    "b",
+                    "c"
+                  ],
+                  "tq"
+                ],
+                "bounce": true,
+                "rate": 4.2
+              }
+            ]
+          }
+        },
+        {
+          "short": "Falha",
+          "chapter": "solution",
+          "title": "Um servidor cai — e ninguém percebe",
+          "body": [
+            "A API 2 trava. O balanceador faz um <span class=\"term\">health check</span> a cada poucos segundos; quando ela para de responder, sai do rodízio.",
+            "As outras duas absorvem o tráfego. Os usuários nem notam."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Dimensione com folga (N+1): se um servidor cair, os restantes precisam aguentar o pico."
+          },
+          "changes": [
+            "- API 2 fora do rodízio",
+            "~ CPU das outras 40% → 62%"
+          ],
+          "metrics": {
+            "latency": 165,
+            "errors": 0.3
+          },
+          "scene": {
+            "entities": {
+              "apiB": {
+                "dead": 1,
+                "cpu": -1,
+                "tags": [
+                  {
+                    "text": "DOWN",
+                    "tone": "red",
+                    "icon": "alert"
+                  }
+                ]
+              },
+              "apiA": {
+                "cpu": 0.62
+              },
+              "apiC": {
+                "cpu": 0.62
+              }
+            },
+            "links": {
+              "b": {
+                "style": "off"
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "ul",
+                  [
+                    "a",
+                    "c"
+                  ],
+                  "tq"
+                ],
+                "bounce": true,
+                "rate": 4.2
+              }
+            ]
+          }
+        },
+        {
+          "short": "Cache",
+          "chapter": "technique",
+          "title": "Um cache na frente do banco",
+          "body": [
+            "Com a API escalada, o gargalo migrou para o banco: 85% das leituras pedem os mesmos produtos.",
+            "No padrão <span class=\"term\">cache-aside</span>, a API consulta o Redis primeiro. Num acerto, responde em ~2 ms; num erro, lê do banco e guarda o resultado."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "Cache é uma troca: velocidade em troca de dados possivelmente desatualizados. Defina um TTL."
+          },
+          "changes": [
+            "+ Redis (cache-aside)",
+            "~ API 2 de volta",
+            "~ Leituras no banco −85%"
+          ],
+          "metrics": {
+            "latency": 60,
+            "errors": 0.1,
+            "cost": 450,
+            "hitRate": 85
+          },
+          "scene": {
+            "entities": {
+              "apiB": {
+                "dead": 0,
+                "cpu": -1,
+                "tags": []
+              },
+              "apiA": {
+                "cpu": -1
+              },
+              "apiC": {
+                "cpu": -1
+              },
+              "db": {
+                "cpu": -1
+              },
+              "cache": "cache"
+            },
+            "links": {
+              "b": {
+                "style": "solid"
+              },
+              "k": {
+                "from": "tier",
+                "to": "cache",
+                "via": "y",
+                "label": "GET produto",
+                "heads": "both"
+              }
+            },
+            "flows": [
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "ul",
+                      "a",
+                      "k"
+                    ],
+                    "weight": 6
+                  },
+                  {
+                    "path": [
+                      "ul",
+                      "b",
+                      "k"
+                    ],
+                    "weight": 6
+                  },
+                  {
+                    "path": [
+                      "ul",
+                      "c",
+                      "k"
+                    ],
+                    "weight": 6
+                  },
+                  {
+                    "path": [
+                      "ul",
+                      "b",
+                      "tq"
+                    ],
+                    "weight": 3
+                  }
+                ],
+                "pick": "weights",
+                "bounce": true,
+                "rate": 4.2
+              }
+            ]
+          }
+        },
+        {
+          "short": "Réplica",
+          "chapter": "solution",
+          "title": "Réplicas para as leituras",
+          "body": [
+            "As escritas continuam indo para o banco principal, que copia cada mudança para uma <b>réplica</b>. As leituras que escapam do cache vão para ela.",
+            "O principal fica livre para escrever; se ele cair, a réplica pode ser promovida."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "A réplica fica alguns milissegundos atrás. Logo após uma escrita, leia do principal."
+          },
+          "changes": [
+            "+ Réplica de leitura",
+            "~ Escritas → principal, leituras → réplica"
+          ],
+          "metrics": {
+            "latency": 55,
+            "cost": 520
+          },
+          "scene": {
+            "entities": {
+              "replica": "replica",
+              "db": {
+                "label": "principal"
+              }
+            },
+            "links": {
+              "tq": {
+                "label": "escritas"
+              },
+              "r": {
+                "from": "tier",
+                "to": "replica",
+                "via": "y",
+                "label": "leituras",
+                "heads": "both"
+              },
+              "rep": {
+                "from": "db",
+                "to": "replica",
+                "style": "dashed",
+                "label": "replicação"
+              }
+            },
+            "flows": [
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "ul",
+                      "a",
+                      "k"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "ul",
+                      "b",
+                      "k"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "ul",
+                      "c",
+                      "k"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "ul",
+                      "b",
+                      "r"
+                    ]
+                  }
+                ],
+                "bounce": true,
+                "rate": 3.6
+              },
+              {
+                "route": [
+                  "ul",
+                  "a",
+                  "tq"
+                ],
+                "kind": "write",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "rep"
+                ],
+                "kind": "write",
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Resumo",
+          "chapter": "recap",
+          "title": "O que construímos",
+          "body": [
+            "Saímos de um servidor saturado para uma arquitetura em camadas, cada peça resolvendo um gargalo medido.",
+            "<ul><li>vertical primeiro, enquanto for barato</li><li>horizontal + balanceador para capacidade e falhas</li><li>cache para leituras repetidas</li><li>réplicas para o resto das leituras</li></ul>"
+          ],
+          "scene": {
+            "entities": {
+              "card": {
+                "type": "panel",
+                "title": "Onde foi o tempo",
+                "icon": "timer",
+                "lines": [
+                  "servidor saturado     1400 ms",
+                  "16 vCPU               180 ms",
+                  "3 APIs + balanceador  140 ms",
+                  "= + cache + réplica    55 ms",
+                  "# custo final: US$ 520/mês"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "webhook-fila",
+      "title": "Do webhook ao worker",
+      "summary": "Mensagens chegam por webhook e precisam de IA para responder. Como não perder nenhuma — nem responder duas vezes.",
+      "minutes": 10,
+      "level": "intermediate",
+      "metrics": [
+        "ack",
+        "depth",
+        "dups",
+        "lost"
+      ],
+      "legend": [
+        "msg",
+        "res",
+        "retry",
+        "poison",
+        "fail"
+      ],
+      "goals": [
+        {
+          "text": "Por que processar dentro do webhook dá errado",
+          "step": 0
+        },
+        {
+          "text": "Confirmar rápido e enfileirar",
+          "step": 1
+        },
+        {
+          "text": "Vários workers consumindo a mesma fila",
+          "step": 2
+        },
+        {
+          "text": "Reentrega e idempotência",
+          "step": 4
+        },
+        {
+          "text": "Dead-letter queue para mensagens envenenadas",
+          "step": 5
+        }
+      ],
+      "defs": {
+        "entities": {
+          "phone": {
+            "type": "device",
+            "form": "phone",
+            "x": -12,
+            "y": 0,
+            "label": "cliente"
+          },
+          "prov": {
+            "type": "block",
+            "x": -3,
+            "y": 0,
+            "s": 3.6,
+            "color": "rose",
+            "glyph": "message-circle",
+            "label": [
+              "Provedor"
+            ],
+            "sub": "WhatsApp API"
+          },
+          "hook": {
+            "type": "block",
+            "x": 6,
+            "y": 0,
+            "s": 3.6,
+            "color": "blue",
+            "glyph": "webhook",
+            "label": [
+              "Webhook"
+            ]
+          },
+          "ai": {
+            "type": "block",
+            "x": 6,
+            "y": 27,
+            "s": 3.6,
+            "color": "gray",
+            "glyph": "brain",
+            "label": [
+              "LLM"
+            ],
+            "sub": "≈ 6 s"
+          },
+          "broker": {
+            "type": "block",
+            "x": 6,
+            "y": 9,
+            "s": 3.4,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "Fila"
+            ]
+          },
+          "w1": {
+            "type": "block",
+            "x": -1,
+            "y": 18,
+            "s": 3.2,
+            "h": 38,
+            "color": "purple",
+            "glyph": "bot",
+            "label": [
+              "worker"
+            ]
+          },
+          "w2": {
+            "type": "block",
+            "x": 6,
+            "y": 18,
+            "s": 3.2,
+            "h": 38,
+            "color": "purple",
+            "glyph": "bot",
+            "label": [
+              "worker"
+            ]
+          },
+          "w3": {
+            "type": "block",
+            "x": 13,
+            "y": 18,
+            "s": 3.2,
+            "h": 38,
+            "color": "purple",
+            "glyph": "bot",
+            "label": [
+              "worker"
+            ]
+          },
+          "keys": {
+            "type": "db",
+            "x": 21,
+            "y": 14,
+            "r": 1.5,
+            "h": 32,
+            "color": "green",
+            "glyph": "key-round",
+            "label": "processadas"
+          },
+          "dlq": {
+            "type": "block",
+            "x": 16,
+            "y": 9,
+            "s": 3.2,
+            "h": 34,
+            "color": "rose",
+            "glyph": "archive",
+            "label": [
+              "DLQ"
+            ]
+          }
+        },
+        "links": {
+          "p": {
+            "from": "phone",
+            "to": "prov"
+          },
+          "h": {
+            "from": "prov",
+            "to": "hook",
+            "label": "POST /webhook"
+          },
+          "x": {
+            "from": "hook",
+            "to": "ai",
+            "label": "gera resposta"
+          },
+          "e": {
+            "from": "hook",
+            "to": "broker",
+            "label": "enfileira"
+          },
+          "c1": {
+            "from": "broker",
+            "to": "w1",
+            "pts": [
+              "broker",
+              [
+                6,
+                13.5
+              ],
+              [
+                -1,
+                13.5
+              ],
+              "w1"
+            ]
+          },
+          "c2": {
+            "from": "broker",
+            "to": "w2"
+          },
+          "c3": {
+            "from": "broker",
+            "to": "w3",
+            "pts": [
+              "broker",
+              [
+                6,
+                13.5
+              ],
+              [
+                13,
+                13.5
+              ],
+              "w3"
+            ]
+          },
+          "a1": {
+            "from": "w1",
+            "to": "ai",
+            "pts": [
+              "w1",
+              [
+                -1,
+                22.5
+              ],
+              [
+                6,
+                22.5
+              ],
+              "ai"
+            ]
+          },
+          "a2": {
+            "from": "w2",
+            "to": "ai"
+          },
+          "a3": {
+            "from": "w3",
+            "to": "ai",
+            "pts": [
+              "w3",
+              [
+                13,
+                22.5
+              ],
+              [
+                6,
+                22.5
+              ],
+              "ai"
+            ]
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Tudo junto",
+          "chapter": "problem",
+          "title": "O webhook que faz tudo",
+          "body": [
+            "Um cliente manda mensagem; o provedor chama nosso <code>POST /webhook</code>. O handler chama o LLM, espera ~6 s pela resposta e só então devolve <code>200</code>.",
+            "Mas o provedor desiste depois de 5 s e <b>reenvia</b> a mesma mensagem. Resultado: respostas duplicadas e, nos picos, mensagens perdidas."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "Webhooks têm timeout curto. Trabalho lento dentro do handler é o erro mais comum nesses fluxos."
+          },
+          "metrics": {
+            "ack": 6200,
+            "depth": null,
+            "dups": 14,
+            "lost": 3
+          },
+          "scene": {
+            "entities": {
+              "phone": "phone",
+              "prov": "prov",
+              "hook": {
+                "use": "hook",
+                "cpu": 0.9,
+                "heat": 0.8
+              },
+              "ai": "ai"
+            },
+            "links": {
+              "p": "p",
+              "h": {
+                "use": "h",
+                "fail": 0.3
+              },
+              "x": "x"
+            },
+            "flows": [
+              {
+                "route": [
+                  "p",
+                  "h",
+                  "x"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 1.2,
+                "rate": 1.2
+              }
+            ]
+          }
+        },
+        {
+          "short": "Enfileirar",
+          "chapter": "technique",
+          "title": "Responda rápido, processe depois",
+          "body": [
+            "O webhook passa a fazer só duas coisas: grava a mensagem numa <b>fila</b> e devolve <code>200</code> em ~40 ms.",
+            "O provedor fica satisfeito e não reenvia. O trabalho pesado agora pode esperar sua vez na fila."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "Separe “aceitar o trabalho” de “fazer o trabalho”. A fila é o contrato entre os dois."
+          },
+          "changes": [
+            "+ Fila",
+            "~ Resposta ao webhook 6,2 s → 40 ms",
+            "- Chamada direta ao LLM"
+          ],
+          "metrics": {
+            "ack": 40,
+            "depth": 120,
+            "dups": 0,
+            "lost": 0
+          },
+          "scene": {
+            "entities": {
+              "hook": {
+                "cpu": 0.15,
+                "heat": 0
+              },
+              "broker": "broker",
+              "backlog": {
+                "type": "queue",
+                "x": 6,
+                "y": 6.2,
+                "n": 4,
+                "dir": [
+                  0,
+                  -0.9
+                ],
+                "gap": 0.9
+              }
+            },
+            "links": {
+              "x": null,
+              "h": {
+                "fail": 0
+              },
+              "e": "e"
+            },
+            "flows": [
+              {
+                "route": [
+                  "p",
+                  "h"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "rate": 1.6
+              },
+              {
+                "route": [
+                  "e"
+                ],
+                "kind": "msg",
+                "rate": 1.6
+              }
+            ]
+          }
+        },
+        {
+          "short": "Workers",
+          "chapter": "technique",
+          "title": "Workers consomem a fila",
+          "body": [
+            "Três workers puxam mensagens da fila, chamam o LLM e enviam a resposta. Cada mensagem vai para <b>um</b> só worker.",
+            "Precisa de mais vazão? Suba mais workers — o webhook nem fica sabendo."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Consumidores concorrentes escalam horizontalmente, como servidores atrás de um balanceador."
+          },
+          "changes": [
+            "+ 3 workers",
+            "~ Fila 120 → 8 mensagens"
+          ],
+          "metrics": {
+            "depth": 8
+          },
+          "scene": {
+            "entities": {
+              "backlog": {
+                "n": 1.5
+              },
+              "w1": "w1",
+              "w2": "w2",
+              "w3": "w3",
+              "ai": "ai"
+            },
+            "links": {
+              "c1": "c1",
+              "c2": "c2",
+              "c3": "c3",
+              "a1": "a1",
+              "a2": "a2",
+              "a3": "a3"
+            },
+            "flows": [
+              {
+                "route": [
+                  "p",
+                  "h"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "rate": 1.6
+              },
+              {
+                "route": [
+                  "e"
+                ],
+                "kind": "msg",
+                "rate": 1.6
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "c1",
+                      "a1"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "c2",
+                      "a2"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "c3",
+                      "a3"
+                    ]
+                  }
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 1.6
+              }
+            ]
+          }
+        },
+        {
+          "short": "Queda",
+          "chapter": "problem",
+          "title": "Um worker morre no meio",
+          "body": [
+            "O worker 2 é reiniciado enquanto esperava o LLM. A mensagem que ele segurava não foi confirmada (<code>ack</code>), então a fila a <b>reentrega</b> depois do prazo de visibilidade.",
+            "Ninguém perde a mensagem — mas o LLM já tinha respondido uma vez. O cliente recebe a resposta em dobro."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "Filas garantem entrega “pelo menos uma vez”. Duplicatas não são bug da fila: são parte do contrato."
+          },
+          "changes": [
+            "- Worker 2 reiniciado",
+            "+ Reentrega após timeout",
+            "~ Duplicadas 0 → 3"
+          ],
+          "metrics": {
+            "dups": 3,
+            "depth": 14
+          },
+          "scene": {
+            "entities": {
+              "w2": {
+                "dead": 1,
+                "tags": [
+                  {
+                    "text": "reiniciando",
+                    "tone": "red",
+                    "icon": "rotate-ccw"
+                  }
+                ]
+              },
+              "backlog": {
+                "n": 2.5
+              }
+            },
+            "links": {
+              "c2": {
+                "style": "off"
+              },
+              "a2": {
+                "style": "off"
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "p",
+                  "h"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "rate": 1.6
+              },
+              {
+                "route": [
+                  "e"
+                ],
+                "kind": "msg",
+                "rate": 1.6
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "c1",
+                      "a1"
+                    ],
+                    "kind": "msg"
+                  },
+                  {
+                    "path": [
+                      "c3",
+                      "a3"
+                    ],
+                    "kind": "retry"
+                  }
+                ],
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 1.6
+              }
+            ]
+          }
+        },
+        {
+          "short": "Idempotência",
+          "chapter": "solution",
+          "title": "Torne o processamento idempotente",
+          "body": [
+            "Cada mensagem traz um <code>message_id</code>. Antes de responder, o worker grava esse id numa tabela com chave única; se o id já existe, ele confirma e descarta.",
+            "Agora reentregas são inofensivas: o processamento é <span class=\"term\">idempotente</span>."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "Entrega pelo menos uma vez + processamento idempotente = efeito exatamente uma vez."
+          },
+          "changes": [
+            "+ Tabela de ids processados",
+            "~ Worker 2 de volta",
+            "~ Duplicadas 3 → 0"
+          ],
+          "metrics": {
+            "dups": 0,
+            "depth": 6
+          },
+          "scene": {
+            "entities": {
+              "w2": {
+                "dead": 0,
+                "tags": []
+              },
+              "backlog": {
+                "n": 1
+              },
+              "keys": "keys"
+            },
+            "links": {
+              "c2": {
+                "style": "solid"
+              },
+              "a2": {
+                "style": "solid"
+              },
+              "kv": {
+                "from": "w3",
+                "to": "keys",
+                "label": "INSERT id",
+                "heads": "both"
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "p",
+                  "h"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "rate": 1.6
+              },
+              {
+                "route": [
+                  "e"
+                ],
+                "kind": "msg",
+                "rate": 1.6
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "c1",
+                      "a1"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "c2",
+                      "a2"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "c3",
+                      "kv"
+                    ]
+                  }
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.4,
+                "rate": 1.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "DLQ",
+          "chapter": "solution",
+          "title": "Mensagens envenenadas vão para a DLQ",
+          "body": [
+            "Algumas mensagens nunca vão dar certo: um áudio corrompido, um payload malformado. Reprocessá-las para sempre trava a fila.",
+            "Depois de 3 tentativas, a mensagem vai para uma <span class=\"term\">DLQ</span>. Ali ela fica para inspeção humana, sem bloquear as outras."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Monitore o tamanho da DLQ: ela crescendo é o alarme mais barato que existe."
+          },
+          "changes": [
+            "+ Dead-letter queue",
+            "+ Limite de 3 tentativas"
+          ],
+          "metrics": {
+            "lost": 0
+          },
+          "scene": {
+            "entities": {
+              "dlq": "dlq"
+            },
+            "links": {
+              "d": {
+                "from": "broker",
+                "to": "dlq",
+                "label": "após 3 falhas",
+                "labelTone": "red",
+                "style": "dashed"
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "p",
+                  "h"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "rate": 1.6
+              },
+              {
+                "route": [
+                  "e"
+                ],
+                "pattern": [
+                  "msg",
+                  "msg",
+                  "msg",
+                  "poison"
+                ],
+                "rate": 1.6
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "c1",
+                      "a1"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "c2",
+                      "a2"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "c3",
+                      "kv"
+                    ]
+                  }
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.4,
+                "rate": 1.6
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "poison",
+                "rate": 0.35
+              }
+            ]
+          }
+        },
+        {
+          "short": "Resumo",
+          "chapter": "recap",
+          "title": "O fluxo completo",
+          "body": [
+            "O webhook só aceita e enfileira. Workers idempotentes fazem o trabalho lento, e o que não tem conserto vai para a DLQ.",
+            "O mesmo desenho serve para pagamentos, e-mails, transcodificação de vídeo — qualquer trabalho lento disparado por um evento."
+          ],
+          "scene": {
+            "entities": {
+              "card": {
+                "type": "panel",
+                "title": "Checklist do fluxo",
+                "icon": "list-checks",
+                "lines": [
+                  "= webhook responde em < 1 s",
+                  "= fila entre aceitar e processar",
+                  "= workers escalam sozinhos",
+                  "= id único torna tudo idempotente",
+                  "= DLQ + alerta no tamanho"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

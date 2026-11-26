@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{LANG}}" data-booting>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{{TITLE}}</title>
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <meta name="theme-color" content="#f4ebe0" />
+    <link rel="icon" type="image/svg+xml" href="{{FAVICON}}" />
+    {{OG}}
+    <script>
+      // pre-paint: theme + layout, so the page never flashes or reflows
+      try {
+        var th = JSON.parse(localStorage.getItem('isx:{{COURSE_ID}}:theme'));
+        if (th === 'dark' || (!th && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+      var w = innerWidth, h = innerHeight;
+      document.documentElement.dataset.layout = w >= 1200 && h >= 560 ? 'desktop' : w >= 960 && h >= 600 ? 'tablet' : 'stack';
+    </script>
+    <style>{{FONTS}}</style>
+    <style>{{CSS}}</style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript><div style="max-width:560px;margin:15vh auto;padding:0 24px;font:15px/1.5 ui-monospace,Menlo,monospace"><h1 style="font-size:24px">{{TITLE}}</h1><p>{{DESCRIPTION}}</p><p>This interactive course needs JavaScript.</p></div></noscript>
+    <script>window.__COURSE__ = {{COURSE_JSON}};</script>
+    <script>{{JS}}</script>
+  </body>
+</html>

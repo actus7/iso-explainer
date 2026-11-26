@@ -1,0 +1,952 @@
+{
+  "meta": {
+    "id": "arquitetura-pedidos",
+    "mode": "docs",
+    "title": "Plataforma de Pedidos — Arquitetura",
+    "description": "Tour interativo pela arquitetura da plataforma de pedidos: componentes, fluxos, dados e modos de falha.",
+    "locale": "pt-BR",
+    "brand": {
+      "name": "Plataforma de Pedidos",
+      "highlight": "Pedidos"
+    },
+    "credit": {
+      "small": "arquitetura v2 ·",
+      "label": "time de plataforma",
+      "icon": "users",
+      "url": "#"
+    }
+  },
+  "glossary": {
+    "DLQ": "Dead-letter queue: fila onde ficam as mensagens que falharam depois de todas as tentativas.",
+    "PSP": "Provedor de serviços de pagamento (quem efetivamente processa o cartão/Pix).",
+    "idempotency key": "Chave única enviada ao PSP para que uma cobrança repetida não seja cobrada duas vezes."
+  },
+  "modules": [
+    {
+      "id": "visoes",
+      "title": "Plataforma de Pedidos",
+      "color": "blue",
+      "lessons": [
+        "fluxo-pedido",
+        {
+          "id": "deploy",
+          "title": "Deploy e ambientes"
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "fluxo-pedido",
+      "title": "Como um pedido é processado",
+      "summary": "Do toque no app até a cobrança confirmada — quem faz o quê, onde os dados ficam e o que acontece quando algo falha.",
+      "badge": {
+        "text": "estado atual · nov/2026",
+        "icon": "calendar"
+      },
+      "metrics": [
+        "latency",
+        "throughput",
+        "errors"
+      ],
+      "legend": [
+        "req",
+        "res",
+        "write",
+        "msg",
+        "retry",
+        "poison",
+        "fail"
+      ],
+      "goals": [
+        {
+          "text": "Gateway autentica; a API não guarda estado",
+          "step": 1
+        },
+        {
+          "text": "Postgres é a fonte da verdade do pedido",
+          "step": 2
+        },
+        {
+          "text": "Cobrança é assíncrona, via fila",
+          "step": 3
+        },
+        {
+          "text": "Falhas do PSP viram retries e depois DLQ",
+          "step": 5
+        }
+      ],
+      "defs": {
+        "entities": {
+          "vpc": {
+            "type": "zone",
+            "x0": -6,
+            "x1": 9.5,
+            "y0": -13,
+            "y1": 21.5,
+            "label": "VPC · produção"
+          },
+          "cli": {
+            "type": "device",
+            "form": "phone",
+            "x": -13,
+            "y": 0,
+            "label": "app do cliente"
+          },
+          "gw": {
+            "type": "block",
+            "x": -3,
+            "y": 0,
+            "s": 3.6,
+            "color": "orange",
+            "glyph": "shield",
+            "label": [
+              "Gateway"
+            ],
+            "sub": "auth · limites",
+            "inside": "rate-limit"
+          },
+          "api": {
+            "type": "block",
+            "x": 6,
+            "y": 0,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API"
+            ],
+            "sub": "NestJS · 3 pods"
+          },
+          "db": {
+            "type": "db",
+            "x": 6,
+            "y": -9,
+            "label": "postgres"
+          },
+          "broker": {
+            "type": "block",
+            "x": 6,
+            "y": 9,
+            "s": 3.4,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "Fila"
+            ],
+            "sub": "BullMQ"
+          },
+          "worker": {
+            "type": "block",
+            "x": 6,
+            "y": 18,
+            "s": 3.4,
+            "h": 40,
+            "color": "purple",
+            "glyph": "bot",
+            "label": [
+              "Worker"
+            ],
+            "sub": "cobrança",
+            "inside": "worker-loop"
+          },
+          "pay": {
+            "type": "block",
+            "x": 16,
+            "y": 18,
+            "s": 3.4,
+            "h": 40,
+            "color": "gray",
+            "glyph": "credit-card",
+            "label": [
+              "PSP"
+            ],
+            "sub": "externo"
+          },
+          "dlq": {
+            "type": "block",
+            "x": 16,
+            "y": 9,
+            "s": 3,
+            "h": 32,
+            "color": "rose",
+            "glyph": "archive",
+            "label": [
+              "DLQ"
+            ]
+          }
+        },
+        "links": {
+          "c": {
+            "from": "cli",
+            "to": "gw",
+            "label": "HTTPS"
+          },
+          "g": {
+            "from": "gw",
+            "to": "api",
+            "label": "JWT validado"
+          },
+          "w": {
+            "from": "api",
+            "to": "db",
+            "label": "INSERT pedido",
+            "heads": "both"
+          },
+          "e": {
+            "from": "api",
+            "to": "broker",
+            "label": "pedido.criado"
+          },
+          "k": {
+            "from": "broker",
+            "to": "worker"
+          },
+          "p": {
+            "from": "worker",
+            "to": "pay",
+            "label": "cobrar()",
+            "heads": "both"
+          },
+          "u": {
+            "from": "worker",
+            "to": "db",
+            "pts": [
+              "worker",
+              [
+                2,
+                18
+              ],
+              [
+                2,
+                -9
+              ],
+              "db"
+            ],
+            "label": "status = pago",
+            "style": "dashed"
+          },
+          "d": {
+            "from": "broker",
+            "to": "dlq",
+            "label": "após 5 falhas",
+            "labelTone": "red",
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Visão geral",
+          "chapter": "overview",
+          "title": "A arquitetura em uma tela",
+          "body": [
+            "O app fala só com o <b>Gateway</b>. Atrás dele, dentro da VPC, uma <b>API</b> sem estado grava no <code>postgres</code> e publica eventos numa <b>fila</b>.",
+            "Um <b>worker</b> consome a fila e fala com o <span class=\"term\">PSP</span> externo. O que falha demais vai para a <span class=\"term\">DLQ</span>."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "Regra da casa: nada externo e lento é chamado dentro de uma requisição HTTP."
+          },
+          "metrics": {
+            "latency": 180,
+            "throughput": 220,
+            "errors": 0.2
+          },
+          "scene": {
+            "entities": {
+              "vpc": "vpc",
+              "cli": "cli",
+              "gw": "gw",
+              "api": "api",
+              "db": "db",
+              "broker": "broker",
+              "worker": "worker",
+              "pay": "pay",
+              "dlq": "dlq"
+            },
+            "links": {
+              "c": "c",
+              "g": "g",
+              "w": "w",
+              "e": "e",
+              "k": "k",
+              "p": "p",
+              "u": "u",
+              "d": "d"
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "w"
+                ],
+                "bounce": true,
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Entrada",
+          "chapter": "flow",
+          "title": "Entrada: gateway → API",
+          "body": [
+            "Toda requisição passa pelo Gateway, que valida o JWT e aplica rate limit por cliente. A API recebe só tráfego autenticado.",
+            "A API não guarda sessão: qualquer um dos 3 pods atende qualquer requisição, então escalar é só subir réplicas."
+          ],
+          "changes": [
+            "~ Gateway: autenticação e rate limit",
+            "~ API: 3 pods, sem estado"
+          ],
+          "scene": {
+            "entities": {
+              "db": {
+                "dim": 1
+              },
+              "broker": {
+                "dim": 1
+              },
+              "worker": {
+                "dim": 1
+              },
+              "pay": {
+                "dim": 1
+              },
+              "dlq": {
+                "dim": 1
+              }
+            },
+            "links": {
+              "w": {
+                "dim": true
+              },
+              "e": {
+                "dim": true
+              },
+              "k": {
+                "dim": true
+              },
+              "p": {
+                "dim": true
+              },
+              "u": {
+                "dim": true
+              },
+              "d": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g"
+                ],
+                "bounce": true,
+                "rate": 1.6
+              }
+            ]
+          }
+        },
+        {
+          "short": "Dados",
+          "chapter": "data",
+          "title": "O pedido é gravado antes de tudo",
+          "body": [
+            "A primeira coisa que a API faz é gravar o pedido com status <code>pendente</code> no postgres, numa transação.",
+            "Só depois do commit ela responde <code>201</code> ao app. Se qualquer coisa depois falhar, o pedido já existe e pode ser retomado."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "O postgres é a fonte da verdade do pedido; fila e worker só fazem o pedido avançar de status."
+          },
+          "changes": [
+            "+ INSERT pedido (status pendente)",
+            "~ Resposta 201 após o commit"
+          ],
+          "scene": {
+            "entities": {
+              "db": {
+                "dim": 0
+              },
+              "gw": {
+                "dim": 0.6
+              },
+              "cli": {
+                "dim": 0.6
+              }
+            },
+            "links": {
+              "w": {
+                "dim": false
+              },
+              "c": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "g",
+                  "w"
+                ],
+                "kind": "write",
+                "bounce": true,
+                "rate": 1.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "Evento",
+          "chapter": "flow",
+          "title": "Cobrança vai para a fila",
+          "body": [
+            "Com o pedido salvo, a API publica <code>pedido.criado</code> na fila e encerra a requisição. Quem cobra é o worker, no ritmo dele.",
+            "Picos de pedidos viram fila maior, não timeouts para o cliente."
+          ],
+          "changes": [
+            "+ Evento pedido.criado",
+            "~ Worker consome no próprio ritmo"
+          ],
+          "scene": {
+            "entities": {
+              "db": {
+                "dim": 0.6
+              },
+              "broker": {
+                "dim": 0
+              },
+              "worker": {
+                "dim": 0
+              },
+              "api": {
+                "dim": 0
+              }
+            },
+            "links": {
+              "w": {
+                "dim": true
+              },
+              "e": {
+                "dim": false
+              },
+              "k": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "e",
+                  "k"
+                ],
+                "kind": "msg",
+                "rate": 1.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "PSP",
+          "chapter": "integration",
+          "title": "O worker cobra no PSP",
+          "body": [
+            "O worker chama o PSP com uma <span class=\"term\">idempotency key</span> igual ao id do pedido, espera a confirmação (~1–2 s) e marca o pedido como <code>pago</code>.",
+            "Se a mesma mensagem for processada duas vezes, o PSP devolve a cobrança original em vez de cobrar de novo."
+          ],
+          "changes": [
+            "+ Chamada cobrar() com idempotency key",
+            "~ status = pago no postgres"
+          ],
+          "scene": {
+            "entities": {
+              "pay": {
+                "dim": 0
+              },
+              "db": {
+                "dim": 0
+              },
+              "api": {
+                "dim": 0.6
+              },
+              "broker": {
+                "dim": 0.6
+              }
+            },
+            "links": {
+              "p": {
+                "dim": false
+              },
+              "u": {
+                "dim": false
+              },
+              "e": {
+                "dim": true
+              },
+              "k": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 1.2,
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "u"
+                ],
+                "kind": "write",
+                "rate": 0.9
+              }
+            ]
+          }
+        },
+        {
+          "short": "Falha",
+          "chapter": "failure",
+          "title": "Quando o PSP fica fora",
+          "body": [
+            "Se o PSP não responde, o worker devolve a mensagem para a fila com backoff exponencial: 5 s, 30 s, 2 min, 10 min, 1 h.",
+            "Depois da 5ª falha, a mensagem vai para a <b>DLQ</b> e dispara um alerta. O pedido continua <code>pendente</code>, visível no painel de operações."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "A DLQ precisa de dono: hoje o plantão revisa e reprocessa manualmente."
+          },
+          "changes": [
+            "- PSP indisponível",
+            "+ Retries com backoff",
+            "+ DLQ após 5 falhas"
+          ],
+          "metrics": {
+            "errors": 1.8
+          },
+          "scene": {
+            "entities": {
+              "pay": {
+                "dead": 1,
+                "tags": [
+                  {
+                    "text": "timeout",
+                    "tone": "red",
+                    "icon": "alert"
+                  }
+                ]
+              },
+              "broker": {
+                "dim": 0
+              },
+              "dlq": {
+                "dim": 0
+              },
+              "db": {
+                "dim": 0.6
+              }
+            },
+            "links": {
+              "p": {
+                "fail": 1
+              },
+              "k": {
+                "dim": false
+              },
+              "d": {
+                "dim": false
+              },
+              "u": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "k",
+                  "p"
+                ],
+                "kind": "retry",
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "poison",
+                "rate": 0.35
+              }
+            ]
+          }
+        },
+        {
+          "short": "Decisões",
+          "chapter": "decision",
+          "title": "Decisões e próximos passos",
+          "body": [
+            "O desenho prioriza nunca perder um pedido e nunca cobrar duas vezes, aceitando que a confirmação de pagamento seja assíncrona.",
+            "Os pontos em aberto estão no cartão ao lado."
+          ],
+          "scene": {
+            "entities": {
+              "pay": {
+                "dead": 0,
+                "tags": []
+              },
+              "gw": {
+                "dim": 0
+              },
+              "cli": {
+                "dim": 0
+              },
+              "api": {
+                "dim": 0
+              },
+              "db": {
+                "dim": 0
+              },
+              "broker": {
+                "dim": 0
+              },
+              "worker": {
+                "dim": 0
+              },
+              "dlq": {
+                "dim": 0
+              },
+              "card": {
+                "type": "panel",
+                "title": "Decisões",
+                "icon": "scale",
+                "lines": [
+                  "= API sem estado → escala horizontal",
+                  "= cobrança assíncrona via fila",
+                  "= idempotency key no PSP",
+                  "! DLQ ainda sem reprocessamento automático",
+                  "# próximo: réplica de leitura p/ relatórios"
+                ]
+              }
+            },
+            "links": {
+              "c": {
+                "dim": false
+              },
+              "g": {
+                "dim": false
+              },
+              "w": {
+                "dim": false
+              },
+              "e": {
+                "dim": false
+              },
+              "k": {
+                "dim": false
+              },
+              "p": {
+                "dim": false,
+                "fail": 0
+              },
+              "u": {
+                "dim": false
+              },
+              "d": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "w"
+                ],
+                "bounce": true,
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 0.8
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "insides": {
+    "rate-limit": {
+      "title": "Rate limit: token bucket",
+      "summary": "Cada cliente tem um balde com 10 fichas, reposto a 2 fichas/s. Cada requisição gasta uma ficha; sem ficha, o Gateway responde <code>429</code>. Mexa no tráfego para ver o balde esvaziar.",
+      "html": "figures/token-bucket.html"
+    },
+    "worker-loop": {
+      "title": "O loop do worker de cobrança",
+      "summary": "Um job por vez, do topo da fila até o ack.",
+      "legend": [
+        "msg",
+        "res",
+        "write",
+        "retry"
+      ],
+      "defs": {
+        "entities": {
+          "q": {
+            "type": "block",
+            "x": -9,
+            "y": 0,
+            "s": 3.4,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "Fila"
+            ]
+          },
+          "h": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.6,
+            "color": "purple",
+            "glyph": "bot",
+            "label": [
+              "handler"
+            ]
+          },
+          "d": {
+            "type": "db",
+            "x": 0,
+            "y": -8,
+            "label": "pedidos"
+          },
+          "p": {
+            "type": "block",
+            "x": 9,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "gray",
+            "glyph": "credit-card",
+            "label": [
+              "PSP"
+            ]
+          }
+        },
+        "links": {
+          "qh": {
+            "from": "q",
+            "to": "h",
+            "label": "próximo job"
+          },
+          "hd": {
+            "from": "h",
+            "to": "d",
+            "label": "UPDATE status",
+            "heads": "both"
+          },
+          "hp": {
+            "from": "h",
+            "to": "p",
+            "label": "Idempotency-Key",
+            "heads": "both"
+          },
+          "back": {
+            "from": "h",
+            "to": "q",
+            "pts": [
+              "h",
+              [
+                "h",
+                "q+2.5"
+              ],
+              [
+                "q",
+                "q+2.5"
+              ],
+              "q"
+            ],
+            "label": "ack / retry",
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Job",
+          "chapter": "component",
+          "title": "Puxa o próximo job",
+          "body": [
+            "O worker pede à fila o próximo job e o marca como ativo. Enquanto estiver ativo, nenhum outro worker o recebe.",
+            "Se o worker morrer, o job volta para a fila após o prazo de bloqueio."
+          ],
+          "scene": {
+            "entities": {
+              "q": "q",
+              "h": "h"
+            },
+            "links": {
+              "qh": "qh"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qh"
+                ],
+                "kind": "msg",
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Trava",
+          "chapter": "data",
+          "title": "Marca o pedido como em processamento",
+          "body": [
+            "Antes de cobrar, o handler muda o pedido para <code>processando</code> numa transação. Se já estiver <code>pago</code>, ele só confirma o job e sai."
+          ],
+          "changes": [
+            "+ UPDATE pedidos SET status = processando"
+          ],
+          "scene": {
+            "entities": {
+              "d": "d"
+            },
+            "links": {
+              "hd": "hd"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qh"
+                ],
+                "kind": "msg",
+                "rate": 1
+              },
+              {
+                "route": [
+                  "hd"
+                ],
+                "kind": "write",
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Cobra",
+          "chapter": "integration",
+          "title": "Cobra com a chave do pedido",
+          "body": [
+            "A chamada ao PSP leva <code>Idempotency-Key: pedido.id</code>. Repetir a mesma chave devolve a cobrança original — nunca uma nova."
+          ],
+          "changes": [
+            "+ cobrar() com idempotency key"
+          ],
+          "scene": {
+            "entities": {
+              "p": "p"
+            },
+            "links": {
+              "hp": "hp"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qh"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "hp"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 1,
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Ack",
+          "chapter": "failure",
+          "title": "Ack ou retry",
+          "body": [
+            "Deu certo: <code>status = pago</code> e o job é confirmado (ack). Falhou: o job volta para a fila com backoff — 5 s, 30 s, 2 min… — até 5 tentativas."
+          ],
+          "changes": [
+            "+ ack no sucesso",
+            "+ retry com backoff na falha"
+          ],
+          "scene": {
+            "entities": {
+              "q": {
+                "tags": [
+                  {
+                    "text": "retry em 30 s",
+                    "tone": "amber",
+                    "icon": "clock"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "back": "back"
+            },
+            "flows": [
+              {
+                "route": [
+                  "hp"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.8,
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "back"
+                ],
+                "pattern": [
+                  "res",
+                  "res",
+                  "retry"
+                ],
+                "rate": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

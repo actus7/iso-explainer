@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rate limit · token bucket</title>
+<!-- Stand-in figure for the example. In real use, build mechanism figures like this with the anatomy skill
+     (npx skills add wheresryan22/anatomy -g) and point `inside.html` at its self-contained page. -->
+<style>
+  :root { --bg: #faf3e9; --ink: #1d1b18; --muted: #6f6961; --card: #fbf7f1; --line: #ddd3c5; --coin: #f6cd82; --coin-2: #efb041; --ok: #9fd28f; --bad: #e5534b; --req: #f3b47f; --glass: #e6dbf4; color-scheme: light; }
+  :root[data-theme="dark"] { --bg: #2a2621; --ink: #efe6d6; --muted: #a3998b; --card: #2e2a24; --line: #4f473d; --glass: #3e3152; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace; }
+  body { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  svg { width: 100%; height: 100%; display: block; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--card); }
+  label { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+  label b { color: var(--ink); min-width: 52px; }
+  input[type=range] { width: 120px; accent-color: #5fae57; }
+  .stat { margin-left: auto; display: flex; gap: 14px; font-size: 11.5px; }
+  .stat span b { font-size: 14px; }
+  .ok b { color: #3f8f4e; } .bad b { color: #c0392b; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 640 360" role="img" aria-label="Token bucket: fichas entram numa taxa fixa; cada requisição consome uma ficha; sem fichas, a requisição recebe 429.">
+  <defs>
+    <linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="var(--glass)" stop-opacity=".55"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="var(--glass)" stop-opacity=".7"/></linearGradient>
+    <pattern id="grid" width="28" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 L14 0 L28 7 L14 14 Z" fill="none" stroke="#a8916f" stroke-opacity=".22" stroke-width=".8"/></pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#grid)"/>
+  <!-- faucet -->
+  <g transform="translate(320 46)" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round">
+    <rect x="-70" y="-14" width="100" height="22" rx="6" fill="var(--card)"/>
+    <path d="M18 8 v18 h-16 v-10" fill="var(--card)"/>
+    <text x="-62" y="2" font-size="10.5" font-weight="800" fill="var(--ink)" stroke="none" id="rateLabel">+2 fichas/s</text>
+  </g>
+  <!-- bucket (cylinder) -->
+  <g id="bucket" transform="translate(320 0)">
+    <ellipse cx="0" cy="292" rx="96" ry="20" fill="#6b5236" opacity=".18"/>
+    <path d="M-86 110 V282 A86 22 0 0 0 86 282 V110" fill="url(#glass)" stroke="var(--ink)" stroke-width="2"/>
+    <g id="coins"></g>
+    <ellipse cx="0" cy="110" rx="86" ry="22" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    <text x="104" y="118" font-size="10.5" fill="var(--muted)">capacidade</text><text x="104" y="132" font-size="12" font-weight="800" fill="var(--ink)">10 fichas</text>
+  </g>
+  <!-- lanes -->
+  <path d="M40 240 H224" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/>
+  <path d="M416 210 H600" stroke="var(--ink)" stroke-width="1.6" fill="none"/>
+  <path d="M416 266 H600" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>
+  <text x="40" y="228" font-size="10.5" fill="var(--muted)">requisições</text>
+  <text x="600" y="200" font-size="10.5" fill="var(--muted)" text-anchor="end">200 · segue para a API</text>
+  <text x="600" y="286" font-size="10.5" fill="#c0392b" text-anchor="end">429 · Too Many Requests</text>
+  <g id="drops"></g><g id="reqs"></g>
+</svg>
+<div class="ctl">
+  <label>reposição <input id="refill" type="range" min="1" max="8" value="2"/><b id="refillV">2/s</b></label>
+  <label>tráfego <input id="load" type="range" min="1" max="12" value="5"/><b id="loadV">5 req/s</b></label>
+  <div class="stat"><span class="ok">aceitas <b id="okN">0</b></span><span class="bad">rejeitadas <b id="badN">0</b></span></div>
+</div>
+<script>
+{
+  const $ = (id) => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, a) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); return n; };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CAP = 10; let tokens = 6, refill = 2, load = 5, ok = 0, bad = 0, accR = 0, accL = 0, last = performance.now();
+  const drops = [], reqs = [];
+  function drawCoins() {
+    const g = $('coins'); g.innerHTML = '';
+    for (let i = 0; i < Math.floor(tokens); i++) {
+      const y = 272 - i * 15, x = (i % 2 ? 10 : -10);
+      g.appendChild(mk('ellipse', { cx: x, cy: y + 4, rx: 30, ry: 8, fill: 'var(--coin-2)', stroke: 'var(--ink)', 'stroke-width': 1.5 }));
+      g.appendChild(mk('ellipse', { cx: x, cy: y, rx: 30, ry: 8, fill: 'var(--coin)', stroke: 'var(--ink)', 'stroke-width': 1.5 }));
+    }
+  }
+  function spawnDrop() { const c = mk('ellipse', { rx: 12, ry: 4, fill: 'var(--coin)', stroke: 'var(--ink)', 'stroke-width': 1.3 }); $('drops').appendChild(c); drops.push({ el: c, y: 74 }); }
+  function spawnReq() { const c = mk('circle', { r: 6, fill: 'var(--req)', stroke: 'var(--ink)', 'stroke-width': 1.5 }); $('reqs').appendChild(c); reqs.push({ el: c, x: 40, y: 240, state: 'in' }); }
+  function tick(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    accR += dt * refill; while (accR >= 1) { accR--; if (tokens + drops.length < CAP) spawnDrop(); }
+    accL += dt * load; while (accL >= 1) { accL--; spawnReq(); }
+    for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.y += dt * 260; d.el.setAttribute('cx', 320); d.el.setAttribute('cy', d.y);
+      const top = 272 - Math.floor(tokens) * 15; if (d.y >= top) { d.el.remove(); drops.splice(i, 1); tokens = Math.min(CAP, tokens + 1); drawCoins(); } }
+    for (let i = reqs.length - 1; i >= 0; i--) { const r = reqs[i];
+      if (r.state === 'in') { r.x += dt * 160; if (r.x >= 228) { if (tokens >= 1) { tokens--; ok++; r.state = 'ok'; r.y = 210; r.x = 416; drawCoins(); } else { bad++; r.state = 'bad'; r.y = 266; r.x = 416; r.el.setAttribute('fill', 'var(--bad)'); } } }
+      else { r.x += dt * 200; if (r.state === 'ok') r.el.setAttribute('fill', 'var(--ok)'); if (r.x > 610) { r.el.remove(); reqs.splice(i, 1); continue; } }
+      r.el.setAttribute('cx', r.x); r.el.setAttribute('cy', r.y);
+    }
+    $('okN').textContent = ok; $('badN').textContent = bad;
+    if (!still) requestAnimationFrame(tick);
+  }
+  $('refill').oninput = (e) => { refill = +e.target.value; $('refillV').textContent = `${refill}/s`; $('rateLabel').textContent = `+${refill} fichas/s`; };
+  $('load').oninput = (e) => { load = +e.target.value; $('loadV').textContent = `${load} req/s`; };
+  drawCoins();
+  if (still) { tick(performance.now() + 16); } else requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

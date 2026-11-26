@@ -1,0 +1,828 @@
+{
+  "meta": {
+    "id": "historia-pedidos",
+    "mode": "story",
+    "title": "Plataforma de Pedidos — A história",
+    "description": "Exemplo fictício: como a arquitetura da plataforma de pedidos chegou onde está, decisão por decisão.",
+    "locale": "pt-BR",
+    "brand": {
+      "name": "Plataforma de Pedidos",
+      "highlight": "Pedidos"
+    },
+    "credit": {
+      "small": "história do projeto ·",
+      "label": "time de plataforma",
+      "icon": "users",
+      "url": "#"
+    }
+  },
+  "metricDefs": {
+    "dups": {
+      "label": "Cobranças em dobro",
+      "icon": "copy",
+      "format": "number",
+      "good": 0,
+      "warn": 3
+    }
+  },
+  "glossary": {
+    "PSP": "Provedor de serviços de pagamento.",
+    "idempotency key": "Chave única que faz o PSP devolver a cobrança original em vez de cobrar de novo.",
+    "DLQ": "Dead-letter queue: fila das mensagens que falharam todas as tentativas."
+  },
+  "defs": {
+    "entities": {
+      "vpc": {
+        "type": "zone",
+        "x0": -6,
+        "x1": 9.5,
+        "y0": -13,
+        "y1": 21.5,
+        "label": "VPC · produção"
+      },
+      "cli": {
+        "type": "device",
+        "form": "phone",
+        "x": -13,
+        "y": 0,
+        "label": "app do cliente"
+      },
+      "gw": {
+        "type": "block",
+        "x": -3,
+        "y": 0,
+        "s": 3.6,
+        "color": "orange",
+        "glyph": "shield",
+        "label": [
+          "Gateway"
+        ],
+        "sub": "auth · limites"
+      },
+      "api": {
+        "type": "block",
+        "x": 6,
+        "y": 0,
+        "color": "blue",
+        "glyph": "server",
+        "label": [
+          "API"
+        ],
+        "sub": "NestJS · 3 pods"
+      },
+      "db": {
+        "type": "db",
+        "x": 6,
+        "y": -9,
+        "label": "postgres"
+      },
+      "broker": {
+        "type": "block",
+        "x": 6,
+        "y": 9,
+        "s": 3.4,
+        "h": 34,
+        "color": "yellow",
+        "glyph": "inbox",
+        "label": [
+          "Fila"
+        ],
+        "sub": "BullMQ"
+      },
+      "worker": {
+        "type": "block",
+        "x": 6,
+        "y": 18,
+        "s": 3.4,
+        "h": 40,
+        "color": "purple",
+        "glyph": "bot",
+        "label": [
+          "Worker"
+        ],
+        "sub": "cobrança"
+      },
+      "pay": {
+        "type": "block",
+        "x": 16,
+        "y": 18,
+        "s": 3.4,
+        "h": 40,
+        "color": "gray",
+        "glyph": "credit-card",
+        "label": [
+          "PSP"
+        ],
+        "sub": "externo"
+      },
+      "dlq": {
+        "type": "block",
+        "x": 16,
+        "y": 9,
+        "s": 3,
+        "h": 32,
+        "color": "rose",
+        "glyph": "archive",
+        "label": [
+          "DLQ"
+        ]
+      }
+    },
+    "links": {
+      "c": {
+        "from": "cli",
+        "to": "gw",
+        "label": "HTTPS"
+      },
+      "g": {
+        "from": "gw",
+        "to": "api",
+        "label": "JWT validado"
+      },
+      "w": {
+        "from": "api",
+        "to": "db",
+        "label": "INSERT pedido",
+        "heads": "both"
+      },
+      "e": {
+        "from": "api",
+        "to": "broker",
+        "label": "pedido.criado"
+      },
+      "k": {
+        "from": "broker",
+        "to": "worker"
+      },
+      "p": {
+        "from": "worker",
+        "to": "pay",
+        "label": "cobrar()",
+        "heads": "both"
+      },
+      "u": {
+        "from": "worker",
+        "to": "db",
+        "pts": [
+          "worker",
+          [
+            2,
+            18
+          ],
+          [
+            2,
+            -9
+          ],
+          "db"
+        ],
+        "label": "status = pago",
+        "style": "dashed"
+      },
+      "d": {
+        "from": "broker",
+        "to": "dlq",
+        "label": "após 5 falhas",
+        "labelTone": "red",
+        "style": "dashed"
+      },
+      "direct": {
+        "from": "api",
+        "to": "pay",
+        "label": "cobrar() · síncrono",
+        "heads": "both"
+      }
+    }
+  },
+  "modules": [
+    {
+      "id": "historia",
+      "title": "Plataforma de Pedidos",
+      "color": "blue",
+      "lessons": [
+        "mvp",
+        "confiabilidade",
+        {
+          "id": "proximos",
+          "title": "Próximos passos"
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "mvp",
+      "title": "MVP: tudo síncrono",
+      "summary": "Do primeiro checkout à Black Friday que obrigou a tirar o pagamento de dentro da requisição.",
+      "badge": {
+        "text": "jan – mar 2025",
+        "icon": "calendar"
+      },
+      "metrics": [
+        "latency",
+        "errors"
+      ],
+      "legend": [
+        "req",
+        "res",
+        "slow",
+        "msg",
+        "fail"
+      ],
+      "goals": [
+        {
+          "text": "Por que o MVP cobrava dentro do request",
+          "step": 0
+        },
+        {
+          "text": "O que a Black Friday revelou",
+          "step": 1
+        },
+        {
+          "text": "ADR-003: cobrança assíncrona",
+          "step": 2
+        }
+      ],
+      "steps": [
+        {
+          "short": "1ª versão",
+          "date": "jan 2025",
+          "chapter": "milestone",
+          "title": "O checkout vai ao ar",
+          "body": [
+            "A primeira versão era o mais simples possível: o app chama o gateway, a API grava o pedido e <b>cobra o PSP na mesma requisição</b>.",
+            "Com pouco tráfego, funcionava: ~900 ms por pedido, quase sem erros. Era a escolha certa para validar o produto."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "Simples primeiro: nada aqui era errado para o tamanho do problema da época."
+          },
+          "metrics": {
+            "latency": 900,
+            "errors": 0.3
+          },
+          "sources": [
+            {
+              "kind": "commit",
+              "label": "744dbb8 · primeira versão do checkout"
+            },
+            {
+              "kind": "pr",
+              "label": "PR #4 · checkout v1"
+            }
+          ],
+          "scene": {
+            "entities": {
+              "vpc": "vpc",
+              "cli": "cli",
+              "gw": "gw",
+              "api": "api",
+              "db": "db",
+              "pay": "pay"
+            },
+            "links": {
+              "c": "c",
+              "g": "g",
+              "w": "w",
+              "direct": "direct"
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "direct"
+                ],
+                "bounce": true,
+                "hold": 0.5,
+                "rate": 1.1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Black Friday",
+          "date": "1 mar 2025",
+          "chapter": "incident",
+          "title": "Black Friday: o PSP fica lento",
+          "body": [
+            "No pico, o PSP passou a responder em <b>8 s</b>. Como a cobrança estava dentro da requisição, cada checkout esperava junto, os pods da API saturaram e o gateway começou a devolver timeout.",
+            "Pedidos pagos sem registro de confirmação e clientes tentando de novo: 4% de erros por quase duas horas."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "O gargalo não era nosso código: era uma dependência externa dentro do caminho crítico."
+          },
+          "metrics": {
+            "latency": 8400,
+            "errors": 4.2
+          },
+          "sources": [
+            {
+              "kind": "postmortem",
+              "label": "Postmortem · Black Friday 2025"
+            },
+            {
+              "kind": "session",
+              "label": "Sessão Claude Code",
+              "note": "3 mar 2025 · investigação dos timeouts"
+            }
+          ],
+          "scene": {
+            "entities": {
+              "api": {
+                "cpu": 0.96,
+                "heat": 1
+              },
+              "pay": {
+                "heat": 0.8,
+                "tags": [
+                  {
+                    "text": "8 s por chamada",
+                    "tone": "red",
+                    "icon": "timer"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "g": {
+                "fail": 0.3
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "direct"
+                ],
+                "kind": "slow",
+                "bounce": true,
+                "hold": 2,
+                "rate": 3
+              }
+            ]
+          }
+        },
+        {
+          "short": "ADR-003",
+          "date": "4 mar 2025",
+          "chapter": "decision",
+          "title": "Tirar a cobrança da requisição",
+          "body": [
+            "O time decidiu que nada externo e lento roda dentro de um request HTTP. O pedido é gravado como <code>pendente</code>, a API responde e um <b>worker</b> cobra o PSP a partir de uma fila."
+          ],
+          "decision": {
+            "id": "ADR-003",
+            "status": "accepted",
+            "date": "2025-03-04",
+            "context": "PSP lento derrubava o checkout inteiro; pedidos se perdiam entre a cobrança e a confirmação.",
+            "decision": "Gravar o pedido como pendente e publicar <code>pedido.criado</code> no BullMQ; um worker faz a cobrança.",
+            "alternatives": [
+              {
+                "name": "Aumentar o timeout",
+                "why": "o cliente continuaria esperando 8 s e os pods continuariam presos"
+              },
+              {
+                "name": "Circuit breaker síncrono",
+                "why": "falharia mais rápido, mas ainda perderia o pedido"
+              }
+            ],
+            "consequences": [
+              "+ checkout responde em ~200 ms",
+              "- pagamento confirmado de forma assíncrona",
+              "- reprocessamento exige idempotência"
+            ]
+          },
+          "changes": [
+            "+ Fila (BullMQ)",
+            "+ Worker de cobrança",
+            "- Chamada direta ao PSP"
+          ],
+          "sources": [
+            {
+              "kind": "adr",
+              "label": "ADR-003 · Cobrança assíncrona"
+            },
+            {
+              "kind": "session",
+              "label": "Sessão Claude Code",
+              "note": "3 mar 2025"
+            },
+            {
+              "kind": "commit",
+              "label": "67966c7 · adiciona redis e worker"
+            }
+          ],
+          "scene": {
+            "entities": {
+              "api": {
+                "cpu": 0.4,
+                "heat": 0
+              },
+              "pay": {
+                "heat": 0,
+                "tags": []
+              },
+              "broker": "broker",
+              "worker": "worker"
+            },
+            "links": {
+              "direct": null,
+              "g": {
+                "fail": 0
+              },
+              "e": "e",
+              "k": "k",
+              "p": "p",
+              "u": "u"
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "w"
+                ],
+                "bounce": true,
+                "rate": 1.6
+              },
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.8,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Resultado",
+          "date": "mar 2025",
+          "chapter": "consequence",
+          "title": "O checkout volta a respirar",
+          "body": [
+            "Com o PSP fora do caminho crítico, a latência do checkout caiu para ~200 ms mesmo com o PSP lento. Picos viram fila maior, não erro para o cliente.",
+            "O custo apareceu logo: a confirmação de pagamento ficou assíncrona — e isso traria o próximo problema."
+          ],
+          "callout": {
+            "kind": "next",
+            "text": "A fila entrega cada mensagem pelo menos uma vez. O que acontece se o worker reiniciar no meio de uma cobrança?"
+          },
+          "metrics": {
+            "latency": 210,
+            "errors": 0.2
+          },
+          "sources": [
+            {
+              "kind": "metric",
+              "label": "Dashboard checkout · p95 mar/2025"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "confiabilidade",
+      "title": "Confiabilidade: nem perder, nem cobrar duas vezes",
+      "summary": "Os efeitos colaterais da fila e as duas decisões que fecharam o desenho atual.",
+      "badge": {
+        "text": "abr – jun 2025",
+        "icon": "calendar"
+      },
+      "metrics": [
+        "latency",
+        "errors",
+        "dups"
+      ],
+      "legend": [
+        "req",
+        "res",
+        "msg",
+        "retry",
+        "poison",
+        "fail"
+      ],
+      "goals": [
+        {
+          "text": "Por que surgiram cobranças em dobro",
+          "step": 0
+        },
+        {
+          "text": "ADR-005: idempotency key",
+          "step": 1
+        },
+        {
+          "text": "ADR-007: DLQ e alerta",
+          "step": 2
+        }
+      ],
+      "steps": [
+        {
+          "short": "Em dobro",
+          "date": "1 abr 2025",
+          "chapter": "incident",
+          "title": "Clientes cobrados duas vezes",
+          "body": [
+            "Num deploy, os workers reiniciaram no meio de cobranças. A fila reentregou essas mensagens e o PSP cobrou <b>de novo</b>.",
+            "Nada estava quebrado: a fila garante entrega pelo menos uma vez. Faltava o PSP saber que era a mesma cobrança."
+          ],
+          "metrics": {
+            "latency": 210,
+            "errors": 0.2,
+            "dups": 7
+          },
+          "sources": [
+            {
+              "kind": "issue",
+              "label": "Issue #31 · cobrança duplicada"
+            },
+            {
+              "kind": "session",
+              "label": "Sessão Codex",
+              "note": "1 abr 2025"
+            }
+          ],
+          "scene": {
+            "entities": {
+              "vpc": "vpc",
+              "cli": "cli",
+              "gw": "gw",
+              "api": "api",
+              "db": "db",
+              "broker": "broker",
+              "worker": {
+                "use": "worker",
+                "dead": 1,
+                "tags": [
+                  {
+                    "text": "reiniciando",
+                    "tone": "red",
+                    "icon": "rotate-ccw"
+                  }
+                ]
+              },
+              "pay": {
+                "use": "pay",
+                "tags": [
+                  {
+                    "text": "cobrado 2×",
+                    "tone": "red",
+                    "icon": "copy"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "c": "c",
+              "g": "g",
+              "w": "w",
+              "e": "e",
+              "k": "k",
+              "p": "p",
+              "u": "u"
+            },
+            "flows": [
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "retry",
+                "bounce": true,
+                "rate": 1.3
+              }
+            ]
+          }
+        },
+        {
+          "short": "ADR-005",
+          "date": "2 abr 2025",
+          "chapter": "decision",
+          "title": "Uma chave para cada cobrança",
+          "body": [
+            "Cada chamada ao PSP passa a levar uma <span class=\"term\">idempotency key</span> igual ao id do pedido. Se a mesma mensagem for processada de novo, o PSP devolve a cobrança original."
+          ],
+          "decision": {
+            "id": "ADR-005",
+            "status": "accepted",
+            "date": "2025-04-02",
+            "context": "Reentregas da fila geravam cobranças duplicadas após reinícios do worker.",
+            "decision": "Enviar <code>Idempotency-Key: pedido.id</code> em toda cobrança e tratar a resposta repetida como sucesso.",
+            "alternatives": [
+              {
+                "name": "Lock distribuído por pedido",
+                "why": "mais uma peça para operar e não cobre falha no meio da chamada"
+              },
+              {
+                "name": "Desligar retries",
+                "why": "trocaria cobrança dupla por pedido perdido"
+              }
+            ],
+            "consequences": [
+              "+ reprocessar é seguro",
+              "+ retries podem ser agressivos",
+              "~ depende do suporte do PSP a idempotência"
+            ]
+          },
+          "changes": [
+            "~ cobrar() com idempotency key"
+          ],
+          "metrics": {
+            "dups": 0
+          },
+          "sources": [
+            {
+              "kind": "adr",
+              "label": "ADR-005 · Idempotência no PSP"
+            },
+            {
+              "kind": "commit",
+              "label": "5d2fcd5 · usar idempotency key"
+            }
+          ],
+          "scene": {
+            "entities": {
+              "worker": {
+                "dead": 0,
+                "tags": []
+              },
+              "pay": {
+                "tags": [
+                  {
+                    "text": "key = pedido.id",
+                    "tone": "green",
+                    "icon": "key-round"
+                  }
+                ]
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "w"
+                ],
+                "bounce": true,
+                "rate": 1.4
+              },
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.8,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "ADR-007",
+          "date": "20 mai 2025",
+          "chapter": "decision",
+          "title": "O que não tem conserto vai para a DLQ",
+          "body": [
+            "Algumas mensagens nunca vão passar: cartão bloqueado, payload corrompido. Reprocessá-las para sempre ocupava workers e escondia o problema.",
+            "Depois de 5 tentativas com backoff, a mensagem vai para a <span class=\"term\">DLQ</span> e dispara um alerta."
+          ],
+          "decision": {
+            "id": "ADR-007",
+            "status": "accepted",
+            "date": "2025-05-20",
+            "context": "Mensagens com falha permanente eram reprocessadas indefinidamente.",
+            "decision": "Backoff exponencial (5 s → 1 h), máximo de 5 tentativas, depois DLQ + alerta no canal de plantão.",
+            "alternatives": [
+              {
+                "name": "Retry infinito",
+                "why": "trava a fila e não avisa ninguém"
+              },
+              {
+                "name": "Descartar após falhar",
+                "why": "perde o pedido sem rastro"
+              }
+            ],
+            "consequences": [
+              "+ fila nunca trava",
+              "+ falhas viram alerta",
+              "- reprocessamento da DLQ ainda é manual"
+            ]
+          },
+          "changes": [
+            "+ DLQ",
+            "+ limite de 5 tentativas"
+          ],
+          "metrics": {
+            "errors": 0.1
+          },
+          "sources": [
+            {
+              "kind": "adr",
+              "label": "ADR-007 · Retries e DLQ"
+            },
+            {
+              "kind": "rfc",
+              "label": "RFC-002 · Política de retries"
+            }
+          ],
+          "scene": {
+            "entities": {
+              "pay": {
+                "tags": []
+              },
+              "dlq": "dlq"
+            },
+            "links": {
+              "d": "d"
+            },
+            "flows": [
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "poison",
+                "rate": 0.35
+              }
+            ]
+          }
+        },
+        {
+          "short": "Hoje",
+          "date": "jun 2025",
+          "chapter": "learning",
+          "title": "O que essa história ensina",
+          "body": [
+            "Cada peça do desenho atual existe por causa de um incidente concreto: a fila por causa da Black Friday, a idempotência por causa das cobranças em dobro, a DLQ por causa das mensagens eternas.",
+            "Quem chegar ao time agora sabe não só <em>como</em> funciona, mas <em>por que</em> é assim."
+          ],
+          "sources": [
+            {
+              "kind": "doc",
+              "label": "ARCHITECTURE.md"
+            }
+          ],
+          "scene": {
+            "entities": {
+              "card": {
+                "type": "panel",
+                "title": "Linha do tempo",
+                "icon": "clock",
+                "lines": [
+                  "# jan 2025  MVP síncrono",
+                  "! mar 2025  Black Friday: timeouts",
+                  "= mar 2025  ADR-003 fila + worker",
+                  "! abr 2025  cobranças em dobro",
+                  "= abr 2025  ADR-005 idempotency key",
+                  "= mai 2025  ADR-007 DLQ + alerta"
+                ]
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "w"
+                ],
+                "bounce": true,
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 0.9
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
