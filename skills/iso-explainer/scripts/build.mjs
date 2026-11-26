@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCourse, resolveCourse } from './lib/resolve.mjs';
+import { checkCourse } from './lib/resolve.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RT = path.join(HERE, '..', 'assets', 'runtime');
@@ -18,7 +18,7 @@ if (!input) { console.error('usage: node scripts/build.mjs <course.json|course.m
 const outFile = path.resolve(opt('-o', path.join(path.dirname(input), 'dist', 'index.html')));
 const fontMode = opt('--fonts', 'inline');
 
-const { course, errors, warnings } = resolveCourse(await loadCourse(input), { baseDir: path.dirname(path.resolve(input)) });
+const { course, errors, warnings } = await checkCourse(input);
 for (const w of warnings) console.warn(`warn  ${w}`);
 for (const e of errors) console.error(`error ${e}`);
 if (errors.length && !args.includes('--force')) { console.error(`\n✗ ${errors.length} error(s). Fix them (or pass --force).`); process.exit(1); }

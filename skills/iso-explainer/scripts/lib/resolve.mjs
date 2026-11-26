@@ -10,6 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LOOKS } from '../../assets/runtime/looks.js';
 import { autoLayout } from './layout.mjs';
+import { checkGeometry } from './geometry.mjs';
 
 // Course-level defs merged with a lesson's (or inside's) own, as copies: auto layout writes positions
 // into them, and one lesson's layout must not leak into another's.
@@ -19,6 +20,20 @@ const ownDefs = (g, own = {}) => ({
 });
 
 export const LOOK_NAMES = ['box', ...Object.keys(LOOKS)];
+
+// Load, resolve and geometry-check a course file. Never throws: unreadable files, malformed JSON and
+// shapes the resolver did not anticipate come back as errors, so `validate --json` always prints JSON.
+export async function checkCourse(file) {
+  let src;
+  try { src = await loadCourse(file); } catch (e) { return { course: {}, errors: [`course: cannot read ${file}: ${e.message}`], warnings: [] }; }
+  if (!isObj(src)) return { course: {}, errors: ['course: must be a JSON object'], warnings: [] };
+  try {
+    const r = resolveCourse(src, { baseDir: path.dirname(path.resolve(file)) });
+    return { ...r, warnings: [...r.warnings, ...checkGeometry(r.course)] };
+  } catch (e) {
+    return { course: {}, errors: [`course: cannot be resolved (${e.message}) — check the shapes in references/schema.md`], warnings: [] };
+  }
+}
 
 export async function loadCourse(file) {
   const abs = path.resolve(file);
@@ -64,8 +79,15 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
     course.modules = [{ id: 'main', num: '01', title: course.meta.title || 'Lessons', color: 'sand', lessons: Object.keys(lessons) }];
   }
   course.modules.forEach((m, mi) => {
+    const MP = `modules[${mi}]`;
     m.id ||= `m${mi + 1}`; m.num ??= String(mi + 1).padStart(2, '0');
-    m.lessons = (m.lessons || []).map((x) => (typeof x === 'string' ? { id: x, title: lessons[x]?.title || x } : { title: lessons[x.id]?.title || x.id, ...x }));
+    if (m.lessons != null && !Array.isArray(m.lessons)) { err(`${MP}.lessons`, 'must be an array of lesson ids'); m.lessons = []; }
+    m.lessons.forEach((x, li) => { // a bare id that matches no lesson is likely a typo; { id, title } declares a "coming soon" entry
+      if (typeof x === 'string' ? !x : !isObj(x) || !x.id) err(`${MP}.lessons[${li}]`, 'must be a lesson id or { id, title }');
+      else if (typeof x === 'string' && !lessons[x]) warn(`${MP}.lessons[${li}]`, `unknown lesson "${x}" — shown as "coming soon"; write { "id": "${x}", "title": "…" } if that is intended`);
+    });
+    m.lessons = (m.lessons || []).map((x) => (typeof x === 'string' ? { id: x, title: lessons[x]?.title || x } : isObj(x) ? { title: lessons[x.id]?.title || x.id, ...x } : { id: undefined }));
+    m.lessons = m.lessons.filter((x) => x.id);
   });
   const listed = new Set(course.modules.flatMap((m) => m.lessons.map((l) => l.id)));
   for (const id of Object.keys(lessons)) if (!listed.has(id)) warn(`lessons.${id}`, 'not listed in any module — it will not appear in the sidebar');
@@ -75,9 +97,13 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
     let prevScene = { entities: {}, links: {}, flows: [] }, prevMetrics = Object.fromEntries(metricKeys.map((k) => [k, null]));
         return stepList.map((st, si) => {
         const SP = `${P}.steps[${si}]`;
+        if (!isObj(st)) { err(SP, 'must be an object'); return null; }
         const s = { ...st };
         if (typeof s.body === 'string') s.body = [s.body];
-        s.body ||= [];
+        s.body ??= [];
+        if (!Array.isArray(s.body) || s.body.some((b) => typeof b !== 'string')) { err(`${SP}.body`, 'must be a string or an array of strings'); s.body = []; }
+        if (s.title != null && typeof s.title !== 'string') { err(`${SP}.title`, 'must be a string'); s.title = String(s.title); }
+        if (s.short != null && typeof s.short !== 'string') { err(`${SP}.short`, 'must be a string'); s.short = String(s.short); }
         if (!s.title) err(SP, 'missing title');
         if (!s.short) warn(SP, 'missing `short` (timeline label) — using title');
         s.short ||= String(s.title || '').replace(/<[^>]+>/g, '').slice(0, 14);
@@ -103,12 +129,16 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
         s.metrics = m; prevMetrics = m;
 
         // scene inherit
-        const raw = s.scene || {};
+        const raw = isObj(s.scene) ? s.scene : {};
+        if (s.scene != null && !isObj(s.scene)) err(`${SP}.scene`, 'must be an object');
+        for (const k of ['entities', 'links']) if (raw[k] != null && !isObj(raw[k])) { err(`${SP}.scene.${k}`, 'must be an object keyed by id'); raw[k] = {}; }
+        if (raw.flows != null && !Array.isArray(raw.flows)) { err(`${SP}.scene.flows`, 'must be an array'); raw.flows = []; }
         const base = raw.reset || si === 0 ? { entities: {}, links: {}, flows: [] } : clone(prevScene);
         const ents = { ...base.entities };
         for (const [id, v] of Object.entries(raw.entities || {})) {
           const EP = `${SP}.scene.entities.${id}`;
           if (v === null) { delete ents[id]; continue; }
+          if (typeof v !== 'string' && !isObj(v)) { err(EP, 'must be a def name, an object or null'); continue; }
           let e;
           if (typeof v === 'string') { if (!defs.entities[v]) { err(EP, `unknown entity def "${v}"`); continue; } e = clone(defs.entities[v]); }
           else if (v.use) { if (!defs.entities[v.use]) { err(EP, `unknown entity def "${v.use}"`); continue; } const { use, ...rest } = v; e = { ...clone(defs.entities[use]), ...rest }; }
@@ -148,6 +178,7 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
         for (const [id, v] of Object.entries(raw.links || {})) {
           const LP = `${SP}.scene.links.${id}`;
           if (v === null) { delete links[id]; continue; }
+          if (typeof v !== 'string' && !isObj(v)) { err(LP, 'must be a def name, an object or null'); continue; }
           let l;
           if (typeof v === 'string') { if (!defs.links[v]) { err(LP, `unknown link def "${v}"`); continue; } l = clone(defs.links[v]); }
           else if (v.use) { if (!defs.links[v.use]) { err(LP, `unknown link def "${v.use}"`); continue; } const { use, ...rest } = v; l = { ...clone(defs.links[use]), ...rest }; }
@@ -176,17 +207,22 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
         let flows = raw.flows !== undefined ? clone(raw.flows) : base.flows;
         flows = (flows || []).map((f, fi) => {
           const FP = `${SP}.scene.flows[${fi}]`;
+          if (!isObj(f)) { err(FP, 'must be an object'); return null; }
           if (typeof f.route === 'string') f.route = [f.route];
+          if (f.route != null && !Array.isArray(f.route)) { err(`${FP}.route`, 'must be a link id or an array of link ids'); return null; }
+          if (f.routes != null && !Array.isArray(f.routes)) { err(`${FP}.routes`, 'must be an array of { path, weight }'); return null; }
+          const bad = (f.routes || []).findIndex((r) => !isObj(r) || !(typeof r.path === 'string' || Array.isArray(r.path)));
+          if (bad >= 0) { err(`${FP}.routes[${bad}].path`, 'must be a link id or an array of link ids'); return null; }
           const paths = f.routes ? f.routes.map((r) => (typeof r.path === 'string' ? (r.path = [r.path]) : r.path)) : [f.route || []];
           for (const p of paths) for (const seg of p) for (const lid2 of [].concat(seg)) if (!links[lid2]) err(FP, `route uses link "${lid2}" which does not exist in this step`);
           if (f.kind && !PACKET_KINDS.includes(f.kind)) warn(FP, `unknown packet kind "${f.kind}"`);
           return f;
-        });
+        }).filter(Boolean);
 
         const scene = { entities: ents, links, flows };
         s.scene = scene; prevScene = scene;
         return s;
-      });
+      }).filter(Boolean);
   }
 
   // `inside`: what you see when clicking an entity. Native sub-diagram (steps/scene) or an embedded figure (html/svg file,
@@ -195,6 +231,7 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
   const insides = {}, insideByContent = new Map();
   function resolveInside(obj, IP, depth) {
     if (depth > 2) { err(IP, 'inside nested more than 2 levels'); return null; }
+    if (!isObj(obj)) { err(IP, 'must be an object (or the key of course.insides)'); return null; }
     const out = { title: obj.title || '', summary: obj.summary || '' };
     const read = (f, key) => {
       const abs = path.resolve(baseDir, f);
@@ -205,6 +242,7 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
     if (obj.html) { out.kind = 'html'; out.html = read(obj.html, 'html'); if (obj.htmlDark) out.htmlDark = read(obj.htmlDark, 'htmlDark'); out.height = obj.height || null; if (out.html == null) return null; }
     else if (obj.svg) { out.kind = 'svg'; out.svg = read(obj.svg, 'svg'); if (out.svg == null) return null; }
     else if (obj.steps || obj.scene) {
+      if (obj.steps && (!Array.isArray(obj.steps) || !obj.steps.length)) { err(IP, 'needs at least one step (steps must be a non-empty array)'); return null; }
       out.kind = 'scene';
       const idefs = ownDefs(gdefs, obj.defs);
       const raw = obj.steps || [{ title: obj.title || '', short: '1', scene: obj.scene, body: obj.body || [] }];
@@ -245,6 +283,7 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
     if (L.steps.length > 14) warn(P, `${L.steps.length} steps — consider splitting the lesson (max ~12)`);
     const metricKeys = L.metrics || [];
     const steps = resolveSteps(L.steps, defs, metricKeys, P);
+    if (!steps.length) continue;
     (L.goals || []).forEach((g, gi) => { if (g.step >= steps.length || g.step < 0) err(`${P}.goals[${gi}]`, `step ${g.step} out of range (0-based, < ${steps.length})`); });
     if (story) { /* chronological: any opening works */ }
     else if (docs) {

@@ -42,7 +42,7 @@ Um curso é um JSON (ou um `.mjs` com `export default {...}` — útil para gera
 ```
 - `color` da pasta: `sand green violet orange blue teal rose slate olive`.
 - `num` é gerado (`01`, `02`…) se omitido.
-- Uma lição listada que não existe em `lessons` aparece com cadeado e selo **Em breve**.
+- Uma lição listada que não existe em `lessons` aparece com cadeado e selo **Em breve**. Declare-a como `{ "id", "title" }`; um id solto sem lição gera aviso (provável erro de digitação).
 
 ## lição
 
