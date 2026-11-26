@@ -166,7 +166,8 @@
               "Load",
               "Balancer"
             ],
-            "pills": "below"
+            "pills": "below",
+            "inside": "lb-rodizio"
           },
           "apiA": {
             "type": "block",
@@ -223,7 +224,8 @@
             "label": [
               "Redis"
             ],
-            "sub": "cache"
+            "sub": "cache",
+            "inside": "cache-aside"
           },
           "replica": {
             "type": "db",
@@ -947,7 +949,8 @@
             "glyph": "webhook",
             "label": [
               "Webhook"
-            ]
+            ],
+            "inside": "webhook-rapido"
           },
           "ai": {
             "type": "block",
@@ -1626,5 +1629,446 @@
         }
       ]
     }
-  ]
+  ],
+  "insides": {
+    "lb-rodizio": {
+      "title": "O balanceador por dentro",
+      "summary": "Rodízio e health checks.",
+      "legend": [
+        "req",
+        "ping"
+      ],
+      "defs": {
+        "entities": {
+          "lb": {
+            "type": "block",
+            "x": -8,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "orange",
+            "glyph": "balancer",
+            "label": [
+              "LB"
+            ]
+          },
+          "a": {
+            "type": "block",
+            "x": 4,
+            "y": -7,
+            "s": 3,
+            "h": 34,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API 1"
+            ]
+          },
+          "b": {
+            "type": "block",
+            "x": 4,
+            "y": 0,
+            "s": 3,
+            "h": 34,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API 2"
+            ]
+          },
+          "c": {
+            "type": "block",
+            "x": 4,
+            "y": 7,
+            "s": 3,
+            "h": 34,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API 3"
+            ]
+          }
+        },
+        "links": {
+          "la": {
+            "from": "lb",
+            "to": "a",
+            "pts": [
+              "lb",
+              [
+                -2,
+                0
+              ],
+              [
+                -2,
+                -7
+              ],
+              "a"
+            ]
+          },
+          "lb2": {
+            "from": "lb",
+            "to": "b"
+          },
+          "lc": {
+            "from": "lb",
+            "to": "c",
+            "pts": [
+              "lb",
+              [
+                -2,
+                0
+              ],
+              [
+                -2,
+                7
+              ],
+              "c"
+            ]
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Rodízio",
+          "chapter": "technique",
+          "title": "Um para cada, em ordem",
+          "body": [
+            "O balanceador mantém a lista de servidores saudáveis e entrega cada nova requisição ao próximo da lista (round-robin)."
+          ],
+          "scene": {
+            "entities": {
+              "lb": "lb",
+              "a": "a",
+              "b": "b",
+              "c": "c"
+            },
+            "links": {
+              "la": "la",
+              "lb2": "lb2",
+              "lc": "lc"
+            },
+            "flows": [
+              {
+                "route": [
+                  [
+                    "la",
+                    "lb2",
+                    "lc"
+                  ]
+                ],
+                "rate": 3
+              }
+            ]
+          }
+        },
+        {
+          "short": "Health check",
+          "chapter": "technique",
+          "title": "Quem não responde sai da lista",
+          "body": [
+            "A cada 5 s ele chama <code>GET /health</code> em cada servidor. Duas falhas seguidas tiram o servidor do rodízio; duas respostas boas o trazem de volta."
+          ],
+          "scene": {
+            "entities": {
+              "b": {
+                "dead": 1,
+                "tags": [
+                  {
+                    "text": "2 falhas",
+                    "tone": "red",
+                    "icon": "alert"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "lb2": {
+                "style": "off"
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  [
+                    "la",
+                    "lc"
+                  ]
+                ],
+                "rate": 3
+              },
+              {
+                "route": [
+                  "la"
+                ],
+                "kind": "ping",
+                "rate": 0.5
+              },
+              {
+                "route": [
+                  "lc"
+                ],
+                "kind": "ping",
+                "rate": 0.5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "cache-aside": {
+      "title": "Cache-aside por dentro",
+      "summary": "Acerto, erro e expiração.",
+      "legend": [
+        "req",
+        "res",
+        "write"
+      ],
+      "defs": {
+        "entities": {
+          "app": {
+            "type": "block",
+            "x": -9,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API"
+            ]
+          },
+          "r": {
+            "type": "block",
+            "x": 1,
+            "y": -6,
+            "s": 3.2,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "zap",
+            "label": [
+              "Redis"
+            ]
+          },
+          "db": {
+            "type": "db",
+            "x": 1,
+            "y": 7,
+            "label": "postgres"
+          }
+        },
+        "links": {
+          "ar": {
+            "from": "app",
+            "to": "r",
+            "label": "GET produto:42",
+            "via": "y",
+            "heads": "both"
+          },
+          "ad": {
+            "from": "app",
+            "to": "db",
+            "label": "SELECT",
+            "via": "y",
+            "heads": "both"
+          },
+          "aw": {
+            "from": "app",
+            "to": "r",
+            "label": "SET ttl=60s",
+            "pts": [
+              "app",
+              [
+                "app",
+                "r-3"
+              ],
+              [
+                "r",
+                "r-3"
+              ],
+              "r"
+            ],
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Acerto",
+          "chapter": "technique",
+          "title": "Acerto: responde do cache",
+          "body": [
+            "A API pergunta ao Redis primeiro. Se a chave existe, responde em ~2 ms sem tocar no banco."
+          ],
+          "scene": {
+            "entities": {
+              "app": "app",
+              "r": "r",
+              "db": "db"
+            },
+            "links": {
+              "ar": "ar"
+            },
+            "flows": [
+              {
+                "route": [
+                  "ar"
+                ],
+                "bounce": true,
+                "rate": 2
+              }
+            ]
+          }
+        },
+        {
+          "short": "Erro",
+          "chapter": "technique",
+          "title": "Erro: lê do banco e guarda",
+          "body": [
+            "Se a chave não existe, lê do postgres e grava no Redis com TTL de 60 s. O próximo pedido do mesmo produto acerta."
+          ],
+          "scene": {
+            "links": {
+              "ad": "ad",
+              "aw": "aw"
+            },
+            "flows": [
+              {
+                "route": [
+                  "ad"
+                ],
+                "bounce": true,
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "aw"
+                ],
+                "kind": "write",
+                "rate": 0.8
+              }
+            ]
+          },
+          "callout": {
+            "kind": "warn",
+            "text": "Ao atualizar o produto, apague a chave — senão o cache serve o preço antigo até o TTL vencer."
+          }
+        }
+      ]
+    },
+    "webhook-rapido": {
+      "title": "O webhook por dentro",
+      "summary": "Validar, enfileirar e responder — em ~40 ms.",
+      "legend": [
+        "msg",
+        "res"
+      ],
+      "defs": {
+        "entities": {
+          "in": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.4,
+            "h": 34,
+            "color": "blue",
+            "glyph": "shield-check",
+            "label": [
+              "assinatura"
+            ]
+          },
+          "q": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "enfileira"
+            ]
+          },
+          "ok": {
+            "type": "block",
+            "x": 10,
+            "y": 0,
+            "s": 3.4,
+            "h": 34,
+            "color": "green",
+            "glyph": "check",
+            "label": [
+              "200 OK"
+            ]
+          }
+        },
+        "links": {
+          "iq": {
+            "from": "in",
+            "to": "q",
+            "label": "válida"
+          },
+          "qo": {
+            "from": "q",
+            "to": "ok",
+            "label": "~40 ms"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Valida",
+          "chapter": "technique",
+          "title": "Confere quem chamou",
+          "body": [
+            "O handler confere a assinatura HMAC do provedor. Sem assinatura válida, <code>401</code> e nada mais acontece."
+          ],
+          "scene": {
+            "entities": {
+              "in": "in",
+              "q": "q"
+            },
+            "links": {
+              "iq": "iq"
+            },
+            "flows": [
+              {
+                "route": [
+                  "iq"
+                ],
+                "kind": "msg",
+                "rate": 1.2
+              }
+            ]
+          }
+        },
+        {
+          "short": "Responde",
+          "chapter": "technique",
+          "title": "Enfileira e responde",
+          "body": [
+            "Grava a mensagem na fila e devolve <code>200</code> imediatamente. Todo o resto acontece fora da requisição."
+          ],
+          "scene": {
+            "entities": {
+              "ok": "ok"
+            },
+            "links": {
+              "qo": "qo"
+            },
+            "flows": [
+              {
+                "route": [
+                  "iq",
+                  "qo"
+                ],
+                "kind": "msg",
+                "rate": 1.2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
 }

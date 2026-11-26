@@ -19,7 +19,7 @@ const STRINGS = {
     setup: 'Setup', problem: 'Problem', technique: 'Technique', solution: 'Solution', tradeoff: 'Trade-off', recap: 'Recap', case: 'Case',
     req: 'request', res: 'response', slow: 'slow request', heavy: 'heavy request', mine: 'your request', write: 'write', kill: 'invalidate',
     msg: 'message', poison: 'poison message', push: 'server push', empty: 'empty response', ping: 'health check', fail: 'failed request',
-    retry: 'retry', event: 'event', inside: 'inside', seeInside: 'Look inside', insideHint: 'Click a box with a magnifier to see how it works inside',
+    retry: 'retry', event: 'event', inside: 'inside', seeInside: 'Look inside', noInside: '“{name}” has no inside view — try a box with a magnifier', insideHint: 'Click a box with a magnifier to see how it works inside',
     overview: 'Overview', component: 'Component', flow: 'Flow', data: 'Data', integration: 'Integration', failure: 'Failure', decision: 'Decision', risk: 'Risk', proposal: 'Proposal',
     metricLabels: { latency: 'Latency', p50: 'p50 latency', p99: 'p99 latency', throughput: 'Throughput', errors: 'Errors', cost: 'Cost / month', servers: 'Servers', uptime: 'Uptime', util: 'Utilization', hitRate: 'Cache hit rate', queue: 'Queue depth' },
   },
@@ -38,7 +38,7 @@ const STRINGS = {
     setup: 'Contexto', problem: 'Problema', technique: 'Técnica', solution: 'Solução', tradeoff: 'Trade-off', recap: 'Resumo', case: 'Caso',
     req: 'requisição', res: 'resposta', slow: 'requisição lenta', heavy: 'requisição pesada', mine: 'sua requisição', write: 'escrita', kill: 'invalidação',
     msg: 'mensagem', poison: 'mensagem venenosa', push: 'push do servidor', empty: 'resposta vazia', ping: 'health check', fail: 'falha',
-    retry: 'nova tentativa', event: 'evento', inside: 'por dentro', seeInside: 'Ver por dentro', insideHint: 'Clique numa caixa com lupa para ver como ela funciona por dentro',
+    retry: 'nova tentativa', event: 'evento', inside: 'por dentro', seeInside: 'Ver por dentro', noInside: '“{name}” não tem visão interna — clique numa caixa com lupa', insideHint: 'Clique numa caixa com lupa para ver como ela funciona por dentro',
     overview: 'Visão geral', component: 'Componente', flow: 'Fluxo', data: 'Dados', integration: 'Integração', failure: 'Falha', decision: 'Decisão', risk: 'Risco', proposal: 'Proposta',
     metricLabels: { latency: 'Latência', p50: 'Latência p50', p99: 'Latência p99', throughput: 'Vazão', errors: 'Erros', cost: 'Custo / mês', servers: 'Servidores', uptime: 'Disponibilidade', util: 'Utilização', hitRate: 'Acerto no cache', queue: 'Fila' },
   },
@@ -57,7 +57,7 @@ const STRINGS = {
     setup: 'Contexto', problem: 'Problema', technique: 'Técnica', solution: 'Solución', tradeoff: 'Compromiso', recap: 'Resumen', case: 'Caso',
     req: 'petición', res: 'respuesta', slow: 'petición lenta', heavy: 'petición pesada', mine: 'tu petición', write: 'escritura', kill: 'invalidación',
     msg: 'mensaje', poison: 'mensaje venenoso', push: 'push del servidor', empty: 'respuesta vacía', ping: 'health check', fail: 'fallo',
-    retry: 'reintento', event: 'evento', inside: 'por dentro', seeInside: 'Ver por dentro', insideHint: 'Haz clic en una caja con lupa para ver cómo funciona por dentro',
+    retry: 'reintento', event: 'evento', inside: 'por dentro', seeInside: 'Ver por dentro', noInside: '“{name}” no tiene vista interna — prueba una caja con lupa', insideHint: 'Haz clic en una caja con lupa para ver cómo funciona por dentro',
     overview: 'Visión general', component: 'Componente', flow: 'Flujo', data: 'Datos', integration: 'Integración', failure: 'Fallo', decision: 'Decisión', risk: 'Riesgo', proposal: 'Propuesta',
     metricLabels: { latency: 'Latencia', p50: 'Latencia p50', p99: 'Latencia p99', throughput: 'Rendimiento', errors: 'Errores', cost: 'Costo / mes', servers: 'Servidores', uptime: 'Disponibilidad', util: 'Utilización', hitRate: 'Aciertos de caché', queue: 'Cola' },
   },
@@ -649,6 +649,8 @@ function closeInside(instant = false) {
 $('#inspect-close').onclick = () => closeInside();
 $('#inspect').addEventListener('click', (ev) => { if (ev.target === $('#inspect')) closeInside(); });
 stage.onInspect = (id, e) => openInside(id, e);
+// When the presentation has drill-downs, clicking a box without one says so instead of doing nothing.
+stage.onPlainClick = (id, e) => { if (Object.keys(INS).length) toast(t('noInside', { name: entLabel(e) || id }), 'scan'); };
 
 /* ───────────── search palette ───────────── */
 const strip = (h) => String(h).replace(/<[^>]+>/g, '');

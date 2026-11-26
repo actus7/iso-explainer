@@ -657,7 +657,12 @@ export class Stage {
     this.gestures();
     // entities with `inside` open their drill-down on click / Enter
     const pick = (ev) => { const g = ev.target.closest?.('[data-id]'); const e = g && this.ents.get(g.dataset.id); return e && e.cur.inside ? e : null; };
-    this.svg.addEventListener('click', (ev) => { const e = pick(ev); if (e) { ev.stopPropagation(); this.onInspect?.(e.id, e.cur); } });
+    this.svg.addEventListener('click', (ev) => {
+      const e = pick(ev);
+      if (e) { ev.stopPropagation(); this.onInspect?.(e.id, e.cur); return; }
+      const g = ev.target.closest?.('[data-id]'), other = g && this.ents.get(g.dataset.id);
+      if (other && !['zone', 'queue', 'panel'].includes(other.cur.type)) this.onPlainClick?.(other.id, other.cur);
+    });
     this.svg.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' && ev.key !== ' ') return; const e = pick(ev); if (e) { ev.preventDefault(); ev.stopPropagation(); this.onInspect?.(e.id, e.cur); } });
     const loop = (t) => { if (this.dead) return; this.tick(t); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);

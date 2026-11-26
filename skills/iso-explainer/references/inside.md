@@ -56,7 +56,9 @@ Defina uma vez em `course.insides` e referencie pela chave (recomendado), ou esc
 
 ## Boas práticas
 
-- Coloque `inside` só onde o "como funciona por dentro" muda o entendimento — 1 a 3 caixas por visão. Lupa em tudo vira ruído.
+- **Docs e história: toda caixa principal abre.** Quem assiste clica em tudo; uma caixa que não responde parece defeito. O validador avisa componentes sem `inside` nesses modos, e clicar numa caixa sem visão interna mostra um aviso em vez de não fazer nada.
+- **Curso:** dê `inside` às peças cujo mecanismo é o assunto (balanceador, cache, webhook…), não a todas.
+- 2–4 passos por visão interna bastam; reutilize a mesma chave de `insides` quando a mesma peça aparece em vários lugares (o tour e a história do mesmo sistema podem compartilhar todas).
 - O primeiro passo da visão interna deve conectar com o de fora: os mesmos nomes (a "Fila" de dentro é a mesma do diagrama principal).
 - No modo docs, a visão interna é onde mora o detalhe de implementação (nomes de funções, tabelas, chaves); o diagrama principal fica no nível de serviço.
 - No modo story, uma visão interna pode mostrar o mecanismo que a decisão introduziu (ex.: o token bucket que entrou com o ADR de rate limit).

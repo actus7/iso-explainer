@@ -235,6 +235,11 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
       if (steps[0].chapter && !['problem', 'setup', 'case'].includes(steps[0].chapter)) warn(`${P}.steps[0]`, 'lessons land best when step 1 states a problem (chapter "problem" or "setup")');
       if (steps.at(-1).chapter && steps.at(-1).chapter !== 'recap') warn(`${P}.steps[${steps.length - 1}]`, 'consider ending with a "recap" step');
     }
+    if (docs) { // architecture tours & stories: readers click every box, so every main component should open
+      const bare = new Set();
+      for (const st of steps) for (const [id, e] of Object.entries(st.scene.entities)) if (['block', 'db', 'device'].includes(e.type) && !e.inside && !e.dead) bare.add(id);
+      if (bare.size) warn(P, `components without \`inside\`: ${[...bare].join(', ')} — in docs/story mode give every main component a drill-down (references/inside.md)`);
+    }
     const { defs: _d, ...rest } = L;
     out[lid] = { ...rest, metrics: metricKeys, steps };
   }

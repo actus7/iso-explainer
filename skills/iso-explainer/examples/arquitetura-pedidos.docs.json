@@ -91,7 +91,8 @@
             "form": "phone",
             "x": -13,
             "y": 0,
-            "label": "app do cliente"
+            "label": "app do cliente",
+            "inside": "app-cliente"
           },
           "gw": {
             "type": "block",
@@ -115,13 +116,15 @@
             "label": [
               "API"
             ],
-            "sub": "NestJS · 3 pods"
+            "sub": "NestJS · 3 pods",
+            "inside": "api-camadas"
           },
           "db": {
             "type": "db",
             "x": 6,
             "y": -9,
-            "label": "postgres"
+            "label": "postgres",
+            "inside": "postgres-dados"
           },
           "broker": {
             "type": "block",
@@ -134,7 +137,8 @@
             "label": [
               "Fila"
             ],
-            "sub": "BullMQ"
+            "sub": "BullMQ",
+            "inside": "fila-bullmq"
           },
           "worker": {
             "type": "block",
@@ -161,7 +165,8 @@
             "label": [
               "PSP"
             ],
-            "sub": "externo"
+            "sub": "externo",
+            "inside": "psp-externo"
           },
           "dlq": {
             "type": "block",
@@ -173,7 +178,8 @@
             "glyph": "archive",
             "label": [
               "DLQ"
-            ]
+            ],
+            "inside": "dlq-operacao"
           }
         },
         "links": {
@@ -942,6 +948,791 @@
                   "retry"
                 ],
                 "rate": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "app-cliente": {
+      "title": "O app por dentro",
+      "summary": "Como o app monta o pedido e por que um reenvio não duplica nada.",
+      "legend": [
+        "req",
+        "res",
+        "write",
+        "retry"
+      ],
+      "defs": {
+        "entities": {
+          "ui": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "blue",
+            "glyph": "smartphone",
+            "label": [
+              "Tela"
+            ]
+          },
+          "st": {
+            "type": "block",
+            "x": 0,
+            "y": -8,
+            "s": 3.4,
+            "h": 40,
+            "color": "yellow",
+            "glyph": "hard-drive",
+            "label": [
+              "Estado"
+            ],
+            "sub": "local"
+          },
+          "http": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "orange",
+            "glyph": "send",
+            "label": [
+              "HTTP"
+            ],
+            "sub": "cliente"
+          }
+        },
+        "links": {
+          "a": {
+            "from": "ui",
+            "to": "http",
+            "label": "POST /pedidos"
+          },
+          "b": {
+            "from": "http",
+            "to": "st",
+            "label": "pedido_id",
+            "heads": "both"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Toque",
+          "chapter": "component",
+          "title": "O toque vira uma requisição",
+          "body": [
+            "O botão Comprar monta o pedido e o cliente HTTP envia <code>POST /pedidos</code> com o token do usuário."
+          ],
+          "scene": {
+            "entities": {
+              "ui": "ui",
+              "http": "http"
+            },
+            "links": {
+              "a": "a"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a"
+                ],
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Id local",
+          "chapter": "data",
+          "title": "O id do pedido nasce no aparelho",
+          "body": [
+            "Antes de enviar, o app gera um <code>pedido_id</code> e guarda no estado local. Se a rede cair e o app reenviar, a API reconhece o mesmo id e não cria outro pedido."
+          ],
+          "scene": {
+            "entities": {
+              "st": "st",
+              "http": {
+                "tags": [
+                  {
+                    "text": "retry com o mesmo id",
+                    "tone": "amber",
+                    "icon": "repeat"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "b": "b"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a"
+                ],
+                "kind": "retry",
+                "bounce": true,
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "b"
+                ],
+                "kind": "write",
+                "rate": 0.6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "api-camadas": {
+      "title": "A API por dentro",
+      "summary": "Controller, serviço, repositório e publicação do evento — numa transação.",
+      "legend": [
+        "req",
+        "res",
+        "write",
+        "msg"
+      ],
+      "defs": {
+        "entities": {
+          "c": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "blue",
+            "glyph": "code",
+            "label": [
+              "Controller"
+            ]
+          },
+          "s": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "purple",
+            "glyph": "workflow",
+            "label": [
+              "Service"
+            ]
+          },
+          "r": {
+            "type": "db",
+            "x": 10,
+            "y": 0,
+            "label": "repo"
+          },
+          "o": {
+            "type": "block",
+            "x": 0,
+            "y": 9,
+            "s": 3.4,
+            "h": 40,
+            "color": "yellow",
+            "glyph": "send",
+            "label": [
+              "Outbox"
+            ]
+          }
+        },
+        "links": {
+          "cs": {
+            "from": "c",
+            "to": "s",
+            "label": "DTO válido"
+          },
+          "sr": {
+            "from": "s",
+            "to": "r",
+            "label": "INSERT",
+            "heads": "both"
+          },
+          "so": {
+            "from": "s",
+            "to": "o",
+            "label": "pedido.criado"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Controller",
+          "chapter": "component",
+          "title": "O controller só valida",
+          "body": [
+            "Recebe o JSON, valida o DTO (campos, valores, usuário do JWT) e chama o serviço. Nenhuma regra de negócio mora aqui."
+          ],
+          "scene": {
+            "entities": {
+              "c": "c",
+              "s": "s"
+            },
+            "links": {
+              "cs": "cs"
+            },
+            "flows": [
+              {
+                "route": [
+                  "cs"
+                ],
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Transação",
+          "chapter": "data",
+          "title": "Grava o pedido numa transação",
+          "body": [
+            "O serviço abre uma transação, grava o pedido como <code>pendente</code> e, na mesma transação, registra o evento numa tabela <b>outbox</b>."
+          ],
+          "scene": {
+            "entities": {
+              "r": "r",
+              "o": "o"
+            },
+            "links": {
+              "sr": "sr",
+              "so": "so"
+            },
+            "flows": [
+              {
+                "route": [
+                  "cs",
+                  "sr"
+                ],
+                "kind": "write",
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Outbox",
+          "chapter": "flow",
+          "title": "O evento sai depois do commit",
+          "body": [
+            "Um publicador lê a outbox e envia <code>pedido.criado</code> para a fila só depois do commit. Assim nunca existe evento de um pedido que não foi gravado."
+          ],
+          "scene": {
+            "entities": {
+              "o": {
+                "tags": [
+                  {
+                    "text": "após o commit",
+                    "tone": "green",
+                    "icon": "check"
+                  }
+                ]
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "so"
+                ],
+                "kind": "msg",
+                "rate": 1
+              }
+            ]
+          },
+          "callout": {
+            "kind": "insight",
+            "text": "Banco e fila não participam da mesma transação; a outbox é a ponte segura entre os dois."
+          }
+        }
+      ]
+    },
+    "postgres-dados": {
+      "title": "O postgres por dentro",
+      "summary": "A tabela de pedidos e a máquina de estados que o sistema inteiro respeita.",
+      "defs": {
+        "entities": {
+          "t": {
+            "type": "db",
+            "x": 0,
+            "y": 0,
+            "label": "pedidos",
+            "r": 2,
+            "h": 44
+          },
+          "rep": {
+            "type": "ghost",
+            "x": 9,
+            "y": 0,
+            "s": 4,
+            "h": 46,
+            "label": "réplica · planejada"
+          }
+        },
+        "links": {}
+      },
+      "steps": [
+        {
+          "short": "Estados",
+          "chapter": "data",
+          "title": "Um pedido só anda para a frente",
+          "body": [
+            "O campo <code>status</code> segue uma máquina de estados. Toda escrita confere o estado atual com <code>UPDATE … WHERE status = …</code>, então duas escritas concorrentes não passam."
+          ],
+          "scene": {
+            "entities": {
+              "t": "t",
+              "card": {
+                "type": "panel",
+                "title": "status do pedido",
+                "icon": "workflow",
+                "lines": [
+                  "pendente → processando",
+                  "processando → pago",
+                  "processando → falhou",
+                  "# nunca volta para trás"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "short": "Réplica",
+          "chapter": "proposal",
+          "title": "Próximo passo: réplica de leitura",
+          "body": [
+            "Relatórios pesados ainda leem do primário. A proposta é uma réplica só para leitura — ainda não implementada."
+          ],
+          "scene": {
+            "entities": {
+              "rep": "rep",
+              "card": {
+                "type": "panel",
+                "title": "leituras hoje",
+                "icon": "activity",
+                "lines": [
+                  "checkout      primário",
+                  "relatórios    primário",
+                  "! relatórios disputam com escrita"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fila-bullmq": {
+      "title": "A fila por dentro",
+      "summary": "Os estados de um job no BullMQ (Redis).",
+      "legend": [
+        "msg",
+        "retry"
+      ],
+      "defs": {
+        "entities": {
+          "w": {
+            "type": "block",
+            "x": -12,
+            "y": 0,
+            "s": 3.2,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "waiting"
+            ]
+          },
+          "a": {
+            "type": "block",
+            "x": -3,
+            "y": 0,
+            "s": 3.2,
+            "h": 34,
+            "color": "orange",
+            "glyph": "zap",
+            "label": [
+              "active"
+            ]
+          },
+          "d": {
+            "type": "block",
+            "x": 6,
+            "y": 0,
+            "s": 3.4,
+            "h": 34,
+            "color": "green",
+            "glyph": "check",
+            "label": [
+              "completed"
+            ]
+          },
+          "dl": {
+            "type": "block",
+            "x": -3,
+            "y": -9,
+            "s": 3.2,
+            "h": 34,
+            "color": "gray",
+            "glyph": "clock",
+            "label": [
+              "delayed"
+            ]
+          }
+        },
+        "links": {
+          "wa": {
+            "from": "w",
+            "to": "a",
+            "label": "worker pega"
+          },
+          "ad": {
+            "from": "a",
+            "to": "d",
+            "label": "ack"
+          },
+          "adl": {
+            "from": "a",
+            "to": "dl",
+            "label": "falhou",
+            "style": "dashed"
+          },
+          "dlw": {
+            "from": "dl",
+            "to": "w",
+            "label": "backoff venceu",
+            "pts": [
+              "dl",
+              [
+                "w",
+                "dl"
+              ],
+              "w"
+            ],
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Estados",
+          "chapter": "component",
+          "title": "waiting → active → completed",
+          "body": [
+            "Cada job espera na lista <code>waiting</code>; um worker o move para <code>active</code> e, no ack, para <code>completed</code>."
+          ],
+          "scene": {
+            "entities": {
+              "w": "w",
+              "a": "a",
+              "d": "d"
+            },
+            "links": {
+              "wa": "wa",
+              "ad": "ad"
+            },
+            "flows": [
+              {
+                "route": [
+                  "wa",
+                  "ad"
+                ],
+                "kind": "msg",
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Retry",
+          "chapter": "failure",
+          "title": "Falhou? Espera e volta",
+          "body": [
+            "Se o worker lança erro, o job vai para <code>delayed</code> com o tempo de backoff e volta para <code>waiting</code> quando ele vence."
+          ],
+          "scene": {
+            "entities": {
+              "dl": "dl"
+            },
+            "links": {
+              "adl": "adl",
+              "dlw": "dlw"
+            },
+            "flows": [
+              {
+                "route": [
+                  "wa",
+                  "ad"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "adl",
+                  "dlw"
+                ],
+                "kind": "retry",
+                "rate": 0.5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "psp-externo": {
+      "title": "A integração com o PSP",
+      "summary": "O que controlamos do nosso lado da fronteira.",
+      "legend": [
+        "req",
+        "res",
+        "event"
+      ],
+      "defs": {
+        "entities": {
+          "cl": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "purple",
+            "glyph": "credit-card",
+            "label": [
+              "cliente"
+            ],
+            "sub": "PSP"
+          },
+          "p": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "gray",
+            "glyph": "landmark",
+            "label": [
+              "PSP"
+            ],
+            "sub": "externo"
+          },
+          "wh": {
+            "type": "block",
+            "x": 0,
+            "y": 9,
+            "s": 3.4,
+            "h": 40,
+            "color": "blue",
+            "glyph": "webhook",
+            "label": [
+              "Webhook"
+            ],
+            "sub": "/psp"
+          }
+        },
+        "links": {
+          "cp": {
+            "from": "cl",
+            "to": "p",
+            "label": "cobrar()",
+            "heads": "both"
+          },
+          "pw": {
+            "from": "p",
+            "to": "wh",
+            "label": "pagamento.confirmado"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Chamada",
+          "chapter": "integration",
+          "title": "Chamada com chave e timeout",
+          "body": [
+            "Toda cobrança leva <code>Idempotency-Key</code> e timeout de 10 s. Timeout não significa falha: significa <b>não sabemos</b> — por isso o retry usa a mesma chave."
+          ],
+          "scene": {
+            "entities": {
+              "cl": {
+                "use": "cl",
+                "tags": [
+                  {
+                    "text": "timeout 10 s",
+                    "tone": "amber",
+                    "icon": "timer"
+                  }
+                ]
+              },
+              "p": "p"
+            },
+            "links": {
+              "cp": "cp"
+            },
+            "flows": [
+              {
+                "route": [
+                  "cp"
+                ],
+                "bounce": true,
+                "hold": 1,
+                "rate": 0.9
+              }
+            ]
+          }
+        },
+        {
+          "short": "Webhook",
+          "chapter": "integration",
+          "title": "A confirmação chega por webhook",
+          "body": [
+            "Pix e alguns cartões confirmam depois. O PSP chama nosso <code>/psp</code>, que valida a assinatura e atualiza o pedido."
+          ],
+          "scene": {
+            "entities": {
+              "wh": "wh"
+            },
+            "links": {
+              "pw": "pw"
+            },
+            "flows": [
+              {
+                "route": [
+                  "pw"
+                ],
+                "kind": "event",
+                "rate": 0.8
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dlq-operacao": {
+      "title": "A DLQ na operação",
+      "summary": "O que acontece com uma mensagem que esgotou as tentativas.",
+      "legend": [
+        "poison",
+        "req"
+      ],
+      "defs": {
+        "entities": {
+          "q": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.2,
+            "h": 34,
+            "color": "rose",
+            "glyph": "archive",
+            "label": [
+              "DLQ"
+            ]
+          },
+          "al": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "rose",
+            "glyph": "bell",
+            "label": [
+              "Alerta"
+            ],
+            "sub": "#plantao"
+          },
+          "op": {
+            "type": "device",
+            "x": 10,
+            "y": 0,
+            "label": "plantão"
+          }
+        },
+        "links": {
+          "qa": {
+            "from": "q",
+            "to": "al",
+            "label": "5 falhas"
+          },
+          "ao": {
+            "from": "al",
+            "to": "op",
+            "label": "notifica"
+          },
+          "oq": {
+            "from": "op",
+            "to": "q",
+            "label": "reprocessar",
+            "pts": [
+              "op",
+              [
+                "op",
+                "q-5"
+              ],
+              [
+                "q",
+                "q-5"
+              ],
+              "q"
+            ],
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Alerta",
+          "chapter": "failure",
+          "title": "Chegou na DLQ, alguém fica sabendo",
+          "body": [
+            "Cada mensagem que entra na DLQ dispara um alerta no canal de plantão com o id do pedido e o último erro."
+          ],
+          "scene": {
+            "entities": {
+              "q": "q",
+              "al": "al",
+              "op": "op"
+            },
+            "links": {
+              "qa": "qa",
+              "ao": "ao"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qa",
+                  "ao"
+                ],
+                "kind": "poison",
+                "rate": 0.6
+              }
+            ]
+          }
+        },
+        {
+          "short": "Reprocesso",
+          "chapter": "decision",
+          "title": "O reprocesso ainda é manual",
+          "body": [
+            "O plantão corrige a causa (ex.: PSP fora) e reprocessa pelo painel. Automatizar isso é o próximo passo do ADR-007."
+          ],
+          "scene": {
+            "links": {
+              "oq": "oq"
+            },
+            "flows": [
+              {
+                "route": [
+                  "oq"
+                ],
+                "rate": 0.6
               }
             ]
           }

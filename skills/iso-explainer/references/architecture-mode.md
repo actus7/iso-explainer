@@ -54,6 +54,7 @@ Dentro de uma visão:
 - **Passo 1 `overview`**: a cena final completa, todos os links, tráfego leve. O texto nomeia as peças em uma ou duas frases.
 - **Passos seguintes**: **foco** — a mesma cena, com o que não importa no passo esmaecido; o tráfego mostra só o trecho do passo. Nada muda de lugar, então o público nunca se perde.
 - **Último passo**: `decision` ou `recap` com um `panel` (decisões, pendências, números).
+- **Toda caixa principal tem `inside`** (ver `inside.md`): o tour mostra o nível de serviço; o clique mostra a implementação.
 
 ## Padrão de foco (spotlight)
 

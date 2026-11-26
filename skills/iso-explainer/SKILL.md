@@ -37,7 +37,7 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 0. **Modo história?** Rode primeiro `node SKILL_DIR/scripts/harvest.mjs <repo> --out dossier` e leia `dossier.md` (ver `references/story-mode.md`).
 1. **Entenda o sistema e o objetivo da aula.** Uma lição responde *uma* pergunta ("por que precisamos de fila?"). Se o material for um repositório, leia o código antes de desenhar — nunca invente componentes.
 2. **Escreva o roteiro antes do JSON.** Curso: 6–12 passos no arco *problema → técnica(s) → solução → trade-off → resumo* (`references/storytelling.md`). Docs: visão geral completa → um passo de foco por fluxo/componente → decisões (`references/architecture-mode.md`). Cada passo muda **uma** coisa visível.
-3. **Profundidade:** decida quais 1–3 caixas merecem `inside` (sistema interno → nativo; mecanismo/algoritmo → figura do anatomy).
+3. **Profundidade:** em docs/história, **toda caixa principal** ganha `inside`; em curso, as peças cujo mecanismo é o assunto. Sistema interno → visão nativa; mecanismo/algoritmo → figura do anatomy.
 4. **Planeje o layout.** Escolha coordenadas com as receitas de `references/layout.md` (eixos isométricos, espaçamentos, roteamento de links). Desenhe a cena *final* primeiro e derive as anteriores removendo peças — assim nada precisa mudar de lugar.
 5. **Escreva o curso.** Comece de `assets/templates/starter.course.json` (ou de `examples/engenharia-na-pratica.course.json`, que mostra tudo). Use `defs` + herança entre passos para manter o JSON curto. Esquema completo em `references/schema.md`; entidades em `references/entities.md`.
 6. **Valide:** `node SKILL_DIR/scripts/validate.mjs curso.json` — corrija todos os erros e leia os avisos (sobreposições, textos longos, rotas inválidas).
