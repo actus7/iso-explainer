@@ -1,15 +1,19 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
-  validate-and-build:
-    runs-on: ubuntu-latest
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [18, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - working-directory: skills/iso-explainer
-        run: |
-          for f in examples/*.json assets/templates/*.json; do
-            node scripts/validate.mjs "$f"
-            node scripts/build.mjs "$f" -o "/tmp/out/$(basename "$f" .json).html"
-          done
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm pack --dry-run

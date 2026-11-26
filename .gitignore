@@ -4,4 +4,5 @@ dist/
 *.dossier.*
 dossier.md
 dossier.json
+*.tgz
 .DS_Store

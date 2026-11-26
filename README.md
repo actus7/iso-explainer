@@ -1,77 +1,111 @@
 # iso-explainer
 
-**Skill para agentes de IA que transforma sistemas, arquiteturas e a história de um projeto em diagramas isométricos animados, passo a passo.**
+[![ci](https://github.com/actus7/iso-explainer/actions/workflows/ci.yml/badge.svg)](https://github.com/actus7/iso-explainer/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/iso-explainer.svg)](https://www.npmjs.com/package/iso-explainer)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-O agente escreve um JSON tipado; um compilador gera **um único `index.html`** autocontido, que funciona offline e pode ser publicado em qualquer lugar.
+> 🇧🇷 [Leia em português](README.pt-BR.md)
 
-![Tour de arquitetura](docs/img/arquitetura.png)
+An **agent skill** that turns a system, an architecture or a project's history into an **animated, step-by-step isometric explainer**. Blocks drop onto the stage, links draw themselves, request packets flow, servers overheat and fail, HUD metrics count to their new values, and a side panel explains *why* each change happens.
 
-## Instalar
+Your agent writes **one typed JSON file**. A deterministic compiler turns it into **one self-contained `index.html`** (~400 KB, with fonts, icons and engine inlined) that works offline and deploys anywhere.
 
-**Claude Code, Codex, Cursor, OpenCode, Gemini CLI e outros agentes compatíveis** (via [skills CLI](https://github.com/vercel-labs/skills)):
+**[▶ Live demos](https://actus7.github.io/iso-explainer/)** (the examples are in Portuguese; the UI also ships in English and Spanish)
+
+![Architecture tour](docs/img/arquitetura.png)
+
+## Install
+
+**Claude Code**
+
+```bash
+npx iso-explainer install            # ~/.claude/skills/iso-explainer (every project)
+npx iso-explainer install --project  # ./.claude/skills/iso-explainer (commit it with the repo)
+```
+
+**Codex, Cursor, OpenCode, Gemini CLI and other agents** (via the open [skills CLI](https://github.com/vercel-labs/skills)):
 
 ```bash
 npx skills add actus7/iso-explainer -g
 ```
 
-**claude.ai**: baixe `iso-explainer.zip` na [última release](../../releases/latest) e envie em *Personalizar → Skills → + → Criar skill → Enviar skill*.
+**claude.ai**: download `iso-explainer.zip` from the [latest release](https://github.com/actus7/iso-explainer/releases/latest) and upload it under *Customize → Skills → + → Upload skill*.
 
-**Manual**: copie `skills/iso-explainer/` para a pasta de skills do seu agente (ex.: `~/.claude/skills/iso-explainer`).
+**Any folder**: `npx iso-explainer install --dir <skills-folder>`. Add `--force` to update an existing install.
 
-Requer Node.js ≥ 18 para os scripts. Playwright é opcional (só para a conferência visual).
+Requires Node.js ≥ 18. Visual QA (`snapshot`) also needs Playwright *or* an installed Chrome/Edge.
 
-Para figuras de mecanismos dentro das caixas, instale também a skill irmã [anatomy](https://github.com/wheresryan22/anatomy):
+## Three modes
 
-```bash
-npx skills add wheresryan22/anatomy -g
-```
-
-## Três modos
-
-| Modo | Para quê | Demo |
+| Mode | For | Demo |
 |---|---|---|
-| **Curso** | ensinar um conceito: problema → técnica → solução → trade-off | [Engenharia na Prática](https://actus7.github.io/iso-explainer/curso.html) |
-| **Documentação** (`mode: "docs"`) | mostrar como um sistema existente funciona, fluxo por fluxo, com foco no trecho de cada passo | [Plataforma de Pedidos: arquitetura](https://actus7.github.io/iso-explainer/arquitetura.html) |
-| **História** (`mode: "story"`) | contar por que o sistema é assim: cada decisão com contexto, alternativas descartadas, consequências e fontes (ADRs, RFCs, PRs, sessões de agentes) | [Plataforma de Pedidos: a história](https://actus7.github.io/iso-explainer/historia.html) |
+| **Course** (default) | teaching a concept: problem → technique → solution → trade-off | [Engenharia na Prática](https://actus7.github.io/iso-explainer/curso.html) |
+| **Docs** (`mode: "docs"`) | showing how an existing system works, flow by flow, focusing on one part per step | [Plataforma de Pedidos: architecture](https://actus7.github.io/iso-explainer/arquitetura.html) |
+| **Story** (`mode: "story"`) | why the system is the way it is: each decision with context, rejected alternatives, consequences and sources (ADRs, RFCs, PRs, agent sessions) | [Plataforma de Pedidos: the story](https://actus7.github.io/iso-explainer/historia.html) |
 
-Em qualquer modo, uma caixa pode ter **`inside`**: uma lupa aparece nela e, ao clicar, a câmera mergulha e abre a visão interna. Pode ser um mini-diagrama com passos próprios ou uma figura interativa de mecanismo feita com o anatomy.
+In every mode, a box can have an **`inside`**: a magnifier appears on it and clicking dives the camera into an internal view. That view is either a mini diagram with its own steps or an interactive mechanism figure (token bucket, LSM tree, circuit breaker…).
 
 <p>
-<img src="docs/img/curso.png" width="49%" alt="Modo curso"> <img src="docs/img/historia.png" width="49%" alt="Modo história com registro de decisão">
+<img src="docs/img/curso.png" width="49%" alt="Course mode"> <img src="docs/img/historia.png" width="49%" alt="Story mode with a decision record">
 </p>
-<p><img src="docs/img/inside.png" width="98%" alt="Visão interna de um componente"></p>
+<p><img src="docs/img/inside.png" width="98%" alt="Inside view of a component"></p>
 
-## Como pedir ao agente
+## Asking your agent
 
 ```text
-Use a skill iso-explainer para fazer um tour da arquitetura deste repositório (modo docs):
-a visão principal é o caminho de um pedido; dê "inside" ao worker de cobrança.
+Use the iso-explainer skill to give a tour of this repository's architecture (docs mode):
+the main view is the path of an order; give the billing worker an "inside".
 ```
 
 ```text
-Use iso-explainer em modo story: rode o harvest neste repositório e conte a história
-das decisões de arquitetura de 2025, citando ADRs, PRs e sessões.
+Use iso-explainer in story mode: run the harvest on this repository and tell the story
+of the 2025 architecture decisions, citing ADRs, PRs and sessions.
 ```
 
 ```text
-Use iso-explainer para criar uma aula sobre por que precisamos de filas, com 8 passos.
+Use iso-explainer to build a lesson on why we need queues, in 8 steps.
 ```
 
-## O que vem na skill
+## CLI
+
+The skill's scripts also run standalone, with nothing installed:
+
+```bash
+npx iso-explainer validate course.json                  # errors with JSON paths + geometry and text checks
+npx iso-explainer build course.json -o dist/index.html  # --fonts inline|google|none
+npx iso-explainer snapshot dist/index.html --viewport all --theme both   # per-step screenshots + layout audit
+npx iso-explainer harvest ./my-repo --out dossier       # ADRs, RFCs, git, agent sessions → redacted dossier
+```
+
+Start from [`starter.course.json`](skills/iso-explainer/assets/templates/starter.course.json). The full schema is in [`references/schema.md`](skills/iso-explainer/references/schema.md).
+
+## What's in the skill
 
 ```
 skills/iso-explainer/
-  SKILL.md                  fluxo de trabalho e regras de qualidade para o agente
-  references/               esquema, entidades, layout, fluxos, roteiro, docs, história, inside, design system, motor
-  scripts/validate.mjs      valida o curso (erros com caminho JSON, geometria, textos)
-  scripts/build.mjs         curso → index.html único
-  scripts/snapshot.mjs      screenshots por passo + auditoria de layout (Playwright)
-  scripts/harvest.mjs       dossiê cronológico de ADRs, RFCs, git e sessões do Claude Code/Codex (segredos mascarados)
-  assets/runtime/           motor isométrico, shell, estilos, ícones
-  examples/                 um curso, um tour de arquitetura, uma história e uma figura de mecanismo
+  SKILL.md                  workflow and quality rules for the agent
+  references/               schema, entities, layout, flows, storytelling, docs, story, inside, design system, engine
+  scripts/validate.mjs      validates the course (JSON-path errors, geometry, text length)
+  scripts/build.mjs         course → single index.html
+  scripts/snapshot.mjs      per-step screenshots + layout audit (Playwright or installed Chrome/Edge)
+  scripts/harvest.mjs       chronological dossier from ADRs, RFCs, git and Claude Code/Codex sessions (secrets masked)
+  assets/runtime/           isometric engine, shell, styles, icons
+  examples/                 a course, an architecture tour, a project story and a mechanism figure
 ```
 
-## Licença
+The scripts are plain Node with zero dependencies.
 
-MIT. Ícones [Lucide](https://lucide.dev) (ISC) e fonte [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL) mantêm suas licenças.
-Inspirado na linguagem visual de cursos interativos de system design e no fluxo JSON → HTML do [Archify](https://github.com/tt-a1i/archify). Nenhum código desses projetos foi copiado.
+## Development
+
+```bash
+npm test   # validates and builds every example and tests the installer
+```
+
+Before opening a PR that touches the runtime, build an example and run `snapshot` on it at every viewport, in both themes.
+
+Releasing: bump `version` in `package.json`, update `CHANGELOG.md`, then `git tag vX.Y.Z && git push --tags` (attaches the claude.ai ZIP) and `npm publish`.
+
+## License
+
+MIT. [Lucide](https://lucide.dev) icons (ISC) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL) keep their own licenses.
+Inspired by the visual language of interactive system design courses and by [Archify](https://github.com/tt-a1i/archify)'s JSON → HTML flow. No code from those projects was copied.

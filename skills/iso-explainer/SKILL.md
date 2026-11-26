@@ -1,6 +1,6 @@
 ---
 name: iso-explainer
-description: "Diagramas isométricos animados passo a passo, de JSON para HTML único: cursos de system design, tours de arquitetura ou a história das decisões de um projeto."
+description: "Diagramas isométricos animados passo a passo (JSON → um HTML): ensinar system design, documentar a arquitetura de um repo ou contar a história das decisões. Use para explicar fluxos e pipelines."
 ---
 
 # iso-explainer
@@ -42,7 +42,7 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 5. **Escreva o curso.** Comece de `assets/templates/starter.course.json` (ou de `examples/engenharia-na-pratica.course.json`, que mostra tudo). Use `defs` + herança entre passos para manter o JSON curto. Esquema completo em `references/schema.md`; entidades em `references/entities.md`.
 6. **Valide:** `node SKILL_DIR/scripts/validate.mjs curso.json` — corrija todos os erros e leia os avisos (sobreposições, textos longos, rotas inválidas).
 7. **Compile:** `node SKILL_DIR/scripts/build.mjs curso.json -o dist/index.html`
-8. **Confira visualmente** (se houver Playwright/Chromium): `node SKILL_DIR/scripts/snapshot.mjs dist/index.html --out shots --viewport all --theme both`. Abra os PNGs, leia `shots/report.json` (sobreposições de rótulos, coisas sob o HUD, erros de console) e ajuste coordenadas até ficar limpo. Sem Playwright, abra o HTML num navegador e percorra os passos.
+8. **Confira visualmente** (se houver Playwright/Chromium): `node SKILL_DIR/scripts/snapshot.mjs dist/index.html --out shots --viewport all --theme both`. Abra os PNGs, leia `shots/report.json` (sobreposições de rótulos, coisas sob o HUD, erros de console) e ajuste coordenadas até ficar limpo. O script usa o Chromium do Playwright ou, na falta dele, o Chrome/Edge instalado (ou `CHROME_PATH`). Sem Playwright, abra o HTML num navegador e percorra os passos.
 9. **Entregue** o `index.html` (ou publique). Deploy: `references/engine.md#deploy`.
 
 ## Regras de qualidade (o que separa uma aula boa de um diagrama qualquer)

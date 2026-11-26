@@ -132,8 +132,8 @@ kbd { font-family: var(--font); font-size: 10.5px; font-weight: 600; color: var(
 .crumb { font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
 .crumb span { margin: 0 6px; color: var(--muted-2); }
 .lesson-head__row { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 6px; }
-.title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 30px; font-weight: 800; letter-spacing: -.015em; line-height: 1.12; }
-.subtitle { margin-top: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 13px; }
+.title { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-wrap: balance; font-size: 30px; font-weight: 800; letter-spacing: -.015em; line-height: 1.12; }
+.subtitle { margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--muted); font-size: 13px; }
 .tags { display: flex; gap: 9px; flex: none; }
 .tag { display: inline-flex; align-items: center; gap: 7px; height: 25px; padding: 0 11px 0 10px; border: 1.3px solid var(--ink-2); border-radius: 13px; font-size: 11.5px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1.5px 0 var(--drop-2); white-space: nowrap; }
 .tag--sand { background: var(--sand); } .tag--violet { background: var(--violet); } .tag--mint { background: var(--mint); }
@@ -431,7 +431,7 @@ kbd { font-family: var(--font); font-size: 10.5px; font-weight: 600; color: var(
 :root[data-layout="stack"] .stage__tools { top: auto; bottom: 8px; }
 :root[data-layout="stack"] .tool span { display: none; }
 :root[data-layout="stack"] .tool { width: 34px; justify-content: center; padding: 0; }
-:root[data-layout="stack"] .stage__legend { inset-inline-end: 140px; overflow: hidden; flex-wrap: nowrap; white-space: nowrap; }
+:root[data-layout="stack"] .stage__legend { inset-inline-end: 140px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; white-space: nowrap; mask-image: linear-gradient(90deg, #000 82%, transparent); }
 :root[data-layout="stack"] .timeline__label { display: none; }
 :root[data-layout="stack"] .timeline__steps li.is-current .timeline__label { display: block; white-space: nowrap; }
 :root[data-layout="stack"] .rail { padding: 12px 0 0; }

@@ -1,0 +1,39 @@
+{
+  "name": "iso-explainer",
+  "version": "1.0.0",
+  "description": "Agent skill that turns a system, an architecture or a project's history into an animated, step-by-step isometric explainer: one self-contained HTML file from typed JSON.",
+  "keywords": [
+    "agent-skill",
+    "claude-code",
+    "claude-skill",
+    "skills",
+    "isometric",
+    "architecture",
+    "system-design",
+    "diagram",
+    "explainer",
+    "documentation"
+  ],
+  "license": "MIT",
+  "author": "Alex Roberto Schmitt (https://github.com/actus7)",
+  "homepage": "https://github.com/actus7/iso-explainer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/actus7/iso-explainer.git"
+  },
+  "bugs": "https://github.com/actus7/iso-explainer/issues",
+  "type": "module",
+  "bin": {
+    "iso-explainer": "bin/iso-explainer.mjs"
+  },
+  "files": [
+    "bin",
+    "skills/iso-explainer"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

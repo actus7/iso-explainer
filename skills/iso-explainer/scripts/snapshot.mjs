@@ -2,15 +2,15 @@
 // Visual QA: screenshot every step of a built course and audit the layout.
 //   node scripts/snapshot.mjs dist/index.html [--out shots] [--lesson id] [--step n]
 //        [--viewport desktop|tablet|mobile|all] [--theme light|dark|both] [--wait 2700]
-// Writes PNGs + report.json. Exit 1 if there are console errors or layout problems flagged "error".
+// Writes PNGs + report.json. Exit 1 if there are console errors (layout issues are warnings).
 // Needs Playwright + a Chromium (npm i -D playwright && npx playwright install chromium),
-// or set CHROME_PATH to an installed Chrome/Chromium.
+// or an installed Chrome/Edge, or set CHROME_PATH.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 let chromium;
-for (const spec of ['playwright', 'playwright-core', '/opt/npm-tools/node_modules/playwright/index.mjs']) {
+for (const spec of ['playwright', 'playwright-core', ...(process.env.PLAYWRIGHT_PATH ? [process.env.PLAYWRIGHT_PATH] : [])]) {
   try { ({ chromium } = await import(spec)); break; } catch {}
 }
 if (!chromium) { console.error('Playwright not found. Install it: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
@@ -26,10 +26,12 @@ const vps = opt('--viewport', 'desktop') === 'all' ? Object.keys(VP) : [opt('--v
 const themes = opt('--theme', 'light') === 'both' ? ['light', 'dark'] : [opt('--theme', 'light')];
 fs.mkdirSync(out, { recursive: true });
 
-const launch = { args: ['--no-sandbox'] };
-const exe = process.env.CHROME_PATH || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find((p) => fs.existsSync(p));
-if (exe) launch.executablePath = exe;
-const browser = await chromium.launch(launch);
+// Browser: CHROME_PATH → Playwright's bundled Chromium → installed Chrome/Edge (any OS).
+const launchOpts = [{ executablePath: process.env.CHROME_PATH }, {}, { channel: 'chrome' }, { channel: 'msedge' }]
+  .filter((o, i) => i > 0 || o.executablePath).map((o) => ({ ...o, args: ['--no-sandbox'] }));
+let browser;
+for (const o of launchOpts) { try { browser = await chromium.launch(o); break; } catch {} }
+if (!browser) { console.error('No Chromium found. Run: npx playwright install chromium (or set CHROME_PATH).'); process.exit(2); }
 const url = pathToFileURL(path.resolve(file)).href;
 const report = { shots: [], consoleErrors: [], issues: [] };
 
