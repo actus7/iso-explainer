@@ -8,7 +8,7 @@
 
 An **agent skill** that turns a system, an architecture or a project's history into an **animated, step-by-step isometric explainer**. Every box is a small machine that does its job: the gateway's boom lifts for each request, the queue's conveyor carries the messages, the worker's press comes down for each job. Links draw themselves, packets flow, servers overheat and fail, HUD metrics count to their new values, and a side panel explains *why* each change happens.
 
-Your agent writes **one typed JSON file**. A deterministic compiler turns it into **one self-contained `index.html`** (~450–600 KB, with fonts, icons and engine inlined) that works offline and deploys anywhere.
+Your agent writes **one typed JSON file**. A deterministic compiler turns it into **one self-contained `index.html`** (~370–500 KB, with fonts, icons and engine inlined) that works offline and deploys anywhere.
 
 **[▶ Live demos](https://actus7.github.io/iso-explainer/)** (the examples are in Portuguese; the UI also ships in English and Spanish)
 
@@ -33,7 +33,7 @@ npx skills add actus7/iso-explainer -g
 
 **Any folder**: `npx iso-explainer install --dir <skills-folder>`. Add `--force` to update an existing install.
 
-Requires Node.js ≥ 18. Visual QA (`snapshot`) also needs Playwright *or* an installed Chrome/Edge.
+Requires Node.js ≥ 18. Visual QA (`snapshot`) also needs Playwright (`npm i -D playwright`) plus a Chromium: Playwright's own (`npx playwright install chromium`) or an installed Chrome/Edge.
 
 ## Three modes
 
@@ -93,7 +93,7 @@ skills/iso-explainer/
   references/               schema, entities, layout, flows, storytelling, docs, story, inside, design system, engine
   scripts/validate.mjs      validates the course (JSON-path errors, geometry, text length)
   scripts/build.mjs         course → single index.html
-  scripts/snapshot.mjs      per-step screenshots (+ every inside view) and layout audit (Playwright or Chrome/Edge)
+  scripts/snapshot.mjs      per-step screenshots (+ every inside view) and layout audit (Playwright + Chromium/Chrome/Edge)
   scripts/harvest.mjs       chronological dossier from ADRs, RFCs, git and Claude Code/Codex sessions (secrets masked)
   assets/runtime/           isometric engine, shell, the 12 looks, the anatomy kit (MIT), styles, icons
   assets/figure/            page builder for mechanism figures
@@ -105,12 +105,14 @@ The scripts are plain Node with zero dependencies.
 ## Development
 
 ```bash
-npm test   # validates and builds every example, checks docs/ is current, tests the installer
+npm test              # validates and builds every example, checks docs/ is current, tests the installer
+npm run test:browser  # drives every example in Chromium: navigation, themes, pause, traffic, every inside view
+node scripts/browser-profile.mjs   # frame times of the step 1 → 2 transition at 1× and 4× CPU
 ```
 
 After changing the runtime or an example, rebuild the gallery (`npx iso-explainer build skills/iso-explainer/examples/<example>.json -o docs/<page>.html`; `npm test` names the command) and refresh the README images with `node scripts/readme-images.mjs`.
 
-Before opening a PR that touches the runtime, build an example and run `snapshot` on it at every viewport, in both themes.
+Before opening a PR that touches the runtime, run `npm run test:browser` and `snapshot --viewport all --theme both --insides` on the examples you touched.
 
 Releasing: bump `version` in `package.json`, update `CHANGELOG.md`, then `git tag vX.Y.Z && git push --tags` (attaches the claude.ai ZIP) and `npm publish`.
 

@@ -1076,7 +1076,10 @@ export class Stage {
       let pts = s.pts.map((p) => iso(...resolvePoint(p, center)));
       pts = clipStart(pts, this.ents.get(s.from).poly, 3);
       if (s.to) pts = clipEnd(pts, this.ents.get(s.to).poly, s.heads === 'none' ? 3 : 4);
-      l.pts = pts; l.el.setAttribute('d', roundLine(pts, 9)); l.len = l.el.getTotalLength();
+      // geometry only changes when the endpoints move: skip the DOM write and the (layout-forcing) length query otherwise
+      const d = roundLine(pts, 9);
+      l.pts = pts;
+      if (d !== l.d) { l.d = d; l.el.setAttribute('d', d); l.len = l.el.getTotalLength(); }
       const style = s.style || 'solid', marker = style === 'off' ? 'url(#arrow-muted)' : style === 'cut' ? 'url(#arrow-red)' : 'url(#arrow)';
       const heads = l.draw > 0.97 && style !== 'beat';
       l.el.setAttribute('marker-end', heads && s.heads !== 'none' ? marker : '');

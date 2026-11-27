@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// Browser smoke test: builds every example into a temp dir and drives the offline HTML in Chromium.
+// Covers boot + initial hash, advancing and replay, both themes, pause/resume, scenes with traffic,
+// and opening/closing every inside (native scene and HTML figure). Any page error or console error fails.
+//   node scripts/browser-smoke.mjs            (needs Playwright, or Chrome/Edge + PLAYWRIGHT_PATH; see scripts/lib/browser.mjs)
+// Exit 0 = pass, 1 = failure, 2 = no browser available.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { launchChromium } from '../skills/iso-explainer/scripts/lib/browser.mjs';
+
+const PKG = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.join(PKG, 'skills', 'iso-explainer');
+const only = process.argv[2]; // optional: one example file name
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isx-browser-'));
+const examples = [...fs.readdirSync(path.join(ROOT, 'examples')).filter((f) => f.endsWith('.json')).map((f) => path.join(ROOT, 'examples', f)),
+  path.join(ROOT, 'assets', 'templates', 'starter.course.json')].filter((f) => !only || path.basename(f) === only);
+
+const { browser, error } = await launchChromium();
+if (!browser) { console.error(error); process.exit(2); }
+
+const failures = [];
+const check = (ok, msg) => { if (!ok) failures.push(msg); return ok; };
+const T = 15000;
+
+async function smoke(file) {
+  const name = path.basename(file);
+  const html = path.join(tmp, `${name}.html`);
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build.mjs'), file, '-o', html], { stdio: 'pipe' });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, offline: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  const settled = () => page.waitForFunction(() => window.__isx && !window.__isx.state.animating, null, { timeout: T });
+  const state = () => page.evaluate(() => window.__isx.state);
+  const at = (step) => page.waitForFunction((n) => window.__isx.state.step === n && !window.__isx.state.animating, step, { timeout: T }).then(() => true, () => false);
+
+  const lid = await page.goto(pathToFileURL(html).href).then(() => page.evaluate(() => Object.keys(window.__COURSE__.lessons)[0]));
+  await page.evaluate((h) => { location.hash = h; }, `#/${lid}/2`);
+  await settled();
+  let s = await state();
+  check(s.lessonId === lid && s.step === 1, `${name}: hash #/${lid}/2 should open step index 1, got ${JSON.stringify(s)}`);
+
+  await page.keyboard.press('ArrowRight');
+  check(await at(2), `${name}: ArrowRight should advance to step index 2`);
+  await page.keyboard.press('ArrowLeft');
+  check(await at(1), `${name}: ArrowLeft should go back`);
+  await page.keyboard.press('r');
+  check(await at(1), `${name}: replay should keep the step`);
+
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme || 'light');
+  const t0 = await theme();
+  await page.click('#theme-btn');
+  check(await theme() !== t0, `${name}: theme button should switch theme`);
+  await page.click('#theme-btn');
+
+  await page.click('#pause');
+  check(await page.evaluate(() => window.__isx.stage.paused), `${name}: pause should pause the stage`);
+  await page.click('#pause');
+  check(!(await page.evaluate(() => window.__isx.stage.paused)), `${name}: pause again should resume`);
+
+  // walk every step; where there is traffic, packets must actually appear; open each inside once
+  const n = await page.evaluate((l) => window.__COURSE__.lessons[l].steps.length, lid);
+  const seen = new Set();
+  let traffic = false;
+  for (let i = 1; i <= n; i++) {
+    await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${i}`);
+    await settled();
+    const flows = await page.evaluate(() => window.__isx.stage.flows.length);
+    if (flows) {
+      traffic = true;
+      await page.waitForFunction(() => window.__isx.stage.packets.length > 0, null, { timeout: T })
+        .catch(() => check(false, `${name}: step ${i} has flows but no packets appeared`));
+    }
+    const ids = await page.evaluate(() => [...window.__isx.stage.ents.values()].filter((e) => e.cur.inside).map((e) => [e.id, e.cur.inside]));
+    for (const [id, key] of ids) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const kind = await page.evaluate((k) => window.__COURSE__.insides[k].kind, key);
+      await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${i}/${id}`);
+      const open = await page.waitForFunction(() => !document.querySelector('#inspect').hidden, null, { timeout: T }).then(() => true, () => false);
+      if (!check(open, `${name}: inside "${key}" (${kind}) did not open`)) continue;
+      const ready = await page.waitForFunction(() => window.__isx.state.inside?.ready, null, { timeout: T }).then(() => true, () => false);
+      check(ready, `${name}: inside "${key}" (${kind}) never became ready (figure not loaded / scene not drawn)`);
+      if (kind === 'html') {
+        check(await page.locator('#inspect-body iframe').count() === 1, `${name}: figure "${key}" has no iframe`);
+      } else {
+        check(await page.locator('#inspect-canvas svg').count() > 0, `${name}: native inside "${key}" drew no stage`);
+      }
+      await page.keyboard.press('Escape');
+      const closed = await page.waitForFunction(() => document.querySelector('#inspect').hidden, null, { timeout: T }).then(() => true, () => false);
+      check(closed, `${name}: inside "${key}" did not close with Escape`);
+    }
+  }
+  for (const e of errors) failures.push(`${name}: ${e}`);
+  await ctx.close();
+  return { name, steps: n, insides: seen.size, traffic };
+}
+
+try {
+  for (const f of examples) {
+    const r = await smoke(f);
+    console.log(`· ${r.name}: ${r.steps} steps, ${r.insides} inside view(s)${r.traffic ? ', traffic' : ''}`);
+  }
+} catch (e) {
+  failures.push(`crash: ${e.message}`);
+} finally {
+  await browser.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+for (const f of failures) console.error(`✗ ${f}`);
+console.log(failures.length ? `\n✗ ${failures.length} failure(s)` : '\n✓ browser smoke passed');
+process.exit(failures.length ? 1 : 0);

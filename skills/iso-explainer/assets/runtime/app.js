@@ -611,8 +611,10 @@ function showInside(data, trail) {
   const caption = data.summary ? `<p class="inspect__caption">${data.summary}</p>` : '';
   if (data.kind === 'html' || data.kind === 'svg') { // figures run sandboxed: their ids, CSS and scripts can't touch ours
     body.innerHTML = `<iframe class="inspect__frame" sandbox="allow-scripts" title="${esc(data.title || '')}"${data.height ? ` style="height:${+data.height}px"` : ''}></iframe>${caption}`;
-    body.querySelector('iframe').srcdoc = figureDoc(data);
-    inspect = { data, trail };
+    const fr = body.querySelector('iframe'), view = { data, trail, ready: false };
+    fr.addEventListener('load', () => { view.ready = true; }, { once: true }); // srcdoc loaded: what automation waits for
+    fr.srcdoc = figureDoc(data);
+    inspect = view;
   } else {
     body.innerHTML = `<div class="inspect__stage"><div class="inspect__chips" id="inspect-chips"></div><div class="inspect__canvas" id="inspect-canvas"></div><div class="stage__legend inspect__legend" id="inspect-legend"></div></div><aside class="inspect__text" id="inspect-text"></aside>`;
     const st = new Stage($('#inspect-canvas'), { reducedMotion: reduced });
@@ -620,7 +622,7 @@ function showInside(data, trail) {
     st.onInspect = (id, e) => openInside(id, e, true);
     inspect = { data, trail, stage: st, step: -1 };
     $('#inspect-legend').innerHTML = (data.legend || []).map((x) => { const [k, l] = Array.isArray(x) ? x : [x, (C.legendDefs || {})[x] || t(x)]; return `<span>${k === 'fail' ? '<i class="lg lg--fail">×</i>' : `<i class="lg lg--${k}"></i>`}${esc(l)}</span>`; }).join('');
-    requestAnimationFrame(() => { if (inspect?.stage !== st) return; st.frame(data.steps.map((x) => x.scene)); insideGo(0); });
+    requestAnimationFrame(() => { if (inspect?.stage !== st) return; st.frame(data.steps.map((x) => x.scene)); insideGo(0); inspect.ready = true; });
   }
   setTimeout(() => $('#inspect-close').focus({ preventScroll: true }), 30);
 }
@@ -721,7 +723,11 @@ $('#palette-input').addEventListener('keydown', (ev) => {
 
 /* ───────────── boot ───────────── */
 // Automation hook (used by scripts/snapshot.mjs; handy for embedding/recording too).
-window.__isx = { stage, go, replay, course: C, get state() { return { lessonId: X.lessonId, step: X.step, animating: !!stage.anim }; } };
+window.__isx = { stage, go, replay, course: C, get state() {
+  // inside: the open drill-down, ready once its figure document loaded or its first scene is drawn
+  const inside = inspect ? { kind: inspect.data.kind, ready: !!inspect.ready, animating: !!inspect.stage?.anim } : null;
+  return { lessonId: X.lessonId, step: X.step, animating: !!stage.anim, inside };
+} };
 document.fonts?.ready.then(() => stage.refit());
 route();
 document.documentElement.removeAttribute('data-booting');

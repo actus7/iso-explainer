@@ -7,7 +7,7 @@ description: "Diagramas isométricos animados passo a passo (JSON → um HTML of
 
 Transforma um sistema, uma arquitetura ou um fluxo de trabalho em uma **aula interativa**: cada ideia é um diagrama isométrico animado que a pessoa percorre passo a passo. Cada caixa é um **objeto que faz o seu papel** — a cancela do gateway sobe a cada requisição, a esteira da fila anda, a prensa do worker desce a cada job —, links se desenham, pacotes circulam, servidores esquentam e caem, métricas do HUD contam até o novo valor, e um painel lateral narra o porquê de cada mudança.
 
-O agente escreve **um JSON tipado** (o curso). Um compilador determinístico gera **um único `index.html`** autocontido (fontes, ícones e motor embutidos, ~450–600 KB), pronto para abrir offline, publicar como artifact ou fazer deploy na Vercel/Netlify/GitHub Pages.
+O agente escreve **um JSON tipado** (o curso). Um compilador determinístico gera **um único `index.html`** autocontido (fontes, ícones e motor embutidos, ~370–500 KB), pronto para abrir offline, publicar como artifact ou fazer deploy na Vercel/Netlify/GitHub Pages.
 
 Use quando pedirem: explicar uma arquitetura, "mostrar como o fluxo funciona", demonstrar um pipeline (webhook → fila → worker, CI/CD, agente com ferramentas, ETL), comparar antes/depois de uma refatoração, ensinar system design, documentar um incidente passo a passo, ou "fazer algo tipo o archify / designed-to-scale".
 
@@ -42,7 +42,7 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 5. **Escreva o curso.** Comece de `assets/templates/starter.course.json` (ou de `examples/engenharia-na-pratica.course.json`, que mostra tudo). Use `defs` + herança entre passos para manter o JSON curto. Esquema completo em `references/schema.md`; entidades em `references/entities.md`.
 6. **Valide:** `node SKILL_DIR/scripts/validate.mjs curso.json` — corrija todos os erros **e todos os avisos de geometria** (objetos sobrepostos, link curto demais para o rótulo). A correção mais simples quase sempre é apagar `x`/`y` das entidades envolvidas.
 7. **Compile:** `node SKILL_DIR/scripts/build.mjs curso.json -o dist/index.html`
-8. **Audite até zerar** (obrigatório quando houver Playwright ou Chrome/Edge): `node SKILL_DIR/scripts/snapshot.mjs dist/index.html --out shots --viewport all --theme both --insides`. O script sai com código 1 enquanto houver erro de console ou problema de layout: rótulos sobrepostos (`overlap`), rótulo sobre outro objeto (`covers`), rótulo fora do palco (`clipped`) ou sob o HUD (`hud`), e botão que não recebe clique (`blocked`). Corrija e repita 6–8 até a última linha ser `✓ no console errors, no layout issues`. Abra também alguns PNGs: a auditoria não julga se a cena *explica*. O script usa o Chromium do Playwright ou o Chrome/Edge instalado (ou `CHROME_PATH`); `--lenient` só serve para explorar. Sem navegador, diga isso ao usuário e percorra os passos à mão.
+8. **Audite até zerar** (obrigatório quando houver Playwright): `node SKILL_DIR/scripts/snapshot.mjs dist/index.html --out shots --viewport all --theme both --insides`. Enquanto escreve, `--fast` (cenas estabilizadas, sem esperar tráfego) e `--step N` dão retorno rápido; a auditoria de entrega é sem `--fast`. O script sai com código 1 enquanto houver captura que não chegou ao passo/visão pedidos, erro de console ou problema de layout: rótulos sobrepostos (`overlap`), rótulo sobre outro objeto (`covers`), rótulo fora do palco (`clipped`) ou sob o HUD (`hud`), e botão que não recebe clique (`blocked`). Corrija e repita 6–8 até a última linha ser `✓ no console errors, no layout issues`. Abra também alguns PNGs: a auditoria não julga se a cena *explica*. Precisa do pacote Playwright (`npm i -D playwright`) e de um Chromium: o do Playwright (`npx playwright install chromium`), o Chrome/Edge instalado ou `CHROME_PATH`; `--lenient` só serve para explorar. Sem Playwright, diga isso ao usuário e percorra os passos à mão.
 9. **Entregue** o `index.html` (ou publique) só depois da auditoria limpa. Deploy: `references/engine.md#deploy`.
 
 ## Regras de qualidade (o que separa uma aula boa de um diagrama qualquer)
@@ -86,6 +86,8 @@ scripts/snapshot.mjs     screenshots por passo (+ --insides) e auditoria de layo
 scripts/harvest.mjs      dossiê cronológico de ADRs/RFCs/git/sessões de agentes (segredos mascarados)
 scripts/lib/resolve.mjs  expansão de defs/herança/coordenadas (usado por validate e build)
 scripts/lib/layout.mjs   layout automático das entidades sem x/y
+scripts/lib/geometry.mjs checagens de geometria (validate e build)
+scripts/lib/browser.mjs  localiza Playwright + Chromium/Chrome/Edge (snapshot)
 assets/runtime/          motor (engine.js), shell (app.js), looks (looks.js, looks-core.js), kit do anatomy (kit.js, MIT),
                          styles.css, icons.js, template.html
 assets/figure/figure.mjs página de figura para `inside` (cartão compacto, tema do host, loop, controles)

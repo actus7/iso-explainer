@@ -1,42 +1,37 @@
 #!/usr/bin/env node
 // Visual QA: screenshot every step of a built course and audit the layout.
 //   node scripts/snapshot.mjs dist/index.html [--out shots] [--lesson id] [--step n]
-//        [--viewport desktop|tablet|mobile|all] [--theme light|dark|both] [--wait 2700] [--insides]
+//        [--viewport desktop|tablet|mobile|all] [--theme light|dark|both] [--wait 2700] [--insides] [--fast]
 // --insides also opens every drill-down (once per inside per lesson) and shoots it.
-// Writes PNGs + report.json. Exit 1 on console errors or any layout issue (overlap, covers, clipped, hud,
-// blocked); --lenient fails only on errors (console, blocked controls).
+// --fast shoots settled scenes without waiting for traffic: quick checks while authoring (deliver with the default).
+// Writes PNGs + report.json. Exit 1 on a capture that never reached its step or inside view (report.failures),
+// console errors or any layout issue (overlap, covers, clipped, hud, blocked); --lenient fails only on
+// failures, console errors and blocked controls.
 // Needs Playwright + a Chromium (npm i -D playwright && npx playwright install chromium),
 // or an installed Chrome/Edge, or set CHROME_PATH.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-
-let chromium;
-for (const spec of ['playwright', 'playwright-core', ...(process.env.PLAYWRIGHT_PATH ? [process.env.PLAYWRIGHT_PATH] : [])]) {
-  try { ({ chromium } = await import(spec)); break; } catch {}
-}
-if (!chromium) { console.error('Playwright not found. Install it: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
+import { launchChromium } from './lib/browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-const BOOL = new Set(['--insides', '--lenient']); // flags without a value
+const BOOL = new Set(['--insides', '--lenient', '--fast']); // flags without a value
 const file = args.find((a, i) => !a.startsWith('-') && !(args[i - 1]?.startsWith('-') && !BOOL.has(args[i - 1])));
-if (!file) { console.error('usage: node scripts/snapshot.mjs <built.html> [--out dir] [--lesson id] [--step n] [--viewport desktop|tablet|mobile|all] [--theme light|dark|both] [--insides] [--lenient] [--wait ms]'); process.exit(2); }
+if (!file) { console.error('usage: node scripts/snapshot.mjs <built.html> [--out dir] [--lesson id] [--step n] [--viewport desktop|tablet|mobile|all] [--theme light|dark|both] [--insides] [--lenient] [--fast] [--wait ms]'); process.exit(2); }
 const out = path.resolve(opt('--out', 'shots'));
 const wait = +opt('--wait', 2700);
+const fast = args.includes('--fast'); // settled scenes only, no traffic wait: for quick checks while authoring
+const trafficWait = Math.max(600, wait - 2000);
 const VP = { desktop: [1440, 900, 1], tablet: [1024, 768, 1], mobile: [390, 844, 2] };
 const vps = opt('--viewport', 'desktop') === 'all' ? Object.keys(VP) : [opt('--viewport', 'desktop')];
 const themes = opt('--theme', 'light') === 'both' ? ['light', 'dark'] : [opt('--theme', 'light')];
 fs.mkdirSync(out, { recursive: true });
 
-// Browser: CHROME_PATH → Playwright's bundled Chromium → installed Chrome/Edge (any OS).
-const launchOpts = [{ executablePath: process.env.CHROME_PATH }, {}, { channel: 'chrome' }, { channel: 'msedge' }]
-  .filter((o, i) => i > 0 || o.executablePath).map((o) => ({ ...o, args: ['--no-sandbox'] }));
-let browser;
-for (const o of launchOpts) { try { browser = await chromium.launch(o); break; } catch {} }
-if (!browser) { console.error('No Chromium found. Run: npx playwright install chromium (or set CHROME_PATH).'); process.exit(2); }
+const { browser, error } = await launchChromium();
+if (!browser) { console.error(error); process.exit(2); }
 const url = pathToFileURL(path.resolve(file)).href;
-const report = { shots: [], consoleErrors: [], issues: [] };
+const report = { shots: [], consoleErrors: [], issues: [], failures: [] };
 
 // In-page audit of one stage (the main one, or the mini stage of an open inside view):
 //   overlap  two labels/pills on top of each other
@@ -97,15 +92,29 @@ async function blocked(page, inside) {
   return issues;
 }
 
+// Waits on the page's own state instead of fixed sleeps: the target route, the end of the camera/scene
+// animation and the fonts; inside views also wait for their figure document or first scene.
+const T = 15000;
+const reach = (page, lessonId, step) => page.waitForFunction(([l, n]) => {
+  const s = window.__isx?.state; return s && s.lessonId === l && s.step === n && !s.animating && !s.inside;
+}, [lessonId, step], { timeout: T }).then(() => page.evaluate(() => document.fonts.ready.then(() => true)), () => false);
+const insideReady = (page) => page.waitForFunction(() => {
+  const s = window.__isx?.state.inside; return s && s.ready && !s.animating && !document.querySelector('#inspect').hidden;
+}, null, { timeout: T }).then(() => true, () => false);
+const fail = (where, reason) => { report.failures.push({ ...where, reason }); process.stdout.write('✗'); };
+let selected = 0;
+
+try {
 for (const vp of vps) for (const theme of themes) {
-  const [w, h, dpr] = VP[vp];
+  const [w, h, dpr] = VP[vp] || [];
+  if (!w) { fail({ viewport: vp, theme }, `unknown viewport (use ${Object.keys(VP).join(', ')} or all)`); continue; }
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, reducedMotion: 'no-preference' });
-  await ctx.addInitScript((th) => { try { for (const k of Object.keys(localStorage)) if (k.endsWith(':theme')) localStorage.removeItem(k); } catch {} void th; }, theme);
+  await ctx.addInitScript(() => { try { for (const k of Object.keys(localStorage)) if (k.endsWith(':theme')) localStorage.removeItem(k); } catch {} });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') report.consoleErrors.push(`[${vp}/${theme}] ${m.text()}`); });
   page.on('pageerror', (e) => report.consoleErrors.push(`[${vp}/${theme}] ${e.message}`));
   await page.goto(url);
-  await page.waitForTimeout(400);
+  if (!await page.waitForFunction(() => window.__isx, null, { timeout: T }).then(() => true, () => false)) { fail({ viewport: vp, theme }, 'the page did not boot (window.__isx missing)'); await ctx.close(); continue; }
   const seenInside = new Set();
   const course = await page.evaluate(() => ({ lessons: Object.fromEntries(Object.entries(window.__COURSE__.lessons).map(([k, l]) => [k, l.steps.length])), id: window.__COURSE__.meta.id }));
   if (theme === 'dark') await page.evaluate(() => { if (document.documentElement.dataset.theme !== 'dark') document.querySelector('#theme-btn').click(); });
@@ -113,10 +122,11 @@ for (const vp of vps) for (const theme of themes) {
     if (opt('--lesson') && opt('--lesson') !== lid) continue;
     for (let s = 1; s <= n; s++) {
       if (opt('--step') && +opt('--step') !== s) continue;
+      selected++;
+      const where = { lesson: lid, step: s, viewport: vp, theme };
       await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${s}`);
-      await page.waitForTimeout(250);
-      await page.waitForFunction(() => window.__isx && !window.__isx.state.animating, null, { timeout: 15000 }).catch(() => {});
-      await page.waitForTimeout(Math.max(600, wait - 2000)); // let packets flow so the shot shows traffic
+      if (!await reach(page, lid, s - 1)) { fail(where, 'step did not settle in time'); continue; }
+      if (!fast) await page.waitForTimeout(trafficWait); // let packets flow so the shot shows traffic
       const name = `${lid}-${String(s).padStart(2, '0')}-${vp}-${theme}.png`;
       await page.screenshot({ path: path.join(out, name) });
       const issues = [...await page.evaluate(audit, false), ...await blocked(page, false)].map((x) => ({ ...x, shot: name }));
@@ -129,14 +139,14 @@ for (const vp of vps) for (const theme of themes) {
           if (seenInside.has(`${lid}:${key}`)) continue;
           seenInside.add(`${lid}:${key}`);
           await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${s}/${id}`);
-          await page.waitForFunction(() => !document.querySelector('#inspect').hidden, null, { timeout: 5000 }).catch(() => {});
-          await page.waitForTimeout(Math.max(1200, wait - 1000));
+          if (!await insideReady(page)) { fail({ ...where, inside: key }, 'inside view did not open or load in time'); await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${s}`); continue; }
+          if (!fast) await page.waitForTimeout(trafficWait);
           const iname = `${lid}-${String(s).padStart(2, '0')}-inside-${key}-${vp}-${theme}.png`;
           await page.screenshot({ path: path.join(out, iname) });
           report.shots.push(iname);
           report.issues.push(...[...await page.evaluate(audit, true), ...await blocked(page, true)].map((x) => ({ ...x, shot: iname })));
           await page.keyboard.press('Escape');
-          await page.waitForTimeout(300);
+          await page.waitForFunction(() => document.querySelector('#inspect').hidden, null, { timeout: T }).catch(() => fail({ ...where, inside: key }, 'inside view did not close with Escape'));
           process.stdout.write('◦');
         }
       }
@@ -144,16 +154,22 @@ for (const vp of vps) for (const theme of themes) {
   }
   await ctx.close();
 }
-await browser.close();
+} catch (e) {
+  report.failures.push({ reason: `crash: ${e.message}` });
+} finally {
+  await browser.close();
+}
+if (!selected && !report.failures.length) report.failures.push({ reason: 'no step matched --lesson/--step' });
 fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 console.log(`\n${report.shots.length} screenshots → ${path.relative(process.cwd(), out)}/`);
 for (const e of report.consoleErrors) console.log(`console error ${e}`);
+for (const f of report.failures) console.log(`failed ${[f.lesson, f.step, f.inside, f.viewport, f.theme].filter((x) => x != null).join(' · ') || 'run'}: ${f.reason}`);
 const byShot = {};
 for (const i of report.issues) (byShot[i.shot] ||= []).push(`${i.kind}: ${i.msg}`);
 for (const [s, l] of Object.entries(byShot)) console.log(`${s}\n  ${[...new Set(l)].join('\n  ')}`);
 // Any finding fails the run: a deliverable has zero console errors and zero layout issues.
 // --lenient reports them without failing (for exploratory runs).
-const failing = report.consoleErrors.length + (args.includes('--lenient') ? report.issues.filter((i) => i.level === 'error').length : report.issues.length);
-if (failing) console.log(`\n✗ ${report.consoleErrors.length} console error(s), ${report.issues.length} layout issue(s) — fix them and run again`);
+const failing = report.failures.length + report.consoleErrors.length + (args.includes('--lenient') ? report.issues.filter((i) => i.level === 'error').length : report.issues.length);
+if (failing) console.log(`\n✗ ${report.failures.length} failed capture(s), ${report.consoleErrors.length} console error(s), ${report.issues.length} layout issue(s) — fix them and run again`);
 else console.log('\n✓ no console errors, no layout issues');
 process.exit(failing ? 1 : 0);

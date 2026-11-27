@@ -44,10 +44,9 @@ const css = fs.readFileSync(path.join(RT, 'styles.css'), 'utf8');
 
 let fonts = '';
 if (fontMode === 'inline') {
-  fonts = [400, 500, 600, 700, 800].map((w) => {
-    const b64 = fs.readFileSync(path.join(FONTS, `jetbrains-mono-latin-${w}-normal.woff2`)).toString('base64');
-    return `@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
-  }).join('\n');
+  // one variable font (weights 100–800, Latin subset, from @fontsource-variable/jetbrains-mono) instead of five static files
+  const b64 = fs.readFileSync(path.join(FONTS, 'jetbrains-mono-latin-wght-normal.woff2')).toString('base64');
+  fonts = `@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 800;font-display:swap;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
 } else if (fontMode === 'google') {
   fonts = `@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap");`;
 }

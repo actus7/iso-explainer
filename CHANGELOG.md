@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 — 2026-11-27
+
+Smaller pages, sturdier tooling.
+
+- **~19% smaller HTML** (starter 469 → 378 KB, ~33% smaller gzipped): the five static JetBrains Mono files are replaced by the official variable font (weights 100–800, Latin, OFL). Same glyphs and widths, so line breaks and labels don't move.
+- **Validation never crashes**: `validate` and `build` share one checker. Wrong shapes (`body` as a number, scene maps as arrays, bad `flows`/`routes`, empty inside `steps`, non-object steps) and malformed JSON come back as errors with a JSON path; `validate --json` always prints JSON. `build` now also prints the geometry warnings. A bare module lesson id with no lesson warns (likely typo); `{ "id", "title" }` stays a silent "coming soon".
+- **`snapshot` waits on the page, not on timers**: each shot waits for its route, the end of the animation, the fonts and, for inside views, the loaded figure or first drawn scene (`window.__isx.state.inside.ready`). Captures that never reach their target, filters that match no step and crashes are listed in `report.json` (`failures`) and exit 1; the browser always closes. New `--fast` for quick checks while authoring (~18% faster on the 6-shot sample; deliver with the default). Docs now say it plainly: `snapshot` needs the Playwright package plus a Chromium (Playwright's, Chrome or Edge).
+- **Smoother transitions on slow devices**: links skip the DOM write and the layout-forcing length query when their geometry didn't change (catalogue at 4× CPU: frame p95 83 → 67 ms).
+- Repository: `npm run test:browser` drives every example in Chromium (navigation, themes, pause, traffic, every inside view) and runs in CI on Linux; `scripts/browser-profile.mjs` measures transition frame times.
+
 ## 1.1.0 — 2026-11-26
 
 Boxes that show what they do.

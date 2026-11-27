@@ -29,7 +29,7 @@ npx skills add actus7/iso-explainer -g
 
 **Manual**: copie `skills/iso-explainer/` para a pasta de skills do seu agente (ex.: `~/.claude/skills/iso-explainer`).
 
-Requer Node.js ≥ 18 para os scripts. Para a conferência visual, Playwright **ou** um Chrome/Edge instalado.
+Requer Node.js ≥ 18 para os scripts. Para a conferência visual (`snapshot`), o pacote Playwright (`npm i -D playwright`) e um Chromium: o do Playwright (`npx playwright install chromium`) ou um Chrome/Edge instalado.
 
 ## Três modos
 
@@ -76,7 +76,7 @@ skills/iso-explainer/
   references/               esquema, entidades, layout, fluxos, roteiro, docs, história, inside, design system, motor
   scripts/validate.mjs      valida o curso (erros com caminho JSON, geometria, textos)
   scripts/build.mjs         curso → index.html único
-  scripts/snapshot.mjs      screenshots por passo (+ cada visão interna) e auditoria de layout (Playwright ou Chrome/Edge)
+  scripts/snapshot.mjs      screenshots por passo (+ cada visão interna) e auditoria de layout (Playwright + Chromium/Chrome/Edge)
   scripts/harvest.mjs       dossiê cronológico de ADRs, RFCs, git e sessões do Claude Code/Codex (segredos mascarados)
   assets/runtime/           motor isométrico, shell, os 12 looks, o kit do anatomy (MIT), estilos, ícones
   assets/figure/            construtor de páginas de figura de mecanismo
