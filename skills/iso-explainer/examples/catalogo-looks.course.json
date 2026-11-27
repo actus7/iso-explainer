@@ -2,7 +2,7 @@
   "meta": {
     "id": "catalogo-looks",
     "title": "Catálogo de looks",
-    "description": "Os 12 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz.",
+    "description": "Os 24 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz.",
     "locale": "pt-BR",
     "brand": {
       "name": "iso-explainer",
@@ -31,7 +31,8 @@
       "title": "Looks",
       "color": "blue",
       "lessons": [
-        "catalogo"
+        "catalogo",
+        "dentro-do-servico"
       ]
     }
   ],
@@ -594,6 +595,457 @@
           "step": 3
         }
       ]
+    },
+    {
+      "id": "dentro-do-servico",
+      "title": "Dentro de um serviço",
+      "summary": "Controller, serviço, repositório, validador… e a infraestrutura que cerca tudo: cada peça interna também é um objeto.",
+      "minutes": 3,
+      "level": "beginner",
+      "legend": [
+        "req",
+        "msg",
+        "event"
+      ],
+      "goals": [
+        {
+          "text": "Por que as camadas viravam cubos",
+          "step": 0
+        },
+        {
+          "text": "Controller, serviço, repositório… como objetos",
+          "step": 1
+        },
+        {
+          "text": "A infraestrutura em volta",
+          "step": 2
+        },
+        {
+          "text": "Um look escrito pelo próprio agente",
+          "step": 3
+        }
+      ],
+      "defs": {
+        "entities": {
+          "cfg": {
+            "type": "block",
+            "x": -10,
+            "y": -15,
+            "s": 4,
+            "color": "gray",
+            "look": "config",
+            "label": [
+              "Config"
+            ],
+            "sub": "config"
+          },
+          "mw": {
+            "type": "block",
+            "x": -10,
+            "y": -5,
+            "s": 4,
+            "color": "teal",
+            "look": "middleware",
+            "label": [
+              "Middleware"
+            ],
+            "sub": "middleware"
+          },
+          "ctl": {
+            "type": "block",
+            "x": -10,
+            "y": 5,
+            "s": 4,
+            "color": "blue",
+            "look": "controller",
+            "label": [
+              "Controller"
+            ],
+            "sub": "controller"
+          },
+          "val": {
+            "type": "block",
+            "x": -10,
+            "y": 15,
+            "s": 4,
+            "color": "green",
+            "look": "validator",
+            "label": [
+              "Validador"
+            ],
+            "sub": "validator"
+          },
+          "svc": {
+            "type": "block",
+            "x": 0,
+            "y": -15,
+            "s": 4,
+            "color": "violet",
+            "look": "service",
+            "label": [
+              "Serviço"
+            ],
+            "sub": "service"
+          },
+          "repo": {
+            "type": "block",
+            "x": 0,
+            "y": -5,
+            "s": 4,
+            "color": "sand",
+            "look": "repository",
+            "label": [
+              "Repositório"
+            ],
+            "sub": "repository"
+          },
+          "sto": {
+            "type": "block",
+            "x": 0,
+            "y": 5,
+            "s": 4,
+            "color": "orange",
+            "look": "storage",
+            "label": [
+              "Storage"
+            ],
+            "sub": "storage"
+          },
+          "busca": {
+            "type": "block",
+            "x": 0,
+            "y": 15,
+            "s": 4,
+            "color": "blue",
+            "look": "search",
+            "label": [
+              "Busca"
+            ],
+            "sub": "search"
+          },
+          "mon": {
+            "type": "block",
+            "x": 10,
+            "y": -15,
+            "s": 4,
+            "color": "slate",
+            "look": "monitor",
+            "label": [
+              "Monitor"
+            ],
+            "sub": "monitor"
+          },
+          "bus": {
+            "type": "block",
+            "x": 10,
+            "y": -5,
+            "s": 4,
+            "color": "yellow",
+            "look": "stream",
+            "label": [
+              "Eventos"
+            ],
+            "sub": "stream"
+          },
+          "ad": {
+            "type": "block",
+            "x": 10,
+            "y": 5,
+            "s": 4,
+            "color": "rose",
+            "look": "adapter",
+            "label": [
+              "Adaptador"
+            ],
+            "sub": "adapter"
+          },
+          "auth": {
+            "type": "block",
+            "x": 10,
+            "y": 15,
+            "s": 4,
+            "color": "teal",
+            "look": "auth",
+            "label": [
+              "Auth"
+            ],
+            "sub": "auth"
+          },
+          "nf": {
+            "type": "block",
+            "x": 20,
+            "y": 5,
+            "s": 4,
+            "color": "green",
+            "look": "impressora",
+            "label": [
+              "Emissor NF"
+            ],
+            "sub": "look do curso"
+          }
+        },
+        "links": {
+          "a": {
+            "from": "cfg",
+            "to": "mw"
+          },
+          "b": {
+            "from": "mw",
+            "to": "ctl"
+          },
+          "c": {
+            "from": "ctl",
+            "to": "val",
+            "fail": 0.25
+          },
+          "d": {
+            "from": "svc",
+            "to": "repo"
+          },
+          "e": {
+            "from": "repo",
+            "to": "sto"
+          },
+          "f": {
+            "from": "sto",
+            "to": "busca"
+          },
+          "g": {
+            "from": "mon",
+            "to": "bus"
+          },
+          "h": {
+            "from": "bus",
+            "to": "ad",
+            "fail": 0.2
+          },
+          "i": {
+            "from": "ad",
+            "to": "auth",
+            "fail": 0.15
+          },
+          "j": {
+            "from": "ad",
+            "to": "nf"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Cubos",
+          "chapter": "problem",
+          "title": "Por dentro, tudo era cubo",
+          "body": [
+            "Abra uma caixa e as peças de dentro — controller, serviço, repositório — eram cubos iguais. O diagrama dizia <i>que</i> elas existem, não <i>o que fazem</i>."
+          ],
+          "scene": {
+            "entities": {
+              "cfg": {
+                "use": "cfg",
+                "look": "box"
+              },
+              "mw": {
+                "use": "mw",
+                "look": "box"
+              },
+              "ctl": {
+                "use": "ctl",
+                "look": "box"
+              },
+              "val": {
+                "use": "val",
+                "look": "box"
+              },
+              "svc": {
+                "use": "svc",
+                "look": "box"
+              },
+              "repo": {
+                "use": "repo",
+                "look": "box"
+              }
+            },
+            "links": {
+              "a": "a",
+              "b": "b",
+              "c": "c",
+              "d": "d"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              }
+            ]
+          }
+        },
+        {
+          "short": "Camadas",
+          "chapter": "technique",
+          "title": "Cada camada é um objeto",
+          "body": [
+            "O <b>controller</b> carimba cada pedido no balcão, o <b>validador</b> desvia o que não passa, o <b>middleware</b> filtra no caminho, o <b>serviço</b> gira as engrenagens e o <b>repositório</b> puxa a gaveta certa.",
+            "Sem <code>look</code>, ícones como <code>code</code>, <code>workflow</code>, <code>folder</code> ou <code>filter</code> já escolhem o objeto."
+          ],
+          "changes": [
+            "~ 6 cubos viram objetos"
+          ],
+          "scene": {
+            "entities": {
+              "cfg": "cfg",
+              "mw": "mw",
+              "ctl": "ctl",
+              "val": "val",
+              "svc": "svc",
+              "repo": "repo"
+            }
+          }
+        },
+        {
+          "short": "Em volta",
+          "chapter": "technique",
+          "title": "E a infraestrutura em volta",
+          "body": [
+            "Storage empilha caixotes, a busca gira o fichário sob a lupa, o monitor desenha o gráfico, o barramento espalha eventos, o adaptador encaixa o plugue e o auth lê o crachá."
+          ],
+          "changes": [
+            "+ 6 looks de infraestrutura"
+          ],
+          "scene": {
+            "entities": {
+              "sto": "sto",
+              "busca": "busca",
+              "mon": "mon",
+              "bus": "bus",
+              "ad": "ad",
+              "auth": "auth"
+            },
+            "links": {
+              "e": "e",
+              "f": "f",
+              "g": "g",
+              "h": "h",
+              "i": "i"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "g",
+                  "h",
+                  "i"
+                ],
+                "kind": "event",
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Seu look",
+          "chapter": "solution",
+          "title": "Um look escrito pelo agente",
+          "body": [
+            "Quando nenhum dos 24 conta a verdade sobre a peça, o agente escreve o seu: um arquivo <code>.mjs</code> sem imports que recebe o kit de desenho. Aqui, a impressora do emissor de nota fiscal.",
+            "O <code>validate</code> carrega e desenha o look antes do build; erro de código aparece com caminho, não na tela."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Declare no curso: \"looks\": [\"./looks/impressora.mjs\"], e use \"look\": \"impressora\"."
+          },
+          "changes": [
+            "+ Emissor NF (look do curso)"
+          ],
+          "scene": {
+            "entities": {
+              "nf": "nf"
+            },
+            "links": {
+              "j": "j"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "g",
+                  "h",
+                  "i",
+                  "j"
+                ],
+                "kind": "event",
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Resumo",
+          "chapter": "recap",
+          "title": "Toda caixa conta o que faz",
+          "body": [
+            "24 looks prontos, escolhidos pelo <code>look</code> ou pelo ícone, e looks do próprio curso quando o domínio pede um objeto que não existe. Use <code>\"look\": \"box\"</code> só para estados e conceitos abstratos."
+          ],
+          "scene": {}
+        }
+      ]
     }
+  ],
+  "looks": [
+    "./looks/impressora.mjs"
   ]
 }

@@ -11,7 +11,7 @@ for (const o of [{}, { channel: 'chrome' }, { channel: 'msedge' }]) { try { brow
 // [image, page, step (1-based, first lesson unless lesson given), options]
 const SHOTS = [
   ['arquitetura', 'arquitetura', 1],
-  ['catalogo', 'catalogo', 1],
+  ['catalogo', 'catalogo', 4, { lesson: 'dentro-do-servico' }],
   ['curso', 'curso', 7],
   ['historia', 'historia', 3],
   ['dark', 'arquitetura', 2, { dark: true }],
@@ -22,7 +22,7 @@ for (const [img, page, step, o = {}] of SHOTS) {
   const p = await ctx.newPage();
   await p.goto(pathToFileURL(path.resolve('docs', `${page}.html`)).href);
   await p.waitForTimeout(500);
-  const lesson = await p.evaluate(() => Object.keys(window.__COURSE__.lessons)[0]);
+  const lesson = o.lesson || await p.evaluate(() => Object.keys(window.__COURSE__.lessons)[0]);
   if (o.dark) await p.evaluate(() => { if (document.documentElement.dataset.theme !== 'dark') document.querySelector('#theme-btn').click(); });
   await p.evaluate((h) => { location.hash = h; }, `#/${lesson}/${step}${o.inside ? '/' + o.inside : ''}`);
   await p.waitForFunction(() => window.__isx && !window.__isx.state.animating, null, { timeout: 15000 }).catch(() => {});

@@ -9,6 +9,7 @@
 //           tick() returns { [live]: true }.  env: { hx, hy, top } in world units (for the outline).
 // Shared camera/painters are in looks-core.js; geometry comes from the vendored anatomy kit.
 import { slabOf, cylinder, insetPlan, planOutline, lineOnTop, onTop, segment, pathOf, sideRing, pointsAt, radialTicks, ring, knurl, dotGrid } from './kit.js';
+import { MORE_LOOKS, MORE_GLYPHS } from './looks-more.js';
 import { W, NEUTRAL, toneOf, solidTone, solid, line, stroke, glass, fillPath, dots, screw, add, mul, beam, plinth, env, rig, planeX, planeY, gear, circle2 } from './looks-core.js';
 
 /* ───────────────────────── catalogue ───────────────────────── */
@@ -484,11 +485,12 @@ const webhook = {
   },
 };
 
-export const LOOKS = { gateway, queue, server, balancer, worker, database, cache, external, dlq, scheduler, llm, webhook };
+export const LOOKS = { gateway, queue, server, balancer, worker, database, cache, external, dlq, scheduler, llm, webhook, ...MORE_LOOKS };
 
 // The look a block gets when it doesn't name one, inferred from its glyph. Only glyphs that clearly
 // name a component are here (zap/check/clock-as-state stay plain boxes); `look: "box"` opts out.
 export const GLYPH_LOOK = {
+  ...MORE_GLYPHS,
   shield: 'gateway', 'shield-check': 'gateway', 'key-round': 'gateway', lock: 'gateway',
   inbox: 'queue', mail: 'queue', 'list-ordered': 'queue',
   server: 'server', container: 'server',

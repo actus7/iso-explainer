@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { LOOKS } from '../../assets/runtime/looks.js';
 import { autoLayout } from './layout.mjs';
 import { checkGeometry } from './geometry.mjs';
+import { loadCustomLooks } from './custom-looks.mjs';
 
 // Course-level defs merged with a lesson's (or inside's) own, as copies: auto layout writes positions
 // into them, and one lesson's layout must not leak into another's.
@@ -28,8 +29,10 @@ export async function checkCourse(file) {
   try { src = await loadCourse(file); } catch (e) { return { course: {}, errors: [`course: cannot read ${file}: ${e.message}`], warnings: [] }; }
   if (!isObj(src)) return { course: {}, errors: ['course: must be a JSON object'], warnings: [] };
   try {
-    const r = resolveCourse(src, { baseDir: path.dirname(path.resolve(file)) });
-    return { ...r, warnings: [...r.warnings, ...checkGeometry(r.course)] };
+    const baseDir = path.dirname(path.resolve(file));
+    const custom = await loadCustomLooks(src.looks, baseDir); // the course's own looks, test-drawn here
+    const r = resolveCourse(src, { baseDir, lookNames: [...LOOK_NAMES, ...Object.keys(custom.looks)] });
+    return { ...r, errors: [...custom.errors, ...r.errors], warnings: [...r.warnings, ...checkGeometry(r.course)], customLooks: custom.sources };
   } catch (e) {
     return { course: {}, errors: [`course: cannot be resolved (${e.message}) — check the shapes in references/schema.md`], warnings: [] };
   }
@@ -57,7 +60,7 @@ function centerOf(e) {
   return [e.x, e.y];
 }
 
-export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
+export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_NAMES } = {}) {
   const errors = [], warnings = [];
   const err = (p, m) => errors.push(`${p}: ${m}`), warn = (p, m) => warnings.push(`${p}: ${m}`);
   const course = clone(src);
@@ -154,7 +157,7 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
           if (e.type !== 'panel' && e.type !== 'zone' && e.type !== 'crowd' && (typeof e.x !== 'number' || typeof e.y !== 'number')) { err(EP, 'needs numeric x,y (or at:[col,row])'); continue; }
           if (e.look != null) {
             if (e.type !== 'block' && e.type !== 'db') { warn(EP, `look is only used on block and db (ignored on ${e.type})`); delete e.look; }
-            else if (!LOOK_NAMES.includes(e.look)) { err(EP, `unknown look "${e.look}" (use ${LOOK_NAMES.join(', ')})`); continue; }
+            else if (!lookNames.includes(e.look)) { err(EP, `unknown look "${e.look}" (use ${lookNames.join(', ')}, or write your own: references/looks.md)`); continue; }
           }
           if (e.type === 'block' && typeof e.label === 'string') e.label = e.label.split('\n');
           if (e.type === 'block') { // text is drawn on the block face: keep it inside
@@ -303,6 +306,7 @@ export function resolveCourse(src, { baseDir = process.cwd() } = {}) {
   course.lessons = out;
   course.insides = insides;
   delete course.defs;
+  delete course.looks; // custom look files are inlined by the build, not shipped as data
   if (!Object.keys(out).length) err('lessons', 'no playable lessons');
   return { course, errors, warnings };
 }

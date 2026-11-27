@@ -18,7 +18,7 @@ if (!input) { console.error('usage: node scripts/build.mjs <course.json|course.m
 const outFile = path.resolve(opt('-o', path.join(path.dirname(input), 'dist', 'index.html')));
 const fontMode = opt('--fonts', 'inline');
 
-const { course, errors, warnings } = await checkCourse(input);
+const { course, errors, warnings, customLooks = [] } = await checkCourse(input);
 for (const w of warnings) console.warn(`warn  ${w}`);
 for (const e of errors) console.error(`error ${e}`);
 if (errors.length && !args.includes('--force')) { console.error(`\n✗ ${errors.length} error(s). Fix them (or pass --force).`); process.exit(1); }
@@ -39,7 +39,15 @@ function bundle(files) {
 // Inline <script> safety: "</script" ends the element early and "<!--" can swallow the rest of it.
 // Escaping both is harmless inside JS strings, templates, regexes and JSON.
 const inlineSafe = (src) => src.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\u0021--');
-const js = inlineSafe(bundle(['icons.js', 'kit.js', 'looks-core.js', 'looks.js', 'engine.js', 'app.js']));
+// The course's own looks (already loaded and test-drawn by checkCourse) register between the catalogue
+// and the engine: each file's default export becomes a function called with the same toolkit.
+const custom = customLooks.map(({ file, source }, i) => `// look file: ${path.basename(file)}
+const __custom_${i} = (() => {
+${source.replace(/^\s*export\s+default\s+/m, 'return ')}
+})()({ kit: __kit_js, core: __looks_core_js });
+Object.assign(__looks_js.LOOKS, __custom_${i}.looks); Object.assign(__looks_js.GLYPH_LOOK, __custom_${i}.glyphs || {});
+`).join('');
+const js = inlineSafe(bundle(['icons.js', 'kit.js', 'looks-core.js', 'looks-more.js', 'looks.js']) + custom + bundle(['engine.js', 'app.js']));
 const css = fs.readFileSync(path.join(RT, 'styles.css'), 'utf8');
 
 let fonts = '';

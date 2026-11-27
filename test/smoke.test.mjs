@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { loadCourse, resolveCourse } from '../skills/iso-explainer/scripts/lib/resolve.mjs';
+import { checkCourse } from '../skills/iso-explainer/scripts/lib/resolve.mjs';
 import { install } from '../bin/iso-explainer.mjs';
 
 const PKG = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,10 +21,9 @@ for (const file of courses) {
   const name = path.basename(file);
 
   test(`${name} validates with no errors or warnings`, async () => {
-    const { errors, warnings } = resolveCourse(await loadCourse(file), { baseDir: path.dirname(file) });
+    const { errors, warnings } = await checkCourse(file);
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
-    // validate.mjs adds geometry checks on top of resolveCourse
     const out = execFileSync(process.execPath, [CLI, 'validate', file], { encoding: 'utf8' });
     assert.match(out, / 0 warning\(s\)/, out);
   });

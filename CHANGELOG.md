@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 — 2026-11-27
+
+Every box shows what it does, inside services too.
+
+- **12 new looks (24 in all)**. Inside a service: `controller` (a counter that stamps each request), `service` (a gear bench that turns with `cpu`), `repository` (a filing cabinet that pulls the right drawer), `validator` (a gauge gate that pushes rejects aside), `middleware` (an inline filter with a pressure needle), `adapter` (a plug and socket). Around it: `storage` (crates on a pallet), `search` (a rotary card index under a lens), `auth` (key board and badge reader), `monitor` (live chart and beacon), `stream` (a broadcast hub), `config` (a panel of toggle switches). Icons such as `code`, `workflow`, `folder`, `funnel`, `plug`, `search`, `fingerprint`, `activity`, `radio` and `settings` pick them, so an API's inside view no longer falls back to plain cubes.
+- **Looks written for the course**: `"looks": ["./looks/x.mjs"]` adds the agent's own looks. A look file has no imports and receives the drawing kit (`({ kit, core }) => ({ looks, glyphs })`). `validate` loads and test-draws every look (three sizes, pings, frames) and rejects imports, clashing names, throwing builds, NaN geometry and scripts or event handlers in the SVG, each with a JSON path; `build` inlines the file, so the page stays one offline file. Example: `examples/looks/impressora.mjs`.
+- `SKILL.md` and `references/looks.md`: every part with a role gets an object, including the ones inside an `inside`; `"look": "box"` is only for states and abstract concepts; write a course look instead of falling back to a cube.
+- 31 more Lucide icons in the bundled subset (~230). Glyph mappings now only name icons that exist.
+- The catalogue example gains a second lesson, "Dentro de um serviço", with the new looks and a course look.
+
 ## 1.2.0 — 2026-11-27
 
 Smaller pages, sturdier tooling.

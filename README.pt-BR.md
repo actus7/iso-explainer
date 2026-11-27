@@ -41,9 +41,11 @@ Requer Node.js ≥ 18 para os scripts. Para a conferência visual (`snapshot`), 
 
 ## Caixas que mostram o que fazem
 
-Os blocos são desenhados como **objetos cujo funcionamento é o papel do componente**, no estilo da skill [anatomy](https://github.com/wheresryan22/anatomy) (cujo kit, MIT, vem embutido): muitas peças pequenas e precisas, sombreamento em quatro tons, uma peça acesa que se move, movimento calmo guiado pela cena. São 12 looks: `gateway`, `queue`, `server`, `balancer`, `worker`, `database`, `cache`, `external`, `dlq`, `scheduler`, `llm`, `webhook`. A caixa escolhe pelo ícone ou por `"look"`; `"look": "box"` mantém o cubo clássico. **[▶ Catálogo](https://actus7.github.io/iso-explainer/catalogo.html)**
+Os blocos são desenhados como **objetos cujo funcionamento é o papel do componente**, no estilo da skill [anatomy](https://github.com/wheresryan22/anatomy) (cujo kit, MIT, vem embutido): muitas peças pequenas e precisas, sombreamento em quatro tons, uma peça acesa que se move, movimento calmo guiado pela cena. São 24 looks. Infraestrutura: `gateway`, `queue`, `server`, `balancer`, `worker`, `database`, `cache`, `external`, `dlq`, `scheduler`, `llm`, `webhook`, `storage`, `search`, `auth`, `monitor`, `stream`, `config`. Dentro de um serviço: `controller`, `service`, `repository`, `validator`, `middleware`, `adapter` — abrir uma API mostra um balcão que carimba e uma bancada de engrenagens, não cubos. A caixa escolhe pelo ícone ou por `"look"`; `"look": "box"` mantém o cubo clássico.
 
-![Os 12 looks](docs/img/catalogo.png)
+Se nenhum serve, **o agente escreve o próprio look** para o curso: um `.mjs` pequeno, sem imports, que recebe o kit de desenho (`"looks": ["./looks/impressora.mjs"]`). O `validate` carrega e desenha o look antes do build, e o build o embute — a página continua um arquivo único, offline. **[▶ Catálogo](https://actus7.github.io/iso-explainer/catalogo.html)**
+
+![O catálogo de looks](docs/img/catalogo.png)
 
 Em qualquer modo, uma caixa pode ter **`inside`**: uma lupa aparece nela e, ao clicar, a câmera mergulha e abre a visão interna. Pode ser um mini-diagrama com passos próprios ou uma **figura de mecanismo** construída como objeto real (o token bucket é um tubo de fichas com dispensador e catraca), feita com `assets/figure/figure.mjs`. A figura segue o tema sem recarregar, `Esc` fecha de dentro dela, e `#/lição/passo/caixa` abre a visão direto.
 
@@ -78,7 +80,7 @@ skills/iso-explainer/
   scripts/build.mjs         curso → index.html único
   scripts/snapshot.mjs      screenshots por passo (+ cada visão interna) e auditoria de layout (Playwright + Chromium/Chrome/Edge)
   scripts/harvest.mjs       dossiê cronológico de ADRs, RFCs, git e sessões do Claude Code/Codex (segredos mascarados)
-  assets/runtime/           motor isométrico, shell, os 12 looks, o kit do anatomy (MIT), estilos, ícones
+  assets/runtime/           motor isométrico, shell, os 24 looks, o kit do anatomy (MIT), estilos, ícones
   assets/figure/            construtor de páginas de figura de mecanismo
   examples/                 um curso, um tour de arquitetura, uma história, o catálogo de looks e uma figura
 ```

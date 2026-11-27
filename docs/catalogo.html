@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Catálogo de looks</title>
-    <meta name="description" content="Os 12 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz." />
+    <meta name="description" content="Os 24 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz." />
     <meta name="theme-color" content="#f4ebe0" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M16%205%2027%2010.5%2016%2016%205%2010.5Z%22%20fill%3D%22%23fcd4ad%22%20stroke%3D%22%231d1b18%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5%2016.5%2016%2022l11-5.5M5%2021.5%2016%2027l11-5.5%22%20fill%3D%22none%22%20stroke%3D%22%231d1b18%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Catálogo de looks" />
-    <meta property="og:description" content="Os 12 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz." />
+    <meta property="og:description" content="Os 24 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz." />
     <meta property="og:site_name" content="iso-explainer" />
     <meta name="twitter:card" content="summary" />
     <script>
@@ -487,8 +487,8 @@ kbd { font-family: var(--font); font-size: 10.5px; font-weight: 600; color: var(
   </head>
   <body>
     <div id="app"></div>
-    <noscript><div style="max-width:560px;margin:15vh auto;padding:0 24px;font:15px/1.5 ui-monospace,Menlo,monospace"><h1 style="font-size:24px">Catálogo de looks</h1><p>Os 12 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz.</p><p>This interactive course needs JavaScript.</p></div></noscript>
-    <script>window.__COURSE__ = {"meta":{"id":"catalogo-looks","title":"Catálogo de looks","description":"Os 12 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz.","locale":"pt-BR","brand":{"name":"iso-explainer","highlight":"explainer"}},"metricDefs":{"rps":{"label":"Vazão","icon":"activity","format":"number","unit":"req/s","higher":true},"cpu":{"label":"CPU da API","icon":"cpu","format":"percent","good":60,"warn":85}},"modules":[{"id":"looks","title":"Looks","color":"blue","lessons":[{"id":"catalogo","title":"Doze objetos, doze papéis"}],"num":"01"}],"lessons":{"catalogo":{"id":"catalogo","title":"Doze objetos, doze papéis","summary":"Cada caixa do palco vira um objeto cujo funcionamento é o próprio papel do componente.","metrics":["rps","cpu"],"legend":["req","res","msg","fail"],"steps":[{"short":"Todos","chapter":"problem","title":"O catálogo inteiro","body":["Cada caixa é um objeto que <b>faz</b> o papel do componente: a cancela do gateway sobe a cada requisição, a esteira da fila não para, a prensa do worker desce a cada job.","Sem <code>look</code>, a caixa escolhe o objeto pelo <code>glyph</code>. Com <code>\"look\": \"box\"</code>, volta a ser um cubo."],"metrics":{"rps":220,"cpu":45},"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway"},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer"},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server"},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres"},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook"},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue"},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below"},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external"},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler"},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm"},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache"},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"]},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"]},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"]},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"]},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"]},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"]},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"]},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"]},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"]},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"]}},"flows":[{"route":["a","b","c"],"rate":1.2},{"route":["d","e","f"],"kind":"msg","rate":0.9},{"route":["g"],"kind":"msg","rate":0.25},{"routes":[{"path":["h"]},{"path":["i"]}],"bounce":true,"rate":0.8},{"route":["j"],"kind":"poison","rate":0.3}]}},{"short":"Entrada","chapter":"technique","title":"Gateway, balanceador, API, banco","body":["A cancela abre para cada requisição; o ponteiro do balanceador gira para a saída da vez; os LEDs da API piscam mais rápido quando a CPU sobe; o braço do disco varre quando uma escrita chega."],"metrics":{"rps":220,"cpu":91},"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway"},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer"},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server","cpu":0.91,"heat":0.4},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres","cpu":0.62},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook","dim":1},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue","dim":1},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below","dim":1},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external","dim":1},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler","dim":1},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm","dim":1},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache","dim":1},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3,"dim":1}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"]},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"]},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"]},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"],"dim":true},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"],"dim":true},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"],"dim":true},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"],"dim":true},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"],"dim":true},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"],"dim":true},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"],"dim":true}},"flows":[{"route":["a","b","c"],"rate":2.4}]}},{"short":"Assíncrono","chapter":"technique","title":"Webhook, fila, worker, PSP","body":["A bandeira da caixa de correio sobe quando chega uma entrega; as bandejas andam na esteira; a prensa desce a cada job; o cartão entra no terminal e a luz responde verde ou vermelha."],"metrics":{"rps":220,"cpu":45},"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway","dim":1},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer","dim":1},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server","cpu":-1,"heat":0,"dim":1},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres","cpu":-1,"dim":1},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook","dim":0},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue","dim":0},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below","dim":0,"cpu":0.7},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external","dim":0},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler","dim":1},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm","dim":1},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache","dim":1},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3,"dim":1}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"],"dim":true},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"],"dim":true},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"],"dim":true},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"],"dim":false},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"],"dim":false},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"],"dim":false},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"],"dim":true},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"],"dim":true},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"],"dim":true},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"],"dim":true}},"flows":[{"route":["d","e","f"],"kind":"msg","rate":1.4}]}},{"short":"Apoio","chapter":"recap","title":"Agendador, LLM, cache, DLQ","body":["O relógio toca quando um job agendado dispara; as células do chip acendem em onda a cada chamada; uma gaveta do arquivo abre em cada acerto de cache; as cartas mortas caem na caçamba."],"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway","dim":1},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer","dim":1},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server","cpu":-1,"heat":0,"dim":1},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres","cpu":-1,"dim":1},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook","dim":1},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue","dim":0.5},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below","dim":0,"cpu":0.7},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external","dim":1},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler","dim":0},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm","dim":0},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache","dim":0},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3,"dim":0}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"],"dim":true},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"],"dim":true},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"],"dim":true},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"],"dim":true},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"],"dim":false},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"],"dim":true},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"],"dim":false},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"],"dim":false},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"],"dim":false},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"],"dim":false}},"flows":[{"route":["g"],"kind":"msg","rate":0.6},{"routes":[{"path":["h"]},{"path":["i"]}],"bounce":true,"rate":1.4},{"route":["j"],"kind":"poison","rate":0.6}]},"metrics":{"rps":220,"cpu":45}}],"minutes":3,"level":"beginner","goals":[{"text":"Cada caixa é um objeto que faz o seu papel","step":0},{"text":"Entrada: cancela, distribuidor, rack, discos","step":1},{"text":"Assíncrono: correio, esteira, prensa, terminal","step":2},{"text":"Apoio: relógio, chip, arquivo, caçamba","step":3}]}},"insides":{}};</script>
+    <noscript><div style="max-width:560px;margin:15vh auto;padding:0 24px;font:15px/1.5 ui-monospace,Menlo,monospace"><h1 style="font-size:24px">Catálogo de looks</h1><p>Os 24 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz.</p><p>This interactive course needs JavaScript.</p></div></noscript>
+    <script>window.__COURSE__ = {"meta":{"id":"catalogo-looks","title":"Catálogo de looks","description":"Os 24 objetos que dão forma às caixas: cada um mostra, com movimento, o que aquele componente faz.","locale":"pt-BR","brand":{"name":"iso-explainer","highlight":"explainer"}},"metricDefs":{"rps":{"label":"Vazão","icon":"activity","format":"number","unit":"req/s","higher":true},"cpu":{"label":"CPU da API","icon":"cpu","format":"percent","good":60,"warn":85}},"modules":[{"id":"looks","title":"Looks","color":"blue","lessons":[{"id":"catalogo","title":"Doze objetos, doze papéis"},{"id":"dentro-do-servico","title":"Dentro de um serviço"}],"num":"01"}],"lessons":{"catalogo":{"id":"catalogo","title":"Doze objetos, doze papéis","summary":"Cada caixa do palco vira um objeto cujo funcionamento é o próprio papel do componente.","metrics":["rps","cpu"],"legend":["req","res","msg","fail"],"steps":[{"short":"Todos","chapter":"problem","title":"O catálogo inteiro","body":["Cada caixa é um objeto que <b>faz</b> o papel do componente: a cancela do gateway sobe a cada requisição, a esteira da fila não para, a prensa do worker desce a cada job.","Sem <code>look</code>, a caixa escolhe o objeto pelo <code>glyph</code>. Com <code>\"look\": \"box\"</code>, volta a ser um cubo."],"metrics":{"rps":220,"cpu":45},"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway"},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer"},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server"},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres"},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook"},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue"},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below"},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external"},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler"},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm"},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache"},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"]},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"]},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"]},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"]},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"]},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"]},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"]},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"]},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"]},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"]}},"flows":[{"route":["a","b","c"],"rate":1.2},{"route":["d","e","f"],"kind":"msg","rate":0.9},{"route":["g"],"kind":"msg","rate":0.25},{"routes":[{"path":["h"]},{"path":["i"]}],"bounce":true,"rate":0.8},{"route":["j"],"kind":"poison","rate":0.3}]}},{"short":"Entrada","chapter":"technique","title":"Gateway, balanceador, API, banco","body":["A cancela abre para cada requisição; o ponteiro do balanceador gira para a saída da vez; os LEDs da API piscam mais rápido quando a CPU sobe; o braço do disco varre quando uma escrita chega."],"metrics":{"rps":220,"cpu":91},"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway"},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer"},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server","cpu":0.91,"heat":0.4},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres","cpu":0.62},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook","dim":1},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue","dim":1},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below","dim":1},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external","dim":1},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler","dim":1},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm","dim":1},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache","dim":1},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3,"dim":1}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"]},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"]},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"]},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"],"dim":true},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"],"dim":true},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"],"dim":true},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"],"dim":true},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"],"dim":true},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"],"dim":true},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"],"dim":true}},"flows":[{"route":["a","b","c"],"rate":2.4}]}},{"short":"Assíncrono","chapter":"technique","title":"Webhook, fila, worker, PSP","body":["A bandeira da caixa de correio sobe quando chega uma entrega; as bandejas andam na esteira; a prensa desce a cada job; o cartão entra no terminal e a luz responde verde ou vermelha."],"metrics":{"rps":220,"cpu":45},"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway","dim":1},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer","dim":1},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server","cpu":-1,"heat":0,"dim":1},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres","cpu":-1,"dim":1},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook","dim":0},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue","dim":0},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below","dim":0,"cpu":0.7},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external","dim":0},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler","dim":1},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm","dim":1},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache","dim":1},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3,"dim":1}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"],"dim":true},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"],"dim":true},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"],"dim":true},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"],"dim":false},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"],"dim":false},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"],"dim":false},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"],"dim":true},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"],"dim":true},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"],"dim":true},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"],"dim":true}},"flows":[{"route":["d","e","f"],"kind":"msg","rate":1.4}]}},{"short":"Apoio","chapter":"recap","title":"Agendador, LLM, cache, DLQ","body":["O relógio toca quando um job agendado dispara; as células do chip acendem em onda a cada chamada; uma gaveta do arquivo abre em cada acerto de cache; as cartas mortas caem na caçamba."],"scene":{"entities":{"gw":{"type":"block","x":-10,"y":-15,"s":4,"color":"orange","look":"gateway","label":["Gateway"],"sub":"gateway","dim":1},"lb":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"balancer","label":["Balanceador"],"sub":"balancer","dim":1},"api":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"server","label":["API"],"sub":"server","cpu":-1,"heat":0,"dim":1},"pg":{"type":"db","x":-10,"y":15,"r":2,"color":"purple","label":"Postgres","cpu":-1,"dim":1},"hook":{"type":"block","x":0,"y":-15,"s":4,"color":"green","look":"webhook","label":["Webhook"],"sub":"webhook","dim":1},"fila":{"type":"block","x":0,"y":-5,"s":4,"color":"yellow","look":"queue","label":["Fila"],"sub":"queue","dim":0.5},"wk":{"type":"block","x":0,"y":5,"s":4,"color":"purple","look":"worker","label":["Worker"],"sub":"worker","pills":"below","dim":0,"cpu":0.7},"psp":{"type":"block","x":0,"y":15,"s":4,"color":"gray","look":"external","label":["PSP"],"sub":"external","dim":1},"cron":{"type":"block","x":10,"y":-15,"s":4,"color":"rose","look":"scheduler","label":["Agendador"],"sub":"scheduler","dim":0},"ia":{"type":"block","x":10,"y":-5,"s":4,"color":"teal","look":"llm","label":["LLM"],"sub":"llm","dim":0},"redis":{"type":"block","x":10,"y":5,"s":4,"color":"orange","look":"cache","label":["Cache"],"sub":"cache","dim":0},"dlq":{"type":"block","x":10,"y":15,"s":4,"color":"rose","look":"dlq","label":["DLQ"],"sub":"dlq","items":3,"dim":0}},"links":{"a":{"from":"gw","to":"lb","heads":"end","pts":["gw","lb"],"dim":true},"b":{"from":"lb","to":"api","heads":"end","pts":["lb","api"],"dim":true},"c":{"from":"api","to":"pg","heads":"both","pts":["api","pg"],"dim":true},"d":{"from":"hook","to":"fila","heads":"end","pts":["hook","fila"],"dim":true},"e":{"from":"fila","to":"wk","heads":"end","pts":["fila","wk"],"dim":false},"f":{"from":"wk","to":"psp","heads":"both","fail":0.25,"pts":["wk","psp"],"dim":true},"g":{"from":"cron","to":"fila","heads":"end","pts":["cron",["fila","cron"],"fila"],"dim":false},"h":{"from":"wk","to":"redis","heads":"both","pts":["wk","redis"],"dim":false},"i":{"from":"wk","to":"ia","heads":"both","pts":["wk",["ia","wk"],"ia"],"dim":false},"j":{"from":"wk","to":"dlq","style":"cut","heads":"end","pts":["wk",["dlq","wk"],"dlq"],"dim":false}},"flows":[{"route":["g"],"kind":"msg","rate":0.6},{"routes":[{"path":["h"]},{"path":["i"]}],"bounce":true,"rate":1.4},{"route":["j"],"kind":"poison","rate":0.6}]},"metrics":{"rps":220,"cpu":45}}],"minutes":3,"level":"beginner","goals":[{"text":"Cada caixa é um objeto que faz o seu papel","step":0},{"text":"Entrada: cancela, distribuidor, rack, discos","step":1},{"text":"Assíncrono: correio, esteira, prensa, terminal","step":2},{"text":"Apoio: relógio, chip, arquivo, caçamba","step":3}]},"dentro-do-servico":{"id":"dentro-do-servico","title":"Dentro de um serviço","summary":"Controller, serviço, repositório, validador… e a infraestrutura que cerca tudo: cada peça interna também é um objeto.","minutes":3,"level":"beginner","legend":["req","msg","event"],"goals":[{"text":"Por que as camadas viravam cubos","step":0},{"text":"Controller, serviço, repositório… como objetos","step":1},{"text":"A infraestrutura em volta","step":2},{"text":"Um look escrito pelo próprio agente","step":3}],"steps":[{"short":"Cubos","chapter":"problem","title":"Por dentro, tudo era cubo","body":["Abra uma caixa e as peças de dentro — controller, serviço, repositório — eram cubos iguais. O diagrama dizia <i>que</i> elas existem, não <i>o que fazem</i>."],"scene":{"entities":{"cfg":{"type":"block","x":-10,"y":-15,"s":4,"color":"gray","look":"box","label":["Config"],"sub":"config"},"mw":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"box","label":["Middleware"],"sub":"middleware"},"ctl":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"box","label":["Controller"],"sub":"controller"},"val":{"type":"block","x":-10,"y":15,"s":4,"color":"green","look":"box","label":["Validador"],"sub":"validator"},"svc":{"type":"block","x":0,"y":-15,"s":4,"color":"violet","look":"box","label":["Serviço"],"sub":"service"},"repo":{"type":"block","x":0,"y":-5,"s":4,"color":"sand","look":"box","label":["Repositório"],"sub":"repository"}},"links":{"a":{"from":"cfg","to":"mw","heads":"end","pts":["cfg","mw"]},"b":{"from":"mw","to":"ctl","heads":"end","pts":["mw","ctl"]},"c":{"from":"ctl","to":"val","fail":0.25,"heads":"end","pts":["ctl","val"]},"d":{"from":"svc","to":"repo","heads":"end","pts":["svc","repo"]}},"flows":[{"route":["a","b","c"],"rate":1.1},{"route":["d"],"kind":"msg","rate":0.9}]},"metrics":{}},{"short":"Camadas","chapter":"technique","title":"Cada camada é um objeto","body":["O <b>controller</b> carimba cada pedido no balcão, o <b>validador</b> desvia o que não passa, o <b>middleware</b> filtra no caminho, o <b>serviço</b> gira as engrenagens e o <b>repositório</b> puxa a gaveta certa.","Sem <code>look</code>, ícones como <code>code</code>, <code>workflow</code>, <code>folder</code> ou <code>filter</code> já escolhem o objeto."],"changes":["~ 6 cubos viram objetos"],"scene":{"entities":{"cfg":{"type":"block","x":-10,"y":-15,"s":4,"color":"gray","look":"config","label":["Config"],"sub":"config"},"mw":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"middleware","label":["Middleware"],"sub":"middleware"},"ctl":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"controller","label":["Controller"],"sub":"controller"},"val":{"type":"block","x":-10,"y":15,"s":4,"color":"green","look":"validator","label":["Validador"],"sub":"validator"},"svc":{"type":"block","x":0,"y":-15,"s":4,"color":"violet","look":"service","label":["Serviço"],"sub":"service"},"repo":{"type":"block","x":0,"y":-5,"s":4,"color":"sand","look":"repository","label":["Repositório"],"sub":"repository"}},"links":{"a":{"from":"cfg","to":"mw","heads":"end","pts":["cfg","mw"]},"b":{"from":"mw","to":"ctl","heads":"end","pts":["mw","ctl"]},"c":{"from":"ctl","to":"val","fail":0.25,"heads":"end","pts":["ctl","val"]},"d":{"from":"svc","to":"repo","heads":"end","pts":["svc","repo"]}},"flows":[{"route":["a","b","c"],"rate":1.1},{"route":["d"],"kind":"msg","rate":0.9}]},"metrics":{}},{"short":"Em volta","chapter":"technique","title":"E a infraestrutura em volta","body":["Storage empilha caixotes, a busca gira o fichário sob a lupa, o monitor desenha o gráfico, o barramento espalha eventos, o adaptador encaixa o plugue e o auth lê o crachá."],"changes":["+ 6 looks de infraestrutura"],"scene":{"entities":{"cfg":{"type":"block","x":-10,"y":-15,"s":4,"color":"gray","look":"config","label":["Config"],"sub":"config"},"mw":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"middleware","label":["Middleware"],"sub":"middleware"},"ctl":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"controller","label":["Controller"],"sub":"controller"},"val":{"type":"block","x":-10,"y":15,"s":4,"color":"green","look":"validator","label":["Validador"],"sub":"validator"},"svc":{"type":"block","x":0,"y":-15,"s":4,"color":"violet","look":"service","label":["Serviço"],"sub":"service"},"repo":{"type":"block","x":0,"y":-5,"s":4,"color":"sand","look":"repository","label":["Repositório"],"sub":"repository"},"sto":{"type":"block","x":0,"y":5,"s":4,"color":"orange","look":"storage","label":["Storage"],"sub":"storage"},"busca":{"type":"block","x":0,"y":15,"s":4,"color":"blue","look":"search","label":["Busca"],"sub":"search"},"mon":{"type":"block","x":10,"y":-15,"s":4,"color":"slate","look":"monitor","label":["Monitor"],"sub":"monitor"},"bus":{"type":"block","x":10,"y":-5,"s":4,"color":"yellow","look":"stream","label":["Eventos"],"sub":"stream"},"ad":{"type":"block","x":10,"y":5,"s":4,"color":"rose","look":"adapter","label":["Adaptador"],"sub":"adapter"},"auth":{"type":"block","x":10,"y":15,"s":4,"color":"teal","look":"auth","label":["Auth"],"sub":"auth"}},"links":{"a":{"from":"cfg","to":"mw","heads":"end","pts":["cfg","mw"]},"b":{"from":"mw","to":"ctl","heads":"end","pts":["mw","ctl"]},"c":{"from":"ctl","to":"val","fail":0.25,"heads":"end","pts":["ctl","val"]},"d":{"from":"svc","to":"repo","heads":"end","pts":["svc","repo"]},"e":{"from":"repo","to":"sto","heads":"end","pts":["repo","sto"]},"f":{"from":"sto","to":"busca","heads":"end","pts":["sto","busca"]},"g":{"from":"mon","to":"bus","heads":"end","pts":["mon","bus"]},"h":{"from":"bus","to":"ad","fail":0.2,"heads":"end","pts":["bus","ad"]},"i":{"from":"ad","to":"auth","fail":0.15,"heads":"end","pts":["ad","auth"]}},"flows":[{"route":["a","b","c"],"rate":1.1},{"route":["d"],"kind":"msg","rate":0.9},{"route":["e","f"],"kind":"msg","rate":0.8},{"route":["g","h","i"],"kind":"event","rate":0.8}]},"metrics":{}},{"short":"Seu look","chapter":"solution","title":"Um look escrito pelo agente","body":["Quando nenhum dos 24 conta a verdade sobre a peça, o agente escreve o seu: um arquivo <code>.mjs</code> sem imports que recebe o kit de desenho. Aqui, a impressora do emissor de nota fiscal.","O <code>validate</code> carrega e desenha o look antes do build; erro de código aparece com caminho, não na tela."],"callout":{"kind":"tip","text":"Declare no curso: \"looks\": [\"./looks/impressora.mjs\"], e use \"look\": \"impressora\"."},"changes":["+ Emissor NF (look do curso)"],"scene":{"entities":{"cfg":{"type":"block","x":-10,"y":-15,"s":4,"color":"gray","look":"config","label":["Config"],"sub":"config"},"mw":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"middleware","label":["Middleware"],"sub":"middleware"},"ctl":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"controller","label":["Controller"],"sub":"controller"},"val":{"type":"block","x":-10,"y":15,"s":4,"color":"green","look":"validator","label":["Validador"],"sub":"validator"},"svc":{"type":"block","x":0,"y":-15,"s":4,"color":"violet","look":"service","label":["Serviço"],"sub":"service"},"repo":{"type":"block","x":0,"y":-5,"s":4,"color":"sand","look":"repository","label":["Repositório"],"sub":"repository"},"sto":{"type":"block","x":0,"y":5,"s":4,"color":"orange","look":"storage","label":["Storage"],"sub":"storage"},"busca":{"type":"block","x":0,"y":15,"s":4,"color":"blue","look":"search","label":["Busca"],"sub":"search"},"mon":{"type":"block","x":10,"y":-15,"s":4,"color":"slate","look":"monitor","label":["Monitor"],"sub":"monitor"},"bus":{"type":"block","x":10,"y":-5,"s":4,"color":"yellow","look":"stream","label":["Eventos"],"sub":"stream"},"ad":{"type":"block","x":10,"y":5,"s":4,"color":"rose","look":"adapter","label":["Adaptador"],"sub":"adapter"},"auth":{"type":"block","x":10,"y":15,"s":4,"color":"teal","look":"auth","label":["Auth"],"sub":"auth"},"nf":{"type":"block","x":20,"y":5,"s":4,"color":"green","look":"impressora","label":["Emissor NF"],"sub":"look do curso"}},"links":{"a":{"from":"cfg","to":"mw","heads":"end","pts":["cfg","mw"]},"b":{"from":"mw","to":"ctl","heads":"end","pts":["mw","ctl"]},"c":{"from":"ctl","to":"val","fail":0.25,"heads":"end","pts":["ctl","val"]},"d":{"from":"svc","to":"repo","heads":"end","pts":["svc","repo"]},"e":{"from":"repo","to":"sto","heads":"end","pts":["repo","sto"]},"f":{"from":"sto","to":"busca","heads":"end","pts":["sto","busca"]},"g":{"from":"mon","to":"bus","heads":"end","pts":["mon","bus"]},"h":{"from":"bus","to":"ad","fail":0.2,"heads":"end","pts":["bus","ad"]},"i":{"from":"ad","to":"auth","fail":0.15,"heads":"end","pts":["ad","auth"]},"j":{"from":"ad","to":"nf","heads":"end","pts":["ad","nf"]}},"flows":[{"route":["a","b","c"],"rate":1.1},{"route":["d"],"kind":"msg","rate":0.9},{"route":["e","f"],"kind":"msg","rate":0.8},{"route":["g","h","i","j"],"kind":"event","rate":0.8}]},"metrics":{}},{"short":"Resumo","chapter":"recap","title":"Toda caixa conta o que faz","body":["24 looks prontos, escolhidos pelo <code>look</code> ou pelo ícone, e looks do próprio curso quando o domínio pede um objeto que não existe. Use <code>\"look\": \"box\"</code> só para estados e conceitos abstratos."],"scene":{"entities":{"cfg":{"type":"block","x":-10,"y":-15,"s":4,"color":"gray","look":"config","label":["Config"],"sub":"config"},"mw":{"type":"block","x":-10,"y":-5,"s":4,"color":"teal","look":"middleware","label":["Middleware"],"sub":"middleware"},"ctl":{"type":"block","x":-10,"y":5,"s":4,"color":"blue","look":"controller","label":["Controller"],"sub":"controller"},"val":{"type":"block","x":-10,"y":15,"s":4,"color":"green","look":"validator","label":["Validador"],"sub":"validator"},"svc":{"type":"block","x":0,"y":-15,"s":4,"color":"violet","look":"service","label":["Serviço"],"sub":"service"},"repo":{"type":"block","x":0,"y":-5,"s":4,"color":"sand","look":"repository","label":["Repositório"],"sub":"repository"},"sto":{"type":"block","x":0,"y":5,"s":4,"color":"orange","look":"storage","label":["Storage"],"sub":"storage"},"busca":{"type":"block","x":0,"y":15,"s":4,"color":"blue","look":"search","label":["Busca"],"sub":"search"},"mon":{"type":"block","x":10,"y":-15,"s":4,"color":"slate","look":"monitor","label":["Monitor"],"sub":"monitor"},"bus":{"type":"block","x":10,"y":-5,"s":4,"color":"yellow","look":"stream","label":["Eventos"],"sub":"stream"},"ad":{"type":"block","x":10,"y":5,"s":4,"color":"rose","look":"adapter","label":["Adaptador"],"sub":"adapter"},"auth":{"type":"block","x":10,"y":15,"s":4,"color":"teal","look":"auth","label":["Auth"],"sub":"auth"},"nf":{"type":"block","x":20,"y":5,"s":4,"color":"green","look":"impressora","label":["Emissor NF"],"sub":"look do curso"}},"links":{"a":{"from":"cfg","to":"mw","heads":"end","pts":["cfg","mw"]},"b":{"from":"mw","to":"ctl","heads":"end","pts":["mw","ctl"]},"c":{"from":"ctl","to":"val","fail":0.25,"heads":"end","pts":["ctl","val"]},"d":{"from":"svc","to":"repo","heads":"end","pts":["svc","repo"]},"e":{"from":"repo","to":"sto","heads":"end","pts":["repo","sto"]},"f":{"from":"sto","to":"busca","heads":"end","pts":["sto","busca"]},"g":{"from":"mon","to":"bus","heads":"end","pts":["mon","bus"]},"h":{"from":"bus","to":"ad","fail":0.2,"heads":"end","pts":["bus","ad"]},"i":{"from":"ad","to":"auth","fail":0.15,"heads":"end","pts":["ad","auth"]},"j":{"from":"ad","to":"nf","heads":"end","pts":["ad","nf"]}},"flows":[{"route":["a","b","c"],"rate":1.1},{"route":["d"],"kind":"msg","rate":0.9},{"route":["e","f"],"kind":"msg","rate":0.8},{"route":["g","h","i","j"],"kind":"event","rate":0.8}]},"metrics":{}}],"metrics":[]}},"insides":{}};</script>
     <script>const __icons_js = (() => {
 // Icon subset from Lucide (https://lucide.dev) — ISC License, Copyright (c) Lucide Icons and Contributors.
 // Each icon is a list of [tag, attrs] drawn in a 24x24 viewBox with stroke="currentColor".
@@ -694,6 +694,37 @@ const ICONS = {
   "zap": [["path",{"d":"M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"}]],
   "zoom-in": [["circle",{"cx":"11","cy":"11","r":"8"}],["line",{"x1":"21","x2":"16.65","y1":"21","y2":"16.65"}],["line",{"x1":"11","x2":"11","y1":"8","y2":"14"}],["line",{"x1":"8","x2":"14","y1":"11","y2":"11"}]],
   "zoom-out": [["circle",{"cx":"11","cy":"11","r":"8"}],["line",{"x1":"21","x2":"16.65","y1":"21","y2":"16.65"}],["line",{"x1":"8","x2":"14","y1":"11","y2":"11"}]],
+  "code-xml": [["path",{"d":"m18 16 4-4-4-4"}],["path",{"d":"m6 8-4 4 4 4"}],["path",{"d":"m14.5 4-5 16"}]],
+  "square-code": [["path",{"d":"m10 9-3 3 3 3"}],["path",{"d":"m14 15 3-3-3-3"}],["rect",{"x":"3","y":"3","width":"18","height":"18","rx":"2"}]],
+  "door-open": [["path",{"d":"M10 21H2"}],["path",{"d":"M10 3H7a2 2 0 00-2 2v16"}],["path",{"d":"M14 12h.01"}],["path",{"d":"M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z"}],["path",{"d":"M22 21h-3"}]],
+  "folder-open": [["path",{"d":"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"}]],
+  "files": [["path",{"d":"M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"}],["path",{"d":"M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"}],["path",{"d":"M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"}]],
+  "library": [["path",{"d":"m16 6 4 14"}],["path",{"d":"M12 6v14"}],["path",{"d":"M8 8v12"}],["path",{"d":"M4 4v16"}]],
+  "check-check": [["path",{"d":"M18 6 7 17l-5-5"}],["path",{"d":"m22 10-7.5 7.5L13 16"}]],
+  "scan-line": [["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{"d":"M7 12h10"}]],
+  "plug-2": [["path",{"d":"M9 2v6"}],["path",{"d":"M15 2v6"}],["path",{"d":"M12 17v5"}],["path",{"d":"M5 8h14"}],["path",{"d":"M6 11V8h12v3a6 6 0 1 1-12 0Z"}]],
+  "plug-zap": [["path",{"d":"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"}],["path",{"d":"m2 22 3-3"}],["path",{"d":"M7.5 13.5 10 11"}],["path",{"d":"M10.5 16.5 13 14"}],["path",{"d":"m18 3-4 4h6l-4 4"}]],
+  "arrow-left-right": [["path",{"d":"M8 3 4 7l4 4"}],["path",{"d":"M4 7h16"}],["path",{"d":"m16 21 4-4-4-4"}],["path",{"d":"M20 17H4"}]],
+  "unplug": [["path",{"d":"m19 5 3-3"}],["path",{"d":"m2 22 3-3"}],["path",{"d":"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"}],["path",{"d":"M7.5 13.5 10 11"}],["path",{"d":"M10.5 16.5 13 14"}],["path",{"d":"m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"}]],
+  "folder-archive": [["circle",{"cx":"15","cy":"19","r":"2"}],["path",{"d":"M20.9 19.8A2 2 0 0 0 22 18V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h5.1"}],["path",{"d":"M15 11v-1"}],["path",{"d":"M15 17v-2"}]],
+  "warehouse": [["path",{"d":"M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11"}],["path",{"d":"M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z"}],["path",{"d":"M6 13h12"}],["path",{"d":"M6 17h12"}]],
+  "scan-search": [["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}],["circle",{"cx":"12","cy":"12","r":"3"}],["path",{"d":"m16 16-1.9-1.9"}]],
+  "text-search": [["path",{"d":"M21 5H3"}],["path",{"d":"M10 12H3"}],["path",{"d":"M10 19H3"}],["circle",{"cx":"17","cy":"15","r":"3"}],["path",{"d":"m21 19-1.9-1.9"}]],
+  "file-search": [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["circle",{"cx":"11.5","cy":"14.5","r":"2.5"}],["path",{"d":"M13.3 16.3 15 18"}]],
+  "id-card": [["path",{"d":"M13 19a4 4 0 00-8 0"}],["path",{"d":"M16 10h2"}],["path",{"d":"M16 14h2"}],["circle",{"cx":"9","cy":"12","r":"3"}],["rect",{"x":"2","y":"5","width":"20","height":"14","rx":"2"}]],
+  "badge-check": [["path",{"d":"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["path",{"d":"m16 9-5.5 5.5L8 12"}]],
+  "user-round-check": [["path",{"d":"M2 21a8 8 0 0 1 13.292-6"}],["circle",{"cx":"10","cy":"8","r":"5"}],["path",{"d":"m16 19 2 2 4-4"}]],
+  "chart-line": [["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"m19 9-5 5-4-4-3 3"}]],
+  "radio": [["path",{"d":"M16.247 7.761a6 6 0 0 1 0 8.478"}],["path",{"d":"M19.075 4.933a10 10 0 0 1 0 14.134"}],["path",{"d":"M4.925 19.067a10 10 0 0 1 0-14.134"}],["path",{"d":"M7.753 16.239a6 6 0 0 1 0-8.478"}],["circle",{"cx":"12","cy":"12","r":"2"}]],
+  "rss": [["path",{"d":"M4 11a9 9 0 0 1 9 9"}],["path",{"d":"M4 4a16 16 0 0 1 16 16"}],["circle",{"cx":"5","cy":"19","r":"1"}]],
+  "satellite-dish": [["path",{"d":"M18 12a6 6 0 00-6-6"}],["path",{"d":"M2.824 10.459a8 8 0 0010.717 10.717c.558-.276.623-1.012.183-1.452l-9.448-9.448c-.44-.44-1.176-.375-1.452.183"}],["path",{"d":"M22 12A10 10 0 0012 2"}],["path",{"d":"m9 15 4-4"}]],
+  "settings-2": [["path",{"d":"M14 17H5"}],["path",{"d":"M19 7h-9"}],["circle",{"cx":"17","cy":"17","r":"3"}],["circle",{"cx":"7","cy":"7","r":"3"}]],
+  "sliders-horizontal": [["path",{"d":"M10 5H3"}],["path",{"d":"M12 19H3"}],["path",{"d":"M14 3v4"}],["path",{"d":"M16 17v4"}],["path",{"d":"M21 12h-9"}],["path",{"d":"M21 19h-5"}],["path",{"d":"M21 5h-7"}],["path",{"d":"M8 10v4"}],["path",{"d":"M8 12H3"}]],
+  "toggle-left": [["circle",{"cx":"9","cy":"12","r":"3"}],["rect",{"width":"20","height":"14","x":"2","y":"5","rx":"7"}]],
+  "toggle-right": [["circle",{"cx":"15","cy":"12","r":"3"}],["rect",{"width":"20","height":"14","x":"2","y":"5","rx":"7"}]],
+  "sliders-vertical": [["path",{"d":"M10 8h4"}],["path",{"d":"M12 21v-9"}],["path",{"d":"M12 8V3"}],["path",{"d":"M17 16h4"}],["path",{"d":"M19 12V3"}],["path",{"d":"M19 21v-5"}],["path",{"d":"M3 14h4"}],["path",{"d":"M5 10V3"}],["path",{"d":"M5 21v-7"}]],
+  "list-ordered": [["path",{"d":"M11 5h10"}],["path",{"d":"M11 12h10"}],["path",{"d":"M11 19h10"}],["path",{"d":"M4 4h1v5"}],["path",{"d":"M4 9h2"}],["path",{"d":"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"}]],
+  "calendar-clock": [["path",{"d":"M16 2v3"}],["path",{"d":"M17 15.5v1.7l1 .625"}],["path",{"d":"M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935"}],["path",{"d":"M3 9h9.873"}],["path",{"d":"M8 2v3"}],["circle",{"cx":"17","cy":"17","r":"5"}]],
 };
 
 return { ICONS };
@@ -1543,6 +1574,432 @@ function darkHex(hex) {
 
 return { W, lookP, PX_PER_Z, toWorld, NEUTRAL, LINE, toneOf, solidTone, solid, line, fillPath, dots, screw, sub, add, mul, cross3, norm, hull, beam, plinth, env, rig, planeY, planeX, gear, circle2, stroke, glass, darkHex };
 })();
+const __looks_more_js = (() => {
+// iso-explainer · looks-more.js
+// More looks, mostly for what lives INSIDE a service (controller, service, repository, validator,
+// middleware, adapter) plus common infrastructure (storage, search, auth, monitor, stream, config).
+// Same contract and style as looks.js: { build(e, P, pal) → { env, layers }, state(), ping(), tick() }.
+const { slabOf, cylinder, insetPlan, planOutline, lineOnTop, onTop, segment, sideRing, pointsAt, ring, knurl, dotGrid } = __kit_js;
+const { NEUTRAL, toneOf, solidTone, solid, line, stroke, glass, fillPath, dots, screw, add, beam, env, rig, planeX, gear, circle2 } = __looks_core_js;
+const lamp = (P, p, r, color) => { const [[x, y]] = pointsAt([p], P); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${color}" stroke="#211e1b" stroke-width=".6"/>`; };
+const ease = (v, target, k, dt) => v + (target - v) * (1 - Math.exp(-k * dt));
+const PAPER = solidTone('#fbf7f0'), KRAFT = { top: '#f3dcb4', shade: ['#d9b783', '#e2c393', '#ead0a6', '#f0d9b1'] };
+const DARK = solidTone('#3B3530'), IRON = solidTone('#5F574E'), RED = solidTone('#e5534b');
+
+// CONTROLLER (endpoint, route handler): a reception counter with a glass window. Each request is
+// stamped at the counter; a rejected one lights the red lamp.
+const controller = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const seams = [-12, 4].map((y) => segment(at(22, y, 2), at(22, y, 16), P)).join('') + segment(at(-24, 26, 2), at(18, 26, 2), P);
+    const out = [base, solid(slabOf(pl(-28, -26, 50, 52, 3), z0, 18 * u, P, 6, 0.8), toneOf(pal), { crease: 'lo', inner: line(seams, 'mid') })];
+    out.push(solid(slabOf(pl(-30, -28, 56, 56, 3), Z(18), 3 * u, P, 6, 0.5), NEUTRAL, { crease: 'lo' }));
+    for (const y of [-24, 20]) out.push(solid(slabOf(pl(-27, y, 4, 4, 0.8), Z(21), 24 * u, P, 3, 0.3), toneOf(pal)));
+    out.push(glass(slabOf(pl(-26, -20, 2, 40, 0.4), Z(21), 23 * u, P, 3)));
+    out.push(solid(slabOf(pl(-29, -26, 8, 52, 2), Z(45), 4 * u, P, 4, 0.5), toneOf(pal), { crease: 'lo', inner: line(segment(at(-21, -16, 47), at(-21, 16, 47), P), 'lo') }));
+    out.push(solid(slabOf(pl(-14, 8, 16, 14, 1.5), Z(21), 2.5 * u, P, 4), NEUTRAL));
+    for (let i = 0; i < 3; i++) out.push(solid(slabOf(pl(-12.5, 9.5, 13, 11, 0.4), Z(23.5 + i * 1.2), 1.2 * u, P, 2), PAPER, { line: 'mid', crease: 'none' }));
+    out.push(solid(slabOf(pl(4, -22, 14, 10, 1), Z(21), 1.6 * u, P, 3), solidTone('#e5534b'), { line: 'mid', crease: 'none' }));
+    const stamp = (s) => {
+      const z = 23 + (1 - s.down) * 10;
+      return solid(slabOf(pl(3, -8, 12, 10, 1.5), Z(z), 4 * u, P, 4, 0.4), DARK, { crease: 'mid' }) +
+        solid(cylinder(9 * u, -3 * u, 2 * u, Z(z + 4), 8 * u, P, 14), NEUTRAL, { line: 'mid' }) +
+        solid(cylinder(9 * u, -3 * u, 3.6 * u, Z(z + 12), 3.4 * u, P, 18, 0.6), toneOf(pal), { inner: line(knurl(9 * u, -3 * u, 3.6 * u, Z(z + 12), Z(z + 15.4), 18, P), 'lo') });
+    };
+    const light = (s) => lamp(P, at(-22, 0, 49), 2.2 * u + 0.4, s.red > 0 ? '#e5534b' : s.ok > 0 ? '#7fc278' : '#b8ad9f');
+    return { env: env(hx, hy, Z(49)), layers: [...out, { live: 'stamp', draw: stamp }, { live: 'light', draw: light }] };
+  },
+  state: () => ({ down: 0, hit: 0, ok: 0, red: 0 }),
+  ping(s, kind, failed) { s.hit = 0.35; if (failed) s.red = 1; else s.ok = 1; },
+  tick(s, dt) {
+    const prev = s.down, pr = [s.ok > 0, s.red > 0];
+    s.hit = Math.max(0, s.hit - dt); s.down = ease(s.down, s.hit > 0.15 ? 1 : 0, s.hit > 0.15 ? 18 : 6, dt);
+    s.ok = Math.max(0, s.ok - dt * 1.4); s.red = Math.max(0, s.red - dt * 0.9);
+    const light = pr[0] !== (s.ok > 0) || pr[1] !== (s.red > 0);
+    return Math.abs(s.down - prev) > 0.002 || light ? { stamp: true, light } : null;
+  },
+};
+
+// SERVICE (business logic, use case): a workbench with a gearbox. The gears turn with `cpu`; a
+// request spins them up; a vise holds the workpiece at the front.
+const service = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base];
+    for (const [x, y] of [[-26, -20], [-26, 16], [20, -20], [20, 16]]) out.push(solid(slabOf(pl(x, y, 4, 4, 0.8), z0, 20 * u, P, 3, 0.3), NEUTRAL));
+    out.push(solid(slabOf(pl(-27, -21, 50, 42, 1.5), Z(6), 2 * u, P, 4), IRON, { crease: 'mid' }));
+    out.push(solid(slabOf(pl(-22, -12, 14, 10, 1), Z(8), 8 * u, P, 3, 0.4), KRAFT, { inner: line(segment(at(-8, -9, 15), at(-8, -5, 15), P), 'hi', 1.4) }));
+    out.push(solid(slabOf(pl(-30, -24, 56, 48, 3), Z(20), 4 * u, P, 6, 0.6), toneOf(pal), { crease: 'lo', inner: line(lineOnTop([-26 * u, 20 * u], [22 * u, 20 * u], Z(24), P), 'lo') }));
+    out.push(solid(slabOf(pl(-24, -16, 22, 30, 2), Z(24), 22 * u, P, 6, 0.6), NEUTRAL, { crease: 'lo', inner: dots(pointsAt([at(-2, -12, 42), at(-2, 10, 42), at(-2, -12, 28), at(-2, 10, 28)], P), 1.1) }));
+    for (const [x, y] of [[-20, -12], [-20, 10], [-6, -12], [-6, 10]]) out.push(screw(P, x * u, y * u, Z(46)));
+    const gears = (s) => {
+      const big = planeX(-1.8 * u, gear(-4 * u, Z(36), 7 * u, 12, s.rot), P), small = planeX(-1.8 * u, gear(7.6 * u, Z(31), 4.6 * u, 8, -s.rot * 1.5 + 0.3), P);
+      return fillPath(big, '#ebe3d7') + fillPath(small, '#d6cabb') + fillPath(planeX(-1.6 * u, circle2(-4 * u, Z(36), 2 * u, 12), P), '#e5534b') +
+        dots(pointsAt([at(-1.6, 7.6, 31)], P), 1.2);
+    };
+    const vise = solid(slabOf(pl(6, 4, 16, 6, 1), Z(24), 7 * u, P, 3, 0.4), IRON, { crease: 'mid' }) +
+      solid(slabOf(pl(9, 10, 10, 5, 1), Z(24), 4 * u, P, 3), solidTone('#fbe5bd'), { line: 'hi' }) +
+      solid(slabOf(pl(6, 15, 16, 6, 1), Z(24), 7 * u, P, 3, 0.4), IRON, { crease: 'mid' }) +
+      beam([14 * u, 21 * u, Z(27.5)], [14 * u, 30 * u, Z(27.5)], [1, 0, 0], 1.6 * u, 1.6 * u, P, NEUTRAL) +
+      beam([9 * u, 30 * u, Z(27.5)], [19 * u, 30 * u, Z(27.5)], [0, 1, 0], 1.8 * u, 1.8 * u, P, RED);
+    return { env: env(hx, hy, Z(46)), layers: [...out, { live: 'gears', draw: gears }, vise] };
+  },
+  state: () => ({ rot: 0, boost: 0 }),
+  ping(s) { s.boost = 1; },
+  tick(s, dt, e) {
+    const cpu = e?.cpu >= 0 ? e.cpu : 0.3;
+    s.boost = Math.max(0, s.boost - dt * 1.2); s.rot += dt * (0.4 + cpu * 2.6 + s.boost * 3);
+    return { gears: true };
+  },
+};
+
+// REPOSITORY (data access, DAO, ORM): a filing cabinet with a ledger on top. Each query pulls out
+// the next drawer, files raised.
+const ROWS = [[4, 14], [17, 27], [30, 40]];
+const repository = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    let faces = '';
+    for (const [za, zb] of ROWS) {
+      faces += line(planeX(12 * u, [[-18 * u, Z(za)], [18 * u, Z(za)], [18 * u, Z(zb)], [-18 * u, Z(zb)]], P), 'mid') +
+        line(segment(at(12, -4, zb - 3), at(12, 4, zb - 3), P), 'hi', 1.7) +
+        line(planeX(12 * u, [[-3 * u, Z(za + 2)], [3 * u, Z(za + 2)], [3 * u, Z(za + 4.5)], [-3 * u, Z(za + 4.5)]], P), 'lo');
+    }
+    const out = [base, solid(slabOf(pl(-24, -22, 36, 44, 2), z0, 44 * u, P, 6, 0.8), toneOf(pal), { crease: 'lo', inner: faces })];
+    out.push(solid(slabOf(pl(-20, -16, 22, 28, 1.5), Z(44), 4 * u, P, 4, 0.4), solidTone('#a9c5e8'), { inner: line(lineOnTop([-17 * u, -16 * u], [-17 * u, 12 * u], Z(48), P), 'mid') }));
+    out.push(solid(slabOf(pl(-19, -15, 20, 26, 1), Z(48), 1.4 * u, P, 3), PAPER, { line: 'mid', crease: 'none' }));
+    out.push(beam([-12 * u, -8 * u, Z(50)], [-2 * u, 6 * u, Z(50.5)], [0, 0, 1], 1.4 * u, 1.4 * u, P, DARK));
+    const drawer = (s) => {
+      const [za, zb] = ROWS[s.row], o = s.out * 16;
+      if (o < 0.3) return '';
+      let files = '';
+      for (let i = 0; i < 4; i++) files += solid(slabOf(pl(13 + o - 14 + i * 3.2, -14, 0.9, 28, 0.2), Z(za + 1), (zb - za + (i === 1 ? 4 : 1)) * u, P, 2), i === 1 ? solidTone('#fbe5bd') : PAPER, { line: 'mid', crease: 'none' });
+      return solid(slabOf(pl(12 + o - 16, -18, 16, 36, 1), Z(za), (zb - za - 2) * u, P, 3, 0.4), NEUTRAL, { crease: 'lo' }) + files +
+        solid(slabOf(pl(12 + o, -18, 1.6, 36, 0.5), Z(za), (zb - za) * u, P, 3), toneOf(pal), { inner: line(segment(at(13.6 + o, -4, zb - 3), at(13.6 + o, 4, zb - 3), P), 'hi', 1.7) });
+    };
+    return { env: env(hx, hy, Z(51)), layers: [...out, { live: 'drawer', draw: drawer }] };
+  },
+  state: () => ({ row: 0, out: 0, hold: 0 }),
+  ping(s) { if (s.out < 0.1) s.row = (s.row + 1) % ROWS.length; s.hold = 0.7; },
+  tick(s, dt) {
+    s.hold = Math.max(0, s.hold - dt); const prev = s.out;
+    s.out = ease(s.out, s.hold > 0 ? 1 : 0, s.hold > 0 ? 9 : 5, dt);
+    return Math.abs(s.out - prev) > 0.002 ? { drawer: true } : null;
+  },
+};
+
+// VALIDATOR (schema, guard, policy check): a gauge gate. Each request is a token that slides through
+// the gauge; a rejected one is pushed off into the reject tray and the lamp turns red.
+const validator = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base, solid(slabOf(pl(-36, -6, 72, 12, 2), z0, 6 * u, P, 6, 0.5), NEUTRAL, { crease: 'lo', inner: line(lineOnTop([-34 * u, 0], [34 * u, 0], Z(6), P), 'lo') })];
+    out.push(solid(slabOf(pl(-14, -30, 22, 14, 2), z0, 6 * u, P, 4, 0.5), solidTone('#f7c9c2'), { crease: 'lo', inner: fillPath(planOutline(insetPlan(pl(-14, -30, 22, 14, 2), 2.4 * u), Z(6), P), '#d6cabb', 'mid') }));
+    out.push(solid(slabOf(pl(-4, -12, 6, 4, 0.8), Z(6), 26 * u, P, 3, 0.4), toneOf(pal)));
+    const token = (s) => {
+      if (s.x < -60) return '';
+      const x = s.x, y = s.off * -18, z = 6 - s.off * 2;
+      return solid(slabOf(pl(x - 4, y - 4, 8, 8, 2), Z(z), 5 * u, P, 4, 0.5), s.bad ? solidTone('#ec7a6f') : solidTone('#fbe5bd'), { line: 'hi' });
+    };
+    const frontPost = solid(slabOf(pl(-4, 8, 6, 4, 0.8), Z(6), 26 * u, P, 3, 0.4), toneOf(pal));
+    const bar = solid(slabOf(pl(-6, -14, 10, 28, 2), Z(32), 5 * u, P, 4, 0.6), NEUTRAL, { crease: 'lo', inner: line(lineOnTop([2 * u, -11 * u], [2 * u, 11 * u], Z(37), P), 'lo') }) +
+      solid(slabOf(pl(-3, -12, 4, 7, 1), Z(37), 2 * u, P, 3), DARK) + solid(slabOf(pl(-3, 5, 4, 7, 1), Z(37), 2 * u, P, 3), DARK);
+    const lamps = (s) => lamp(P, at(-1, -8.5, 39.5), 1.8 * u + 0.3, s.red > 0 ? '#e5534b' : '#8a8076') + lamp(P, at(-1, 8.5, 39.5), 1.8 * u + 0.3, s.ok > 0 ? '#7fc278' : '#8a8076');
+    const pusher = (s) => beam([-1 * u, 14 * u, Z(10)], [-1 * u, (14 - s.off * 12) * u, Z(10)], [1, 0, 0], 3 * u, 3 * u, P, IRON);
+    return { env: env(hx, hy, Z(40)), layers: [...out, { live: 'token', draw: token }, frontPost, { live: 'pusher', draw: pusher }, bar, { live: 'lamps', draw: lamps }] };
+  },
+  state: () => ({ x: -99, off: 0, bad: false, ok: 0, red: 0 }),
+  ping(s, kind, failed) { if (s.x > -60 && s.x < 30) return; s.x = -34; s.off = 0; s.bad = !!failed; },
+  tick(s, dt) {
+    if (s.x < -60 && s.ok <= 0 && s.red <= 0) return null;
+    if (s.x >= -60) {
+      if (s.bad && s.x > -2) { s.off = Math.min(1, s.off + dt * 3); if (s.off >= 1 && s.red <= 0) s.red = 1; if (s.off >= 1) s.x = -99; }
+      else { s.x += dt * 34; if (s.x > -2 && !s.bad && s.ok <= 0) s.ok = 1; if (s.x > 36) s.x = -99; }
+    }
+    s.ok = Math.max(0, s.ok - dt * 1.1); s.red = Math.max(0, s.red - dt * 0.8);
+    return { token: true, pusher: true, lamps: true };
+  },
+};
+
+// MIDDLEWARE (filter, interceptor, pipeline step): an inline filter canister on a duct. Each request
+// passes through: the pressure needle kicks, and stays red on a rejected one.
+const middleware = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base];
+    for (const x of [-26, 22]) out.push(solid(slabOf(pl(x, -6, 4, 12, 1), z0, 10 * u, P, 3, 0.4), toneOf(pal), { crease: 'lo' }));
+    const duct = (a, b) => beam([a * u, 0, Z(15)], [b * u, 0, Z(15)], [0, 1, 0], 11 * u, 10 * u, P, NEUTRAL);
+    out.push(duct(-38, -12));
+    for (const x of [-34, -14]) out.push(beam([x * u, 0, Z(15)], [(x + 2) * u, 0, Z(15)], [0, 1, 0], 14 * u, 13 * u, P, toneOf(pal)));
+    out.push(solid(cylinder(0, 0, 12 * u, Z(12), 6 * u, P, 32, 0.5), IRON, { crease: 'mid' }));
+    out.push(solid(cylinder(0, 0, 10.5 * u, Z(18), 22 * u, P, 32, 0.6), toneOf(pal), { crease: 'lo', inner: line(ring(0, 0, 10.6 * u, Z(26), P) + ring(0, 0, 10.6 * u, Z(32), P), 'lo') }));
+    out.push(solid(cylinder(0, 0, 11.5 * u, Z(40), 3 * u, P, 32, 0.5), NEUTRAL, { crease: 'lo' }));
+    out.push(solid(cylinder(0, 0, 4 * u, Z(43), 4 * u, P, 18, 0.5), NEUTRAL, { inner: line(knurl(0, 0, 4 * u, Z(43), Z(47), 18, P), 'lo') }));
+    const after = duct(12, 38) + [14, 32].map((x) => beam([x * u, 0, Z(15)], [(x + 2) * u, 0, Z(15)], [0, 1, 0], 14 * u, 13 * u, P, toneOf(pal))).join('');
+    const arrows = line([-30, 24].map((x) => onTop([[(x - 2) * u, -3 * u], [(x + 2) * u, 0], [(x - 2) * u, 3 * u]], Z(20), P)).join(''), 'mid', 1);
+    const dialC = at(10.5, 0, 30);
+    const dial = fillPath(sideRing(dialC, 5.4 * u, 'x', P, 24), '#fbf7f0', 'hi');
+    const needle = (s) => {
+      const a = -0.9 + s.p * 1.8;
+      return stroke(segment(dialC, add(dialC, [0, Math.sin(a) * 4.4 * u, Math.cos(a) * 4.4 * u]), P), s.red > 0 ? '#e5534b' : '#3B3530', 1.4) + dots(pointsAt([dialC], P), 1.2);
+    };
+    return { env: env(hx, hy, Z(47)), layers: [...out, dial, { live: 'needle', draw: needle }, after, arrows] };
+  },
+  state: () => ({ p: 0.2, kick: 0, red: 0 }),
+  ping(s, kind, failed) { s.kick = 1; if (failed) s.red = 1.2; },
+  tick(s, dt) {
+    const prev = s.p; s.kick = Math.max(0, s.kick - dt * 1.6); s.red = Math.max(0, s.red - dt);
+    s.p = ease(s.p, 0.2 + s.kick * 0.7, 8, dt);
+    return Math.abs(s.p - prev) > 0.002 || s.red > 0 ? { needle: true } : null;
+  },
+};
+
+// ADAPTER (client, gateway to another API, driver, port): a plug and a socket. The plug goes in when
+// traffic flows and the socket lamp lights; a failure pops it out with a red flash.
+const adapter = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const slots = [-6, 4].map((y) => fillPath(planeX(-14 * u, [[y * u, Z(14)], [(y + 2.4) * u, Z(14)], [(y + 2.4) * u, Z(22)], [y * u, Z(22)]], P), '#2F2B27', 'mid')).join('');
+    const out = [base, solid(slabOf(pl(-32, -16, 18, 32, 3), z0, 34 * u, P, 6, 0.8), toneOf(pal), { crease: 'lo', inner: line(planeX(-14 * u, [[-12 * u, Z(8)], [12 * u, Z(8)], [12 * u, Z(28)], [-12 * u, Z(28)]], P), 'lo') + slots })];
+    out.push(solid(slabOf(pl(-34, -18, 22, 36, 3), Z(34), 3 * u, P, 6, 0.5), NEUTRAL, { crease: 'lo' }));
+    for (const [x, y] of [[-30, -14], [-30, 14], [-16, -14], [-16, 14]]) out.push(screw(P, x * u, y * u, Z(37)));
+    out.push(solid(slabOf(pl(18, 6, 14, 14, 2), z0, 10 * u, P, 4, 0.6), DARK, { crease: 'mid', inner: line(lineOnTop([21 * u, 9 * u], [29 * u, 9 * u], Z(10), P), 'lo') }));
+    const plug = (s) => {
+      const px = -14 + (1 - s.in) * 10, c = (x, y, z) => [x * u, y * u, Z(z)];
+      let svg = '';
+      for (const y of [-4.8, 5.2]) svg += beam(c(px - 4, y, 18), c(px + 1, y, 18), [0, 1, 0], 1.6 * u, 5 * u, P, solidTone('#d6cabb'));
+      svg += solid(slabOf(pl(px, -9, 14, 18, 3), Z(11), 14 * u, P, 6, 0.8), NEUTRAL, { crease: 'lo', inner: line(planeX((px + 14) * u, [[-6 * u, Z(15)], [6 * u, Z(15)], [6 * u, Z(21)], [-6 * u, Z(21)]], P), 'faint') });
+      svg += beam(c(px + 14, 0, 18), c(px + 22, 0, 16), [0, 1, 0], 4 * u, 4 * u, P, DARK) + beam(c(px + 22, 0, 16), c(25, 13, 10), [0, 0, 1], 4 * u, 4 * u, P, DARK);
+      return svg;
+    };
+    const light = (s) => lamp(P, at(-23, 0, 37), 2.2 * u + 0.4, s.red > 0 ? '#e5534b' : s.in > 0.9 ? '#7fc278' : '#b8ad9f');
+    return { env: env(hx, hy, Z(38)), layers: [...out, { live: 'plug', draw: plug }, { live: 'light', draw: light }] };
+  },
+  state: () => ({ in: 0, hold: 0, red: 0 }),
+  ping(s, kind, failed) { if (failed) { s.red = 1; s.hold = 0; } else s.hold = 3; },
+  tick(s, dt) {
+    const prev = s.in; s.hold = Math.max(0, s.hold - dt); s.red = Math.max(0, s.red - dt * 1.2);
+    s.in = ease(s.in, s.hold > 0 && s.red <= 0 ? 1 : 0, 7, dt);
+    return Math.abs(s.in - prev) > 0.002 || s.red > 0 ? { plug: true, light: true } : null;
+  },
+};
+
+// STORAGE (object store, bucket, blob, file storage): crates stacked on a pallet. Each upload lowers
+// a new crate onto the stack; `items` sets how many are stored.
+const CRATES = [[-18, -18, 0], [4, -18, 0], [-18, 4, 0], [4, 4, 0], [-18, -18, 1], [4, -18, 1], [-18, 4, 1]];
+const crate = (P, u, Z, x, y, z, tone) => {
+  const s = slabOf({ x: x * u, y: y * u, w: 20 * u, d: 20 * u, r: 1.2 * u }, Z(z), 15 * u, P, 3, 0.4);
+  const planks = segment([(x + 20) * u, y * u, Z(z + 5)], [(x + 20) * u, (y + 20) * u, Z(z + 5)], P) + segment([(x + 20) * u, y * u, Z(z + 10)], [(x + 20) * u, (y + 20) * u, Z(z + 10)], P) +
+    segment([x * u, (y + 20) * u, Z(z + 5)], [(x + 20) * u, (y + 20) * u, Z(z + 5)], P) + segment([x * u, (y + 20) * u, Z(z + 10)], [(x + 20) * u, (y + 20) * u, Z(z + 10)], P);
+  return solid(s, tone, { crease: 'lo', inner: line(planks, 'lo') + line(lineOnTop([(x + 3) * u, (y + 3) * u], [(x + 17) * u, (y + 17) * u], Z(z + 15), P), 'faint') });
+};
+const storage = {
+  build(e, P, pal) {
+    const { u, z0, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base];
+    for (const y of [-24, -2, 20]) out.push(solid(slabOf(pl(-26, y, 52, 5, 0.6), z0, 3 * u, P, 3), KRAFT, { line: 'mid' }));
+    out.push(solid(slabOf(pl(-26, -24, 52, 50, 1), Z(3), 2 * u, P, 3), KRAFT, { crease: 'lo', inner: line([-14, 0, 14].map((x) => lineOnTop([x * u, -24 * u], [x * u, 26 * u], Z(5), P)).join(''), 'faint') }));
+    const n = Math.max(2, Math.min(CRATES.length - 1, e.items ?? 5));
+    for (let i = 0; i < n; i++) { const [x, y, l] = CRATES[i]; out.push(crate(P, u, Z, x, y, 5 + l * 15, i % 3 === 1 ? toneOf(pal) : KRAFT)); }
+    const next = CRATES[n];
+    const drop = (s) => {
+      if (s.t < 0) return '';
+      const z = 5 + next[2] * 15 + Math.max(0, 1 - s.t) * 26, o = Math.min(1, s.t * 3, (1.6 - s.t) * 4);
+      return `<g opacity="${o.toFixed(2)}">${crate(P, u, Z, next[0], next[1], z, toneOf(pal))}</g>`;
+    };
+    return { env: env(hx, hy, Z(5 + 30 + 4)), layers: [...out, { live: 'drop', draw: drop }] };
+  },
+  state: () => ({ t: -1 }),
+  ping(s) { if (s.t < 0) s.t = 0; },
+  tick(s, dt) {
+    if (s.t < 0) return null;
+    s.t += dt * 1.3; if (s.t > 1.6) s.t = -1; // lands at 1, rests on the stack, then clears
+    return { drop: true };
+  },
+};
+
+// SEARCH (index, full-text, lookup): a rotary card index under a magnifier. A query turns the index
+// and swings the lens over the card it found.
+const search = {
+  build(e, P, pal) {
+    const { u, z0, at, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base, solid(cylinder(-4 * u, 0, 24 * u, z0, 8 * u, P, 48, 0.8), toneOf(pal), { crease: 'lo' })];
+    out.push(solid(cylinder(-4 * u, 0, 21 * u, Z(8), 3 * u, P, 48, 0.5), NEUTRAL, { crease: 'lo', inner: line(ring(-4 * u, 0, 7 * u, Z(11), P), 'lo') }));
+    out.push(solid(cylinder(22 * u, -22 * u, 2.4 * u, z0, 44 * u, P, 14), IRON, { line: 'mid' }));
+    const cards = (s) => {
+      const list = [];
+      for (let i = 0; i < 14; i++) { const a = s.rot + (i / 14) * Math.PI * 2; list.push([a, Math.sin(a)]); }
+      list.sort((p, q) => (Math.cos(p[0]) + Math.sin(p[0])) - (Math.cos(q[0]) + Math.sin(q[0])));
+      return list.map(([a], k) => {
+        const r0 = 8, r1 = 19, c = (r, z) => [-4 * u + Math.cos(a) * r * u, Math.sin(a) * r * u, Z(z)];
+        return beam(c(r0, 15.5), c(r1, 15.5), [0, 0, 1], 0.9 * u, 9 * u, P, k === 13 && s.hit > 0 ? solidTone('#fbe5bd') : PAPER);
+      }).join('');
+    };
+    const lens = (s) => {
+      const a = 2.35 - s.swing * 0.8, piv = [22 * u, -22 * u, Z(44)], tip = [22 * u + Math.cos(a) * 26 * u, -22 * u + Math.sin(a) * 26 * u, Z(30)];
+      const rr = 8 * u;
+      return beam(piv, tip, [0, 0, 1], 2 * u, 2 * u, P, IRON) +
+        `<path d="${ring(tip[0], tip[1], rr, tip[2], P, 28)}" fill="#ffffff" opacity=".35"/>` +
+        line(ring(tip[0], tip[1], rr + 1.6 * u, tip[2], P, 28), 'hi', 1.6) + line(ring(tip[0], tip[1], rr, tip[2], P, 28), 'mid') +
+        solid(cylinder(22 * u, -22 * u, 4 * u, Z(42), 4 * u, P, 16), NEUTRAL);
+    };
+    return { env: env(hx, hy, Z(48)), layers: [...out, { live: 'cards', draw: cards }, { live: 'lens', draw: lens }] };
+  },
+  state: () => ({ rot: 0, spin: 0, swing: 0, hit: 0 }),
+  ping(s) { s.spin = 3; s.hit = 1.2; },
+  tick(s, dt) {
+    s.spin = ease(s.spin, 0.05, 1.8, dt); s.rot += dt * s.spin; s.hit = Math.max(0, s.hit - dt);
+    const prev = s.swing; s.swing = ease(s.swing, s.hit > 0 ? 1 : 0, 5, dt);
+    return { cards: true, lens: Math.abs(s.swing - prev) > 0.002 };
+  },
+};
+
+// AUTH (identity, login, token issuer, IAM): a key board with hanging keys and a badge reader.
+// Each request taps a badge on the reader; green when it is accepted, red when refused.
+const auth = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base, solid(slabOf(pl(-32, -28, 6, 56, 2), z0, 44 * u, P, 6, 0.6), toneOf(pal), { crease: 'lo' })];
+    for (let i = 0; i < 4; i++) {
+      const y = -20 + i * 12, hook = at(-26, y, 38);
+      out.push(beam(hook, add(hook, [2.4 * u, 0, 0]), [0, 1, 0], 1 * u, 1 * u, P, IRON));
+      out.push(line(sideRing(add(hook, [2.4 * u, 0, -3.4 * u]), 3 * u, 'x', P, 16), 'hi', 1.1));
+      out.push(beam(add(hook, [2.4 * u, 0, -6.4 * u]), add(hook, [2.4 * u, 0, -18 * u]), [0, 1, 0], 2.2 * u, 1 * u, P, i === 1 ? solidTone('#f6cd82') : solidTone('#d6cabb')));
+      for (const dz of [-14, -17]) out.push(beam(add(hook, [2.4 * u, 1 * u, dz * u]), add(hook, [2.4 * u, 3 * u, dz * u]), [1, 0, 0], 1 * u, 1.6 * u, P, i === 1 ? solidTone('#f6cd82') : solidTone('#d6cabb')));
+    }
+    out.push(solid(slabOf(pl(6, -8, 14, 16, 2), z0, 26 * u, P, 6, 0.6), NEUTRAL, { crease: 'lo', inner: line(segment(at(20, -4, 6), at(20, 4, 6), P), 'lo') }));
+    const head = solid(slabOf(pl(4, -10, 18, 20, 3), Z(26), 5 * u, P, 6, 0.6), toneOf(pal), { crease: 'lo', inner: fillPath(planOutline(insetPlan(pl(4, -10, 18, 20, 3), 3 * u), Z(31), P), '#2F2B27', 'mid') });
+    const card = (s) => {
+      const z = 31.5 + (1 - s.tap) * 12;
+      return solid(slabOf(pl(7, -7, 12, 14, 1.4), Z(z), 1.2 * u, P, 3), solidTone('#a9c5e8'), { line: 'hi', inner: line(lineOnTop([9 * u, -4 * u], [9 * u, 3 * u], Z(z + 1.2), P), 'mid') });
+    };
+    const light = (s) => lamp(P, at(22, 7, 29), 1.8 * u + 0.4, s.red > 0 ? '#e5534b' : s.ok > 0 ? '#7fc278' : '#b8ad9f');
+    return { env: env(hx, hy, Z(46)), layers: [...out, head, { live: 'card', draw: card }, { live: 'light', draw: light }] };
+  },
+  state: () => ({ tap: 0, hit: 0, ok: 0, red: 0 }),
+  ping(s, kind, failed) { s.hit = 0.5; if (failed) s.red = 1; else s.ok = 1; },
+  tick(s, dt) {
+    const prev = s.tap; s.hit = Math.max(0, s.hit - dt);
+    s.tap = ease(s.tap, s.hit > 0.2 ? 1 : 0, 10, dt); s.ok = Math.max(0, s.ok - dt * 1.3); s.red = Math.max(0, s.red - dt * 0.9);
+    return Math.abs(s.tap - prev) > 0.002 || s.ok > 0 || s.red > 0 ? { card: true, light: true } : null;
+  },
+};
+
+// MONITOR (observability, metrics, logs, alerting, dashboard): a screen on a stand with a live chart
+// and a beacon on top that turns red when something fails.
+const monitor = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base, solid(slabOf(pl(-16, -14, 20, 28, 3), z0, 3 * u, P, 6, 0.6), toneOf(pal), { crease: 'lo' })];
+    out.push(solid(slabOf(pl(-9, -4, 6, 8, 1), Z(3), 12 * u, P, 3, 0.4), NEUTRAL));
+    out.push(solid(slabOf(pl(-12, -32, 7, 64, 2), Z(13), 34 * u, P, 6, 0.6), DARK, { crease: 'mid' }));
+    out.push(fillPath(planeX(-4.9 * u, [[-29 * u, Z(16)], [29 * u, Z(16)], [29 * u, Z(44)], [-29 * u, Z(44)]], P), '#2F2B27', 'mid'));
+    out.push(stroke(planeX(-4.8 * u, [[-27 * u, Z(30)], [27 * u, Z(30)]], P, false), '#4A433C', 0.6) + stroke(planeX(-4.8 * u, [[-27 * u, Z(23)], [27 * u, Z(23)]], P, false), '#4A433C', 0.6));
+    out.push(solid(slabOf(pl(14, -12, 18, 26, 2), z0, 3 * u, P, 4, 0.4), NEUTRAL, { inner: dots(dotGrid(17 * u, -9 * u, 4, 6, 4 * u, Z(3), P), 0.9 * u + 0.2, '#8a8076') }));
+    const chart = (s) => {
+      const pts = s.vals.map((v, i) => [-26 + i * (52 / (s.vals.length - 1)), 18 + v * 22]);
+      let bars = '';
+      for (let i = 0; i < 6; i++) { const v = s.vals[s.vals.length - 6 + i]; bars += stroke(planeX(-4.8 * u, [[(6 + i * 3.8) * u, Z(17)], [(6 + i * 3.8) * u, Z(17 + v * 7)]], P, false), '#f6cd82', 1.6); }
+      return stroke(planeX(-4.8 * u, pts.map(([y, z]) => [y * u, Z(z)]), P, false), '#9fd08f', 1.2) + bars;
+    };
+    const beacon = (s) => solid(cylinder(-8.5 * u, 0, 3.4 * u, Z(47), 2 * u, P, 16), IRON, { line: 'mid' }) +
+      solid(cylinder(-8.5 * u, 0, 2.6 * u, Z(49), 5 * u, P, 16, 0.8), solidTone(s.red > 0 ? '#e5534b' : '#9fd08f'), { line: 'hi', crease: 'none' });
+    return { env: env(hx, hy, Z(54)), layers: [...out, { live: 'chart', draw: chart }, { live: 'beacon', draw: beacon }] };
+  },
+  state: () => ({ vals: Array.from({ length: 14 }, (_, i) => 0.35 + 0.15 * Math.sin(i * 1.3)), t: 0, red: 0, spike: 0, wasRed: false }),
+  ping(s, kind, failed) { s.spike = 1; if (failed) s.red = 2; },
+  tick(s, dt, e) {
+    s.t += dt; s.red = Math.max(0, s.red - dt); s.spike = Math.max(0, s.spike - dt * 2);
+    const red = s.red > 0, beacon = red !== s.wasRed; s.wasRed = red;
+    if (s.t < 0.35) return beacon ? { beacon: true } : null;
+    s.t = 0;
+    const cpu = e?.cpu >= 0 ? e.cpu : 0.4;
+    s.vals = [...s.vals.slice(1), Math.max(0.05, Math.min(1, cpu * 0.7 + 0.15 * Math.random() + s.spike * 0.3))];
+    return { chart: true, beacon };
+  },
+};
+
+// STREAM (event bus, pub/sub, topic, Kafka): a broadcast hub. Events enter the drum and leave on every
+// outlet at once; the mast's rings pulse with each one.
+const OUTS = [[34, 0], [0, 34], [24, 24]];
+const stream = {
+  build(e, P, pal) {
+    const { u, z0, at, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const out = [base, beam([-38 * u, 0, Z(10)], [-12 * u, 0, Z(10)], [0, 1, 0], 7 * u, 7 * u, P, NEUTRAL)];
+    out.push(solid(cylinder(0, 0, 14 * u, z0, 26 * u, P, 36, 0.8), toneOf(pal), { crease: 'lo', inner: line(ring(0, 0, 14.1 * u, Z(8), P) + ring(0, 0, 14.1 * u, Z(18), P), 'lo') }));
+    out.push(solid(cylinder(0, 0, 15 * u, Z(26), 3 * u, P, 36, 0.5), NEUTRAL, { crease: 'lo' }));
+    out.push(solid(cylinder(0, 0, 1.6 * u, Z(29), 22 * u, P, 12), IRON, { line: 'mid' }));
+    const ducts = OUTS.map(([x, y]) => beam([x * 0.36 * u, y * 0.36 * u, Z(10)], [x * u, y * u, Z(10)], [0, 0, 1], 6 * u, 6 * u, P, NEUTRAL) +
+      solid(cylinder(x * u, y * u, 4.4 * u, z0, 14 * u, P, 18, 0.5), toneOf(pal), { crease: 'lo' })).join('');
+    const pulses = (s) => s.rings.map((r) => r < 1 ? `<g opacity="${(1 - r).toFixed(2)}">${line(ring(0, 0, (3 + r * 12) * u, Z(47 + r * 4), P, 28), 'mid', 1.1)}</g>` : '').join('') +
+      solid(cylinder(0, 0, 3 * u, Z(51), 3 * u, P, 14), s.rings.some((r) => r < 0.3) ? solidTone('#f6cd82') : NEUTRAL, { line: 'hi' });
+    const packets = (s) => s.pk.map((t) => OUTS.map(([x, y]) => { const k = 0.4 + t * 0.55, c = [x * k * u, y * k * u, Z(13.5)]; return beam(add(c, [-2 * u, 0, 0]), add(c, [2 * u, 0, 0]), [0, 1, 0], 4 * u, 3 * u, P, solidTone('#f6cd82')); }).join('')).join('');
+    return { env: env(hx, hy, Z(54)), layers: [...out, { live: 'pulses', draw: pulses }, { live: 'packets', draw: packets }, ducts] };
+  },
+  state: () => ({ rings: [], pk: [] }),
+  ping(s) { s.rings.push(0); s.pk.push(0); },
+  tick(s, dt) {
+    if (!s.rings.length && !s.pk.length) return null;
+    s.rings = s.rings.map((r) => r + dt * 1.2).filter((r) => r < 1);
+    s.pk = s.pk.map((t) => t + dt * 1.4).filter((t) => t < 1);
+    return { pulses: true, packets: true };
+  },
+};
+
+// CONFIG (settings, feature flags, secrets, environment): a control panel of toggle switches with
+// indicator lamps. A change flips a switch.
+const config = {
+  build(e, P, pal) {
+    const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+    const vents = [-16, -8, 0, 8].map((y) => segment(at(22, y, 5), at(22, y + 5, 5), P)).join('');
+    const out = [base, solid(slabOf(pl(-28, -28, 50, 56, 3), z0, 14 * u, P, 6, 0.8), toneOf(pal), { crease: 'lo', inner: line(vents, 'mid') })];
+    out.push(solid(slabOf(pl(-26, -26, 46, 52, 2), Z(14), 2 * u, P, 6, 0.5), NEUTRAL, { crease: 'lo', inner: line(planOutline(insetPlan(pl(-26, -26, 46, 52, 2), 3 * u), Z(16), P), 'faint') }));
+    for (const y of [-18, -6, 6, 18]) out.push(solid(slabOf(pl(-14, y - 3.5, 9, 7, 1.2), Z(16), 2.4 * u, P, 3), IRON, { crease: 'mid' }));
+    out.push(line(lineOnTop([6 * u, -20 * u], [6 * u, 20 * u], Z(16), P), 'hi', 1.8) + line(lineOnTop([14 * u, -20 * u], [14 * u, 20 * u], Z(16), P), 'hi', 1.8));
+    const switches = (s) => {
+      let svg = '';
+      [-18, -6, 6, 18].forEach((y, i) => {
+        const a = (s.pos[i] * 2 - 1) * 0.6, c = [-9.5 * u, y * u, Z(18.4)];
+        svg += beam(c, add(c, [Math.sin(a) * 9 * u, 0, Math.cos(a) * 9 * u]), [0, 1, 0], 1.8 * u, 1.8 * u, P, NEUTRAL) +
+          solid(cylinder(c[0] + Math.sin(a) * 9 * u, y * u, 1.8 * u, c[2] + Math.cos(a) * 9 * u - 1 * u, 2.4 * u, P, 12), RED, { line: 'mid' }) +
+          lamp(P, at(-20, y, 16), 1.5 * u + 0.3, s.on[i] ? '#7fc278' : '#b8ad9f');
+      });
+      const knob = (x, v) => solid(slabOf(pl(x - 2.5, -20 + v * 36, 5, 4, 1), Z(16), 4 * u, P, 3), toneOf(pal), { line: 'hi' });
+      return svg + knob(6, s.k1) + knob(14, s.k2);
+    };
+    return { env: env(hx, hy, Z(30)), layers: [...out, { live: 'switches', draw: switches }] };
+  },
+  state: () => ({ on: [true, false, true, true], pos: [1, 0, 1, 1], k1: 0.3, k2: 0.7, next: 0, t: 0 }),
+  ping(s) { s.on[s.next] = !s.on[s.next]; s.next = (s.next + 1) % 4; },
+  tick(s, dt) {
+    let moved = false;
+    s.pos = s.pos.map((p, i) => { const q = ease(p, s.on[i] ? 1 : 0, 10, dt); if (Math.abs(q - p) > 0.002) moved = true; return q; });
+    s.t += dt; const k1 = 0.5 + 0.35 * Math.sin(s.t * 0.4), k2 = 0.5 + 0.35 * Math.cos(s.t * 0.27);
+    if (Math.abs(k1 - s.k1) > 0.01 || Math.abs(k2 - s.k2) > 0.01) { s.k1 = k1; s.k2 = k2; moved = true; }
+    return moved ? { switches: true } : null;
+  },
+};
+
+const MORE_LOOKS = { controller, service, repository, validator, middleware, adapter, storage, search, auth, monitor, stream, config };
+
+// Glyph → look for the looks above (merged into GLYPH_LOOK in looks.js).
+const MORE_GLYPHS = {
+  code: 'controller', 'code-xml': 'controller', braces: 'controller', route: 'controller', 'square-code': 'controller', 'door-open': 'controller',
+  workflow: 'service', puzzle: 'service', component: 'service', blocks: 'service', wrench: 'service', hammer: 'service', 'git-branch': 'service',
+  folder: 'repository', 'folder-open': 'repository', files: 'repository', 'file-text': 'repository', 'book-open': 'repository', library: 'repository', table: 'repository',
+  'list-checks': 'validator', 'check-check': 'validator', 'file-check': 'validator', scale: 'validator', 'scan-line': 'validator',
+  funnel: 'middleware', layers: 'middleware', 'git-merge': 'middleware',
+  plug: 'adapter', 'plug-2': 'adapter', 'plug-zap': 'adapter', cable: 'adapter', link: 'adapter', 'arrow-left-right': 'adapter', unplug: 'adapter',
+  package: 'storage', boxes: 'storage', cloud: 'storage', 'cloud-upload': 'storage', 'folder-archive': 'storage', warehouse: 'storage', 'image': 'storage',
+  search: 'search', 'scan-search': 'search', 'text-search': 'search', 'file-search': 'search',
+  fingerprint: 'auth', 'user-check': 'auth', 'id-card': 'auth', 'badge-check': 'auth', key: 'auth', 'user-round-check': 'auth',
+  activity: 'monitor', gauge: 'monitor', 'chart-line': 'monitor', 'chart-column': 'monitor', monitor: 'monitor', eye: 'monitor', radar: 'monitor',
+  radio: 'stream', rss: 'stream', megaphone: 'stream', 'share-2': 'stream', 'satellite-dish': 'stream',
+  settings: 'config', 'settings-2': 'config', 'sliders-horizontal': 'config', 'sliders-vertical': 'config', 'toggle-left': 'config', 'toggle-right': 'config', flag: 'config',
+};
+
+return { MORE_LOOKS, MORE_GLYPHS };
+})();
 const __looks_js = (() => {
 // iso-explainer · looks.js
 // "Looks": a block can be drawn as a small physical object whose working IS what the component
@@ -1555,6 +2012,7 @@ const __looks_js = (() => {
 //           tick() returns { [live]: true }.  env: { hx, hy, top } in world units (for the outline).
 // Shared camera/painters are in looks-core.js; geometry comes from the vendored anatomy kit.
 const { slabOf, cylinder, insetPlan, planOutline, lineOnTop, onTop, segment, pathOf, sideRing, pointsAt, radialTicks, ring, knurl, dotGrid } = __kit_js;
+const { MORE_LOOKS, MORE_GLYPHS } = __looks_more_js;
 const { W, NEUTRAL, toneOf, solidTone, solid, line, stroke, glass, fillPath, dots, screw, add, mul, beam, plinth, env, rig, planeX, planeY, gear, circle2 } = __looks_core_js;
 /* ───────────────────────── catalogue ───────────────────────── */
 
@@ -2029,11 +2487,12 @@ const webhook = {
   },
 };
 
-const LOOKS = { gateway, queue, server, balancer, worker, database, cache, external, dlq, scheduler, llm, webhook };
+const LOOKS = { gateway, queue, server, balancer, worker, database, cache, external, dlq, scheduler, llm, webhook, ...MORE_LOOKS };
 
 // The look a block gets when it doesn't name one, inferred from its glyph. Only glyphs that clearly
 // name a component are here (zap/check/clock-as-state stay plain boxes); `look: "box"` opts out.
 const GLYPH_LOOK = {
+  ...MORE_GLYPHS,
   shield: 'gateway', 'shield-check': 'gateway', 'key-round': 'gateway', lock: 'gateway',
   inbox: 'queue', mail: 'queue', 'list-ordered': 'queue',
   server: 'server', container: 'server',
@@ -2054,6 +2513,54 @@ const lookOf = (e) => {
 
 return { LOOKS, GLYPH_LOOK, lookOf };
 })();
+// look file: impressora.mjs
+const __custom_0 = (() => {
+// A course-specific look: a receipt printer (for an invoice / fiscal-note emitter).
+// Declared in the course with  "looks": ["./looks/impressora.mjs"]  and used with  "look": "impressora".
+// No imports: the toolkit arrives as the argument. See references/looks.md → "Criar um look".
+return ({ kit, core }) => {
+  const { slabOf, cylinder, segment, lineOnTop, pointsAt } = kit;
+  const { NEUTRAL, toneOf, solidTone, solid, line, dots, env, rig, planeX } = core;
+  const PAPER = solidTone('#fbf7f0');
+
+  const impressora = {
+    build(e, P, pal) {
+      const { u, z0, at, pl, base, hx, hy } = rig(e, P, pal), Z = (z) => z0 + z * u;
+      const out = [base];
+      // body with a front seam and two buttons
+      out.push(solid(slabOf(pl(-26, -22, 44, 44, 4), z0, 20 * u, P, 6, 0.8), toneOf(pal), {
+        crease: 'lo', inner: line(segment(at(18, -18, 8), at(18, 18, 8), P), 'mid') + dots(pointsAt([at(18, 10, 14), at(18, 15, 14)], P), 1.3, '#6f6559'),
+      }));
+      // lid over the paper roll, the roll's end cap and the paper slot
+      out.push(solid(slabOf(pl(-24, -20, 30, 40, 6), Z(20), 7 * u, P, 6, 0.8), NEUTRAL, { crease: 'lo' }));
+      out.push(solid(cylinder(-9 * u, 20.5 * u, 5 * u, Z(14), 2 * u, P, 20), solidTone('#d6cabb')));
+      out.push(line(lineOnTop([8 * u, -16 * u], [8 * u, 16 * u], Z(20), P), 'hi', 1.8));
+      // live: the receipt coming out of the slot, with printed lines
+      const receipt = (s) => {
+        const len = 2 + s.out * 26;
+        let text = '';
+        for (let z = 4; z < len - 2; z += 4) text += segment([8.6 * u, -10 * u, Z(20 + z)], [8.6 * u, (z % 8 ? 6 : 10) * u, Z(20 + z)], P);
+        return solid(slabOf(pl(7.2, -13, 1.2, 26, 0.2), Z(20), len * u, P, 2), PAPER, { line: 'hi', crease: 'none', inner: line(text, 'lo', 0.7) });
+      };
+      // live: status light, green while printing
+      const light = (s) => { const [[x, y]] = pointsAt([at(18, -12, 14)], P); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.8 * u + 0.4).toFixed(2)}" fill="${s.out > 0.05 ? '#7fc278' : '#b8ad9f'}" stroke="#211e1b" stroke-width=".6"/>`; };
+      return { env: env(hx, hy, Z(48)), layers: [...out, { live: 'receipt', draw: receipt }, { live: 'light', draw: light }] };
+    },
+    state: () => ({ out: 0, printing: 0 }),
+    ping(s) { s.printing = 1.2; },
+    tick(s, dt) {
+      const prev = s.out;
+      s.printing = Math.max(0, s.printing - dt);
+      s.out = s.printing > 0 ? Math.min(1, s.out + dt * 1.1) : Math.max(0, s.out - dt * 2.5); // prints, then the receipt is torn off
+      return s.out !== prev ? { receipt: true, light: true } : null;
+    },
+  };
+
+  return { looks: { impressora }, glyphs: { printer: 'impressora', receipt: 'impressora' } };
+};
+
+})()({ kit: __kit_js, core: __looks_core_js });
+Object.assign(__looks_js.LOOKS, __custom_0.looks); Object.assign(__looks_js.GLYPH_LOOK, __custom_0.glyphs || {});
 const __engine_js = (() => {
 // iso-explainer · engine.js
 // Isometric SVG stage: projection, primitives, entity renderers, dark-theme remap,

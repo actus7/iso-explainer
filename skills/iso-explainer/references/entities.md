@@ -15,7 +15,7 @@ Um **objeto** que faz o papel do componente (cancela, esteira, rack, prensa…) 
 | `s` | 4 | lado do quadrado (use `d` × `w` para retângulo: `d` ao longo de x, `w` ao longo de y) |
 | `h` | 46 | altura em px (34–60) |
 | `color` | `blue` | `blue orange green yellow purple teal rose gray slab` |
-| `glyph` | `server` | `server`, `balancer` (desenhos próprios) ou **qualquer ícone Lucide** do subconjunto (`icons.js`): `database zap webhook bot brain inbox archive message-circle shield lock key-round cloud globe cpu git-branch package rocket workflow terminal code smartphone mail bell credit-card wallet shopping-cart search filter scale timer activity gauge …` ou `""` para nenhum |
+| `glyph` | `server` | `server`, `balancer` (desenhos próprios) ou **qualquer ícone Lucide** do subconjunto (`icons.js`): `database zap webhook bot brain inbox archive message-circle shield lock key-round cloud globe cpu git-branch package rocket workflow terminal code smartphone mail bell credit-card wallet shopping-cart search funnel scale timer activity gauge …` ou `""` para nenhum |
 | `label` | `[]` | 1–2 linhas (`["Web","Server"]` ou `"Web\nServer"`) |
 | `sub` | `""` | linha menor abaixo (`"16 vCPU"`, `"≈ 6 s"`) |
 | `cpu` | -1 | 0–1 mostra o medidor (verde < 60%, âmbar < 85%, vermelho); -1 esconde |
@@ -25,7 +25,7 @@ Um **objeto** que faz o papel do componente (cancela, esteira, rack, prensa…) 
 | `dim` | 0 | 1 = esmaecido (fora de foco) |
 | `pills` | `above` | `below` coloca medidor/tags embaixo (bom para blocos no topo da cena) |
 | `radius` | 9 | arredondamento |
-| `look` | pelo `glyph` | `gateway queue server balancer worker database cache external dlq scheduler llm webhook` ou `box` (cubo clássico) |
+| `look` | pelo `glyph` | `gateway queue server balancer worker database cache external dlq scheduler llm webhook storage search auth monitor stream config controller service repository validator middleware adapter`, um look do curso (`"looks"`) ou `box` (cubo clássico) |
 | `items` | 3 | bandejas na `queue` / cartas na `dlq` (0–6) |
 
 Convenções de cor: azul = serviços/apps; laranja = borda/entrada (balanceador, gateway); amarelo = cache/fila/broker; roxo = workers/dados; verde = sucesso/saudável/armazenamento auxiliar; rosa = externo/terceiro/alerta (DLQ); cinza = dependência externa lenta (LLM, API de terceiro); teal = réplica/secundário.
@@ -69,4 +69,4 @@ Linhas: `= ` faixa verde, `! ` faixa vermelha, `# ` comentário cinza, `**negrit
 
 ## Ícones disponíveis
 
-`assets/runtime/icons.js` tem ~200 ícones Lucide (ISC). Para listar: `node -e "import('SKILL_DIR/assets/runtime/icons.js').then(m=>console.log(Object.keys(m.ICONS).join(' ')))"`. Nome desconhecido cai em `box`. Para adicionar ícones, copie os nós de `lucide-static/icon-nodes.json` para `icons.js`.
+`assets/runtime/icons.js` tem ~230 ícones Lucide (ISC). Para listar: `node -e "import('SKILL_DIR/assets/runtime/icons.js').then(m=>console.log(Object.keys(m.ICONS).join(' ')))"`. Nome desconhecido cai em `box`. Para adicionar ícones, copie os nós de `lucide-static/icon-nodes.json` para `icons.js`.

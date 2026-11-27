@@ -9,6 +9,7 @@ Um curso é um JSON (ou um `.mjs` com `export default {...}` — útil para gera
   "legendDefs": { "req": "pedido" },// renomeia itens da legenda no curso todo
   "glossary": { "termo": "definição" }, // tooltip em <span class="term">termo</span>
   "insides": { "chave": { ... } },  // visões internas (ver inside.md); entidades usam "inside": "chave"
+  "looks": ["./looks/x.mjs"],      // looks escritos para este curso (ver looks.md); entidades usam "look": "nome"
   "defs": { "entities": {}, "links": {} }, // templates globais (opcional)
   "modules": [ ... ],
   "lessons": [ ... ]               // array de lições (ou objeto { id: lição })

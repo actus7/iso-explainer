@@ -7,7 +7,7 @@ description: "Diagramas isométricos animados passo a passo (JSON → um HTML of
 
 Transforma um sistema, uma arquitetura ou um fluxo de trabalho em uma **aula interativa**: cada ideia é um diagrama isométrico animado que a pessoa percorre passo a passo. Cada caixa é um **objeto que faz o seu papel** — a cancela do gateway sobe a cada requisição, a esteira da fila anda, a prensa do worker desce a cada job —, links se desenham, pacotes circulam, servidores esquentam e caem, métricas do HUD contam até o novo valor, e um painel lateral narra o porquê de cada mudança.
 
-O agente escreve **um JSON tipado** (o curso). Um compilador determinístico gera **um único `index.html`** autocontido (fontes, ícones e motor embutidos, ~370–500 KB), pronto para abrir offline, publicar como artifact ou fazer deploy na Vercel/Netlify/GitHub Pages.
+O agente escreve **um JSON tipado** (o curso). Um compilador determinístico gera **um único `index.html`** autocontido (fontes, ícones e motor embutidos, ~420–530 KB), pronto para abrir offline, publicar como artifact ou fazer deploy na Vercel/Netlify/GitHub Pages.
 
 Use quando pedirem: explicar uma arquitetura, "mostrar como o fluxo funciona", demonstrar um pipeline (webhook → fila → worker, CI/CD, agente com ferramentas, ETL), comparar antes/depois de uma refatoração, ensinar system design, documentar um incidente passo a passo, ou "fazer algo tipo o archify / designed-to-scale".
 
@@ -24,7 +24,7 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 ## O que o resultado tem (já pronto, não reimplemente)
 
 - Palco isométrico SVG com 8 entidades: `block` (serviço), `device` (laptop/celular), `db` (banco), `crowd` (multidão), `queue` (fila de bolinhas), `zone` (região tracejada), `ghost` (planejado), `panel` (cartão de informações ancorado num canto).
-- **12 looks** para `block`/`db` — gateway, queue, server, balancer, worker, database, cache, external, dlq, scheduler, llm, webhook —, escolhidos pelo `glyph` ou por `look`, animados pelo tráfego e pela `cpu` (`references/looks.md`).
+- **24 looks** para `block`/`db`, escolhidos pelo `glyph` ou por `look` e animados pelo tráfego e pela `cpu` (`references/looks.md`): infraestrutura (gateway, queue, server, balancer, worker, database, cache, external, dlq, scheduler, llm, webhook, storage, search, auth, monitor, stream, config) e camadas de código (controller, service, repository, validator, middleware, adapter). O curso pode trazer **looks próprios** (`"looks": ["./looks/x.mjs"]`), que o `validate` desenha e confere antes do build.
 - Transições automáticas entre passos: o que sai some, o que muda é interpolado, o que entra cai com bounce e escalonamento, links se desenham, a câmera reenquadra sozinha e destaca o que é novo.
 - Pacotes animados em rotas de links: requisição/resposta (`bounce`), espera (`hold`), falha probabilística (`fail`), rodízio ou pesos entre rotas, fan-out, 14 tipos visuais.
 - Estados de entidade: `cpu` (medidor), `heat` (sobrecarga pulsando), `dead` (cinza com X), `dim`, `tags` (pílulas), `lift`.
@@ -37,7 +37,7 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 0. **Modo história?** Rode primeiro `node SKILL_DIR/scripts/harvest.mjs <repo> --out dossier` e leia `dossier.md` (ver `references/story-mode.md`).
 1. **Entenda o sistema e o objetivo da aula.** Uma lição responde *uma* pergunta ("por que precisamos de fila?"). Se o material for um repositório, leia o código antes de desenhar — nunca invente componentes.
 2. **Escreva o roteiro antes do JSON.** Curso: 6–12 passos no arco *problema → técnica(s) → solução → trade-off → resumo* (`references/storytelling.md`). Docs: visão geral completa → um passo de foco por fluxo/componente → decisões (`references/architecture-mode.md`). Cada passo muda **uma** coisa visível.
-3. **Objetos e profundidade.** Dê a cada componente o `look` que diz a verdade sobre o seu papel (ou o `glyph` que o escolhe); estados e camadas de código ficam `"look": "box"` (`references/looks.md`). Em docs/história, **toda caixa principal** ganha `inside`; em curso, as peças cujo mecanismo é o assunto. Sistema interno → visão nativa; mecanismo/algoritmo → figura construída com `assets/figure/figure.mjs` (`references/inside.md`, `references/figure-craft.md`).
+3. **Objetos e profundidade.** Dê a **toda** peça com papel — inclusive as de dentro de um `inside`, como controller, service e repository — o `look` que diz a verdade sobre ela (ou o `glyph` que o escolhe). Se nenhum dos 24 serve, **escreva um look para o curso** em vez de deixar o cubo; `"look": "box"` só para estados e conceitos abstratos (`references/looks.md`). Em docs/história, **toda caixa principal** ganha `inside`; em curso, as peças cujo mecanismo é o assunto. Sistema interno → visão nativa; mecanismo/algoritmo → figura construída com `assets/figure/figure.mjs` (`references/inside.md`, `references/figure-craft.md`).
 4. **Layout: omita `x`/`y`.** Entidades sem posição são colocadas pelo layout automático (exceto `queue`, que precisa de `x`/`y`, e `zone`/`crowd`/`panel`, que têm geometria própria) (colunas na ordem do fluxo dos `links`, folhas ao lado do seu componente, espaço para rótulos) — é o caminho padrão e o mais seguro. Declare todas as entidades da lição em `defs` (a cena *final*) e derive os passos mostrando/ocultando peças, assim nada muda de lugar. Só fixe coordenadas quando a posição *é* a explicação (zonas, regiões, antes/depois), usando as receitas de `references/layout.md`. Passos que esmaecem o resto (`dim`) fazem a câmera aproximar do que ficou em foco.
 5. **Escreva o curso.** Comece de `assets/templates/starter.course.json` (ou de `examples/engenharia-na-pratica.course.json`, que mostra tudo). Use `defs` + herança entre passos para manter o JSON curto. Esquema completo em `references/schema.md`; entidades em `references/entities.md`.
 6. **Valide:** `node SKILL_DIR/scripts/validate.mjs curso.json` — corrija todos os erros **e todos os avisos de geometria** (objetos sobrepostos, link curto demais para o rótulo). A correção mais simples quase sempre é apagar `x`/`y` das entidades envolvidas.
@@ -67,7 +67,7 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 | `references/entities.md` | Ao escolher/configurar entidades, cores, glifos (ícones Lucide), estados e tamanhos. |
 | `references/layout.md` | Ao posicionar: sistema de coordenadas, receitas (pipeline, fan-out, camadas, zonas), roteamento de links e rótulos, câmera. |
 | `references/storytelling.md` | Ao roteirizar um curso: arco da lição, capítulos, padrões de passo, como escrever, como escolher métricas, anti-padrões. |
-| `references/looks.md` | Ao escolher o objeto de cada caixa: catálogo dos 12 looks, inferência pelo glyph, o que anima, layout, criar um look novo. |
+| `references/looks.md` | Ao escolher o objeto de cada caixa: catálogo dos 24 looks, inferência pelo glyph, o que anima, layout, escrever um look para o curso. |
 | `references/inside.md` | Ao dar profundidade a uma caixa: `inside` nativo (passos internos) ou figura (`figure.mjs`), contrato host ↔ figura, rota direta. |
 | `references/figure-craft.md` | Ao construir uma figura ou um look: "o objeto é a explicação", lista de peças, ordem de pintura, acabamento, receitas do kit. |
 | `references/story-mode.md` | Ao contar a evolução/decisões de um projeto: `mode: "story"`, coletor `harvest.mjs`, registro de decisão, fontes, como narrar. |
@@ -87,8 +87,9 @@ scripts/harvest.mjs      dossiê cronológico de ADRs/RFCs/git/sessões de agent
 scripts/lib/resolve.mjs  expansão de defs/herança/coordenadas (usado por validate e build)
 scripts/lib/layout.mjs   layout automático das entidades sem x/y
 scripts/lib/geometry.mjs checagens de geometria (validate e build)
+scripts/lib/custom-looks.mjs carrega, confere e desenha os looks do curso
 scripts/lib/browser.mjs  localiza Playwright + Chromium/Chrome/Edge (snapshot)
-assets/runtime/          motor (engine.js), shell (app.js), looks (looks.js, looks-core.js), kit do anatomy (kit.js, MIT),
+assets/runtime/          motor (engine.js), shell (app.js), looks (looks.js, looks-more.js, looks-core.js), kit do anatomy (kit.js, MIT),
                          styles.css, icons.js, template.html
 assets/figure/figure.mjs página de figura para `inside` (cartão compacto, tema do host, loop, controles)
 assets/fonts/            JetBrains Mono (OFL)
@@ -96,6 +97,6 @@ assets/templates/starter.course.json   ponto de partida mínimo
 examples/engenharia-na-pratica.course.json   curso completo com 2 lições (system design + workflow)
 examples/arquitetura-pedidos.docs.json       tour de arquitetura em modo docs (foco, falhas, decisões)
 examples/historia-pedidos.story.json         a história do mesmo sistema em modo story (ADRs, fontes, datas)
-examples/catalogo-looks.course.json         os 12 looks com tráfego
+examples/catalogo-looks.course.json         os 24 looks com tráfego + um look do curso (examples/looks/impressora.mjs)
 examples/figures/token-bucket.build.mjs      figura de mecanismo (tubo de fichas) → token-bucket.html, usada como `inside`
 ```
