@@ -723,7 +723,8 @@ $('#palette-input').addEventListener('keydown', (ev) => {
 
 /* ───────────── boot ───────────── */
 // Automation hook (used by scripts/snapshot.mjs; handy for embedding/recording too).
-window.__isx = { stage, go, replay, course: C, get state() {
+// finish(): jump the running scene transitions (main stage and open inside view) to their last frame.
+window.__isx = { stage, go, replay, course: C, finish() { stage.finish(); inspect?.stage?.finish(); }, get state() {
   // inside: the open drill-down, ready once its figure document loaded or its first scene is drawn
   const inside = inspect ? { kind: inspect.data.kind, ready: !!inspect.ready, animating: !!inspect.stage?.anim } : null;
   return { lessonId: X.lessonId, step: X.step, animating: !!stage.anim, inside };

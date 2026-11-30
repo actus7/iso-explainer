@@ -2002,6 +2002,7 @@
             "h": 34,
             "color": "green",
             "glyph": "check",
+            "look": "box",
             "label": [
               "200 OK"
             ]

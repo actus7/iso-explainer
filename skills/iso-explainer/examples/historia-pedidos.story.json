@@ -1095,16 +1095,11 @@
       "defs": {
         "entities": {
           "ui": {
-            "type": "block",
-            "x": -10,
+            "type": "device",
+            "form": "phone",
+            "x": -13,
             "y": 0,
-            "s": 3.4,
-            "h": 40,
-            "color": "blue",
-            "glyph": "smartphone",
-            "label": [
-              "Tela"
-            ]
+            "label": "Tela"
           },
           "st": {
             "type": "block",
@@ -1488,6 +1483,7 @@
             "h": 34,
             "color": "orange",
             "glyph": "zap",
+            "look": "box",
             "label": [
               "active"
             ]
@@ -1500,6 +1496,7 @@
             "h": 34,
             "color": "green",
             "glyph": "check",
+            "look": "box",
             "label": [
               "completed"
             ]
@@ -1512,6 +1509,7 @@
             "h": 34,
             "color": "gray",
             "glyph": "clock",
+            "look": "box",
             "label": [
               "delayed"
             ]

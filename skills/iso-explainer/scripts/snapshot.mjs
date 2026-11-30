@@ -79,9 +79,11 @@ const audit = (inside) => {
 // this asks Playwright for a trial click, which checks the element that really gets the event.
 const CONTROLS = { main: '#replay, #pause, #expand, #back, #next, #theme-btn', inside: '#inspect-close, [data-ins-go]' };
 async function blocked(page, inside) {
-  const issues = [], where = inside ? ' (inside)' : '';
-  for (const loc of await page.locator(inside ? CONTROLS.inside : CONTROLS.main).all()) {
-    if (!(await loc.isVisible()) || !(await loc.isEnabled())) continue;
+  const issues = [], where = inside ? ' (inside)' : '', all = page.locator(inside ? CONTROLS.inside : CONTROLS.main);
+  // one round trip for visibility/enabled (Playwright's rules: a box, not hidden, not disabled), then trial clicks
+  const live = await all.evaluateAll((els) => els.map((b, i) => (b.checkVisibility({ visibilityProperty: true }) && b.getClientRects().length && !b.disabled ? i : -1)).filter((i) => i >= 0));
+  for (const i of live) {
+    const loc = all.nth(i);
     try { await loc.click({ trial: true, timeout: 1500 }); }
     catch (e) {
       const by = /<(\w+)[^>]*?(?:class="([^"]*)")?[^>]*>[^\n]*intercepts pointer events/.exec(e.message);
@@ -92,29 +94,38 @@ async function blocked(page, inside) {
   return issues;
 }
 
-// Waits on the page's own state instead of fixed sleeps: the target route, the end of the camera/scene
-// animation and the fonts; inside views also wait for their figure document or first scene.
+// Waits on the page's own state instead of fixed sleeps: the target route (or the open inside view), then
+// the scene transition is jumped to its last frame with __isx.finish() (the engine's own reduced-motion
+// path: same final frame, no ~1 s of real-time tweening per capture), then the fonts. Pages built before
+// __isx.finish existed fall back to waiting for the transition. Before each shot, settled() also waits for
+// what the audit measures while it moves: HUD chips (JS, up to 900 ms); finite CSS animations of the page
+// chrome (fresh-in, ins-in, chip-in…) are finished on the spot.
 const T = 15000;
 const reach = (page, lessonId, step) => page.waitForFunction(([l, n]) => {
-  const s = window.__isx?.state; return s && s.lessonId === l && s.step === n && !s.animating && !s.inside;
+  const s = window.__isx?.state; return s && s.lessonId === l && s.step === n && !s.inside && (window.__isx.finish ? (window.__isx.finish(), true) : !s.animating);
 }, [lessonId, step], { timeout: T }).then(() => page.evaluate(() => document.fonts.ready.then(() => true)), () => false);
 const insideReady = (page) => page.waitForFunction(() => {
-  const s = window.__isx?.state.inside; return s && s.ready && !s.animating && !document.querySelector('#inspect').hidden;
+  const s = window.__isx?.state.inside; return s && s.ready && !document.querySelector('#inspect').hidden && (window.__isx.finish ? (window.__isx.finish(), true) : !s.animating);
 }, null, { timeout: T }).then(() => true, () => false);
+const settled = (page) => page.waitForFunction(() => {
+  // page chrome only: the SVG's packet effects fire all the time while traffic runs and are not measured
+  for (const a of document.getAnimations()) if (a.playState === 'running' && !(a.effect?.target instanceof SVGElement) && a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+  return [...document.querySelectorAll('#hud .chip')].every((c) => !c.style.width);
+}, null, { timeout: T }).catch(() => {});
 const fail = (where, reason) => { report.failures.push({ ...where, reason }); process.stdout.write('✗'); };
-let selected = 0;
+let selected = 0, insideShots = 0;
 
-try {
-for (const vp of vps) for (const theme of themes) {
+// Each viewport × theme is its own browser context, so they run side by side (the per-step waits overlap).
+async function shoot(vp, theme) {
   const [w, h, dpr] = VP[vp] || [];
-  if (!w) { fail({ viewport: vp, theme }, `unknown viewport (use ${Object.keys(VP).join(', ')} or all)`); continue; }
+  if (!w) { fail({ viewport: vp, theme }, `unknown viewport (use ${Object.keys(VP).join(', ')} or all)`); return; }
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, reducedMotion: 'no-preference' });
   await ctx.addInitScript(() => { try { for (const k of Object.keys(localStorage)) if (k.endsWith(':theme')) localStorage.removeItem(k); } catch {} });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') report.consoleErrors.push(`[${vp}/${theme}] ${m.text()}`); });
   page.on('pageerror', (e) => report.consoleErrors.push(`[${vp}/${theme}] ${e.message}`));
   await page.goto(url);
-  if (!await page.waitForFunction(() => window.__isx, null, { timeout: T }).then(() => true, () => false)) { fail({ viewport: vp, theme }, 'the page did not boot (window.__isx missing)'); await ctx.close(); continue; }
+  if (!await page.waitForFunction(() => window.__isx, null, { timeout: T }).then(() => true, () => false)) { fail({ viewport: vp, theme }, 'the page did not boot (window.__isx missing)'); await ctx.close(); return; }
   const seenInside = new Set();
   const course = await page.evaluate(() => ({ lessons: Object.fromEntries(Object.entries(window.__COURSE__.lessons).map(([k, l]) => [k, l.steps.length])), id: window.__COURSE__.meta.id }));
   if (theme === 'dark') await page.evaluate(() => { if (document.documentElement.dataset.theme !== 'dark') document.querySelector('#theme-btn').click(); });
@@ -127,6 +138,7 @@ for (const vp of vps) for (const theme of themes) {
       await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${s}`);
       if (!await reach(page, lid, s - 1)) { fail(where, 'step did not settle in time'); continue; }
       if (!fast) await page.waitForTimeout(trafficWait); // let packets flow so the shot shows traffic
+      await settled(page);
       const name = `${lid}-${String(s).padStart(2, '0')}-${vp}-${theme}.png`;
       await page.screenshot({ path: path.join(out, name) });
       const issues = [...await page.evaluate(audit, false), ...await blocked(page, false)].map((x) => ({ ...x, shot: name }));
@@ -141,9 +153,10 @@ for (const vp of vps) for (const theme of themes) {
           await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${s}/${id}`);
           if (!await insideReady(page)) { fail({ ...where, inside: key }, 'inside view did not open or load in time'); await page.evaluate((h) => { location.hash = h; }, `#/${lid}/${s}`); continue; }
           if (!fast) await page.waitForTimeout(trafficWait);
+          await settled(page);
           const iname = `${lid}-${String(s).padStart(2, '0')}-inside-${key}-${vp}-${theme}.png`;
           await page.screenshot({ path: path.join(out, iname) });
-          report.shots.push(iname);
+          report.shots.push(iname); insideShots++;
           report.issues.push(...[...await page.evaluate(audit, true), ...await blocked(page, true)].map((x) => ({ ...x, shot: iname })));
           await page.keyboard.press('Escape');
           await page.waitForFunction(() => document.querySelector('#inspect').hidden, null, { timeout: T }).catch(() => fail({ ...where, inside: key }, 'inside view did not close with Escape'));
@@ -154,6 +167,8 @@ for (const vp of vps) for (const theme of themes) {
   }
   await ctx.close();
 }
+try {
+  await Promise.all(vps.flatMap((vp) => themes.map((theme) => shoot(vp, theme))));
 } catch (e) {
   report.failures.push({ reason: `crash: ${e.message}` });
 } finally {
@@ -161,7 +176,8 @@ for (const vp of vps) for (const theme of themes) {
 }
 if (!selected && !report.failures.length) report.failures.push({ reason: 'no step matched --lesson/--step' });
 fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
-console.log(`\n${report.shots.length} screenshots → ${path.relative(process.cwd(), out)}/`);
+console.log(`\n${report.shots.length} screenshots${args.includes('--insides') ? ` (${insideShots} of inside views)` : ''} → ${path.relative(process.cwd(), out)}/`);
+if (args.includes('--insides') && !insideShots && !report.failures.length) console.log('note: --insides found no entity with `inside` in the shot steps — nothing to open');
 for (const e of report.consoleErrors) console.log(`console error ${e}`);
 for (const f of report.failures) console.log(`failed ${[f.lesson, f.step, f.inside, f.viewport, f.theme].filter((x) => x != null).join(' · ') || 'run'}: ${f.reason}`);
 const byShot = {};

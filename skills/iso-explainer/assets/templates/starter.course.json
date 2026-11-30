@@ -37,7 +37,7 @@
           "app": { "type": "block", "color": "blue", "glyph": "workflow", "label": ["Orquestrador"] },
           "llm": { "type": "block", "s": 3.6, "color": "gray", "glyph": "brain", "label": ["LLM"] },
           "catalog": { "type": "db", "label": "catálogo" },
-          "ship": { "type": "block", "s": 3.4, "h": 38, "color": "green", "glyph": "truck", "label": ["Frete"], "sub": "API" }
+          "ship": { "type": "block", "s": 3.4, "h": 38, "color": "green", "glyph": "truck", "look": "external", "label": ["Frete"], "sub": "API" }
         },
         "links": {
           "ask": { "from": "user", "to": "app", "label": "quanto custa?" },

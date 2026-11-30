@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchChromium } from '../skills/iso-explainer/scripts/lib/browser.mjs';
 
@@ -100,11 +100,33 @@ async function smoke(file) {
   return { name, steps: n, insides: seen.size, traffic };
 }
 
+// The layout audit (snapshot.mjs) must stay sharp after its speed-ups: a course with pills piled on top of
+// each other is still caught, and a clean example with inside views still passes and shoots them.
+const BAD = { meta: { title: 'bad' }, metricDefs: { lat: { label: 'Latency', format: 'ms' } }, lessons: [{ id: 'x', title: 'X', metrics: ['lat'], steps: [
+  { title: 'a', short: 'a', metrics: { lat: 10 }, scene: { entities: { a: { x: 0, y: 0, look: 'box', label: 'API', tags: ['a long pill here', 'another pill'] }, b: { x: 2, y: 1, look: 'box', label: 'DB', tags: ['one more long pill'] } }, links: { ab: { from: 'a', to: 'b', label: 'a long link label' } }, flows: [{ route: 'ab' }] } },
+  { title: 'b', short: 'b', metrics: { lat: 9000 }, scene: { entities: { c: { x: -1, y: 1, look: 'box', label: 'C', tags: ['yet another'] } } } }] }] };
+function audit(file, ...flags) {
+  const html = path.join(tmp, `${path.basename(file)}.audit.html`), out = path.join(tmp, `${path.basename(file)}-shots`);
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build.mjs'), file, '-o', html, '--force'], { stdio: 'pipe' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'snapshot.mjs'), html, '--out', out, '--fast', ...flags], { encoding: 'utf8' });
+  return { status: r.status, stdout: r.stdout, report: JSON.parse(fs.readFileSync(path.join(out, 'report.json'), 'utf8')) };
+}
+function auditChecks() {
+  const bad = path.join(tmp, 'bad.course.json'); fs.writeFileSync(bad, JSON.stringify(BAD));
+  const b = audit(bad);
+  check(b.status === 1 && b.report.issues.some((i) => i.kind === 'overlap'), `audit: overlapping pills were not reported (exit ${b.status}, ${b.report.issues.length} issue(s))`);
+  const good = audit(path.join(ROOT, 'examples', 'engenharia-na-pratica.course.json'), '--insides');
+  check(good.status === 0, `audit: clean example failed:\n${good.stdout.slice(-800)}`);
+  check(+(/\((\d+) of inside views\)/.exec(good.stdout)?.[1] ?? 0) > 0, `audit: no inside view was shot:\n${good.stdout.slice(-300)}`);
+  console.log(`· audit: ${b.report.issues.length} issue(s) caught on the broken course, clean example passed (${good.report.shots.length} shots)`);
+}
+
 try {
   for (const f of examples) {
     const r = await smoke(f);
     console.log(`· ${r.name}: ${r.steps} steps, ${r.insides} inside view(s)${r.traffic ? ', traffic' : ''}`);
   }
+  if (!only) auditChecks();
 } catch (e) {
   failures.push(`crash: ${e.message}`);
 } finally {

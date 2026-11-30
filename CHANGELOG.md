@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 — 2026-11-30
+
+The delivery audit is about 5× faster, and `validate` asks for the objects the skill already required.
+
+- **`snapshot.mjs` is ~5× faster** (the docs example, all viewports, both themes and every inside view: 283 s → 49 s). Each capture jumps the scene transition to its last frame with the new `__isx.finish()` (the engine's reduced-motion path, so the same final frame) instead of waiting ~1 s in real time, on the main stage and in inside views. Viewport × theme combinations run side by side. Finite CSS animations of the page chrome are finished before the shot, and the audit waits for HUD chips to stop resizing, which removes a latent race on `hud` findings. Control visibility is checked in one round trip; the trial click that detects `blocked` stays.
+- `snapshot.mjs --insides` says how many inside views it shot, and notes when there were none.
+- **`validate` warns about blocks drawn as a plain cube** (no `look`, and a glyph that implies none), grouped per lesson or inside view. `"look": "box"` opts out for states and abstract concepts. The examples and the starter template now pass with no warnings: queue states and `200 OK` are explicit `box`, the app screen is a `device`, the freight API is `external`.
+- `npm run test:browser` also checks the audit: a course with piled-up pills must still fail with `overlap`, and a clean example with inside views must pass.
+
 ## 1.3.0 — 2026-11-27
 
 Every box shows what it does, inside services too.

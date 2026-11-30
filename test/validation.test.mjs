@@ -64,3 +64,14 @@ test('build reports the same geometry warnings as validate', () => {
   assert.equal(b.status, 0, b.stderr);
   for (const w of v) assert.ok(b.stderr.includes(w), w);
 });
+
+test('a block the engine would draw as a plain cube warns; look "box" or a look-naming glyph opts out', () => {
+  const warns = (mutate) => JSON.parse(run('validate', fixture(`plain-${Math.random().toString(36).slice(2)}`, mutate), '--json').stdout).warnings.filter((w) => /plain cube/.test(w));
+  const ents = (c) => c.lessons[0].defs.entities;
+  assert.deepEqual(warns(() => {}), []); // the starter gives every block a look
+  const w = warns((c) => { delete ents(c).ship.look; });
+  assert.equal(w.length, 1);
+  assert.match(w[0], /^lessons\.agente-ferramentas: blocks drawn as a plain cube: ship —/);
+  assert.deepEqual(warns((c) => { ents(c).ship.look = 'box'; }), []);
+  assert.deepEqual(warns((c) => { delete ents(c).ship.look; ents(c).ship.glyph = 'credit-card'; }), []); // glyph → external
+});

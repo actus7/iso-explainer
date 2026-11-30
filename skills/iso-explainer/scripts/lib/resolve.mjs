@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { LOOKS } from '../../assets/runtime/looks.js';
+import { LOOKS, GLYPH_LOOK } from '../../assets/runtime/looks.js';
 import { autoLayout } from './layout.mjs';
 import { checkGeometry } from './geometry.mjs';
 import { loadCustomLooks } from './custom-looks.mjs';
@@ -31,7 +31,7 @@ export async function checkCourse(file) {
   try {
     const baseDir = path.dirname(path.resolve(file));
     const custom = await loadCustomLooks(src.looks, baseDir); // the course's own looks, test-drawn here
-    const r = resolveCourse(src, { baseDir, lookNames: [...LOOK_NAMES, ...Object.keys(custom.looks)] });
+    const r = resolveCourse(src, { baseDir, lookNames: [...LOOK_NAMES, ...Object.keys(custom.looks)], glyphLooks: { ...GLYPH_LOOK, ...custom.glyphs } });
     return { ...r, errors: [...custom.errors, ...r.errors], warnings: [...r.warnings, ...checkGeometry(r.course)], customLooks: custom.sources };
   } catch (e) {
     return { course: {}, errors: [`course: cannot be resolved (${e.message}) — check the shapes in references/schema.md`], warnings: [] };
@@ -60,9 +60,16 @@ function centerOf(e) {
   return [e.x, e.y];
 }
 
-export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_NAMES } = {}) {
+export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_NAMES, glyphLooks = GLYPH_LOOK } = {}) {
   const errors = [], warnings = [];
   const err = (p, m) => errors.push(`${p}: ${m}`), warn = (p, m) => warnings.push(`${p}: ${m}`);
+  // Blocks the engine would draw as a plain cube: no `look`, and a glyph that implies none (same rule as
+  // lookOf in looks.js). `look: "box"` is the explicit opt-out for states and abstract concepts.
+  const warnPlain = (P, steps) => {
+    const ids = new Set();
+    for (const st of steps) for (const [id, e] of Object.entries(st.scene.entities)) if (e.type === 'block' && e.look == null && !glyphLooks[e.glyph]) ids.add(id);
+    if (ids.size) warn(P, `blocks drawn as a plain cube: ${[...ids].join(', ')} — give each the \`look\` (or \`glyph\`) that says what it is, or \`"look": "box"\` for states and abstract concepts (references/looks.md)`);
+  };
   const course = clone(src);
   course.meta ||= {};
   course.meta.id ||= String(course.meta.title || 'course').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -253,6 +260,7 @@ export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_N
       out.metrics = obj.metrics || [];
       out.legend = obj.legend || null;
       out.steps = resolveSteps(raw, idefs, out.metrics, IP, depth + 1);
+      warnPlain(IP, out.steps);
       if (raw.length > 8) warn(IP, `${raw.length} steps inside — keep a drill-down short (≤ 6)`);
     } else { err(IP, 'needs one of: steps, scene, html, svg'); return null; }
     return out;
@@ -287,6 +295,7 @@ export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_N
     const metricKeys = L.metrics || [];
     const steps = resolveSteps(L.steps, defs, metricKeys, P);
     if (!steps.length) continue;
+    warnPlain(P, steps);
     (L.goals || []).forEach((g, gi) => { if (g.step >= steps.length || g.step < 0) err(`${P}.goals[${gi}]`, `step ${g.step} out of range (0-based, < ${steps.length})`); });
     if (story) { /* chronological: any opening works */ }
     else if (docs) {
