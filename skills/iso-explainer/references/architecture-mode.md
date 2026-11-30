@@ -1,82 +1,82 @@
-# Modo documentação: tour pela arquitetura de um sistema existente
+# Docs mode: architecture tour of an existing system
 
-Mesmo motor, mesmo visual. Muda o propósito: em vez de *ensinar um conceito*, **mostrar como um sistema real funciona** — para o chefe, o time, um cliente, um onboarding, uma revisão de arquitetura, um postmortem.
+Same engine, same look. The purpose changes: instead of *teaching a concept*, **show how a real system works**, for the boss, the team, a customer, an onboarding, an architecture review, a postmortem.
 
-Ative com `"meta": { "mode": "docs" }`. Exemplo completo: `examples/arquitetura-pedidos.docs.json`.
+Enable with `"meta": { "mode": "docs" }`. Full example: `examples/orders-architecture.docs.json`.
 
-## O que muda na interface
+## What changes in the interface
 
-| Curso (padrão) | Documentação (`mode: "docs"`) |
+| Course (default) | Docs (`mode: "docs"`) |
 |---|---|
-| Curso · N lições | Sistema · N visões |
-| Lição 1 de 3 | Visão 1 de 3 |
-| Nesta lição | Neste fluxo |
-| Você vai aprender | Pontos-chave |
-| O que mudou | Neste passo |
-| Próxima lição / Concluir curso | Próxima visão / Fim do tour |
-| Buscar lições e conceitos… | Buscar componentes e fluxos… |
-| Cartão de progresso, ✓ de lição concluída, toast "Lição concluída" | ocultos |
-| Capítulos de aula (problema, técnica…) | capítulos de arquitetura (abaixo) |
+| Course · N lessons | System · N views |
+| Lesson 1 of 3 | View 1 of 3 |
+| In this lesson | In this walkthrough |
+| You will learn | Key points |
+| What changed | In this step |
+| Next lesson / Finish course | Next view / End of tour |
+| Search lessons & concepts… | Search components & flows… |
+| Progress card, ✓ for completed lesson, "Lesson complete" toast | hidden |
+| Lesson chapters (problem, technique…) | architecture chapters (below) |
 
-Qualquer texto ainda pode ser trocado com `meta.strings` (chaves em `STRINGS`/`DOCS_STRINGS` no `app.js`), ex.: `"strings": { "inThisLesson": "Neste processo" }`.
+Any text can still be overridden with `meta.strings` (keys in `STRINGS`/`DOCS_STRINGS` in `app.js`), e.g. `"strings": { "inThisLesson": "In this process" }`.
 
-No JSON os nomes continuam `lessons`/`steps` — uma "lição" aqui é uma **visão** (um fluxo, um subsistema, uma camada).
+In the JSON the names are still `lessons`/`steps`: a "lesson" here is a **view** (a flow, a subsystem, a layer).
 
-## Capítulos de arquitetura
+## Architecture chapters
 
-| `chapter` | Rótulo | Cor | Use para |
+| `chapter` | Label | Color | Use for |
 |---|---|---|---|
-| `overview` | Visão geral | areia | o sistema inteiro numa tela (1º passo de cada visão) |
-| `component` | Componente | azul | o papel de uma peça |
-| `flow` | Fluxo | violeta | o caminho de uma requisição/mensagem |
-| `data` | Dados | teal | onde o dado nasce, mora, é copiado |
-| `integration` | Integração | areia | terceiros, APIs externas, webhooks |
-| `failure` | Falha | vermelho | o que acontece quando X cai |
-| `decision` | Decisão | âmbar | por que é assim (trade-offs, ADRs) |
-| `risk` | Risco | rosa | dívida técnica, pontos frágeis |
-| `proposal` | Proposta | verde | como ficaria (use `ghost` para o que ainda não existe) |
-| `recap` | Resumo | tinta | fechamento |
+| `overview` | Overview | sand | the whole system on one screen (first step of each view) |
+| `component` | Component | blue | the role of one piece |
+| `flow` | Flow | violet | the path of a request/message |
+| `data` | Data | teal | where the data is born, lives, is copied |
+| `integration` | Integration | sand | third parties, external APIs, webhooks |
+| `failure` | Failure | red | what happens when X goes down |
+| `decision` | Decision | amber | why it is the way it is (trade-offs, ADRs) |
+| `risk` | Risk | rose | tech debt, fragile points |
+| `proposal` | Proposal | green | what it would look like (use `ghost` for what does not exist yet) |
+| `recap` | Summary | ink | closing |
 
-Os capítulos de aula também funcionam em modo docs, e vice-versa. Capítulos próprios: `"meta": { "chapters": { "sla": { "label": "SLA", "tone": "green" } } }` (tons: `red blue green amber violet sand ink rose teal`).
+Lesson chapters also work in docs mode, and vice versa. Custom chapters: `"meta": { "chapters": { "sla": { "label": "SLA", "tone": "green" } } }` (tones: `red blue green amber violet sand ink rose teal`).
 
-## Estrutura recomendada
+## Recommended structure
 
-Um sistema = um módulo; cada **visão** responde uma pergunta de quem vai assistir:
+One system = one module; each **view** answers a question from the audience:
 
-1. **Como uma requisição/pedido atravessa o sistema** (a visão principal; 6–8 passos)
-2. **Processamento assíncrono** (filas, jobs, eventos, retries)
-3. **Dados** (bancos, caches, réplicas, backups, o que é fonte da verdade)
-4. **Falhas e resiliência** (o que cai, como detectamos, como recuperamos)
-5. **Deploy e ambientes** (CI/CD, regiões, zonas, VPC)
-6. **Estado atual × proposta** (o mesmo desenho com `ghost` e `proposal`)
+1. **How a request/order crosses the system** (the main view; 6–8 steps)
+2. **Asynchronous processing** (queues, jobs, events, retries)
+3. **Data** (databases, caches, replicas, backups, what is the source of truth)
+4. **Failures and resilience** (what goes down, how we detect it, how we recover)
+5. **Deploy and environments** (CI/CD, regions, zones, VPC)
+6. **Current state × proposal** (the same drawing with `ghost` and `proposal`)
 
-Dentro de uma visão:
-- **Passo 1 `overview`**: a cena final completa, todos os links, tráfego leve. O texto nomeia as peças em uma ou duas frases.
-- **Passos seguintes**: **foco** — a mesma cena, com o que não importa no passo esmaecido; o tráfego mostra só o trecho do passo. Nada muda de lugar, então o público nunca se perde.
-- **Último passo**: `decision` ou `recap` com um `panel` (decisões, pendências, números).
-- **Toda caixa principal tem `inside`** (ver `inside.md`): o tour mostra o nível de serviço; o clique mostra a implementação.
+Inside a view:
+- **Step 1 `overview`**: the complete final scene, all links, light traffic. The text names the pieces in one or two sentences.
+- **Following steps**: **focus**. The same scene, with whatever does not matter in the step faded out; traffic shows only the stretch for the step. Nothing moves, so the audience never gets lost.
+- **Last step**: `decision` or `recap` with a `panel` (decisions, open items, numbers).
+- **Every main box has `inside`** (see `inside.md`): the tour shows the service level; the click shows the implementation.
 
-## Padrão de foco (spotlight)
+## Focus pattern (spotlight)
 
 ```jsonc
-// passo 2: só cliente → gateway → API em foco
+// step 2: only client → gateway → API in focus
 "entities": { "db": { "dim": 1 }, "broker": { "dim": 1 }, "worker": { "dim": 1 } },
 "links":    { "w": { "dim": true }, "e": { "dim": true }, "k": { "dim": true } },
 "flows":    [{ "route": ["c", "g"], "bounce": true, "rate": 1.6 }]
 ```
-- `dim` (0–1) funciona em qualquer entidade e é animado; `dim: 0.6` = contexto ("ainda relevante, mas não o assunto").
-- `dim: true` em link esmaece traço e rótulo.
-- Como tudo herda do passo anterior, a cada passo você só acende o que entra e apaga o que sai do foco. No passo final, zere todos os `dim`.
+- `dim` (0–1) works on any entity and is animated; `dim: 0.6` = context ("still relevant, but not the subject").
+- `dim: true` on a link fades the stroke and the label.
+- Since everything inherits from the previous step, at each step you only light up what enters focus and fade what leaves it. On the final step, reset all `dim`.
 
-## Fidelidade ao sistema real
+## Fidelity to the real system
 
-- Leia o código/infra antes de desenhar: entrypoints, handlers, clientes de banco/fila, chamadas externas, `docker-compose`, Helm/Terraform, CI.
-- Use os **nomes reais** (serviços, filas, tabelas, eventos, rotas) em rótulos e `<code>`.
-- Números no HUD: só se vierem de medição (dashboards, logs) — senão, omita `metrics` ou diga no `summary` que são ilustrativos.
-- `badge` na visão marca o recorte: `"badge": { "text": "estado atual · nov/2026", "icon": "calendar" }`.
-- O que é suposição vai no texto ("assumindo 3 réplicas"); o que é proposta vai como `ghost` + capítulo `proposal`.
-- `meta.credit` para o time/autor; `meta.tabs` com `href` pode apontar para o repositório, ADRs ou runbooks.
+- Read the code/infra before drawing: entrypoints, handlers, database/queue clients, external calls, `docker-compose`, Helm/Terraform, CI.
+- Use the **real names** (services, queues, tables, events, routes) in labels and `<code>`.
+- Numbers in the HUD: only if they come from measurement (dashboards, logs). Otherwise omit `metrics` or say in the `summary` that they are illustrative.
+- `badge` on the view marks the scope: `"badge": { "text": "current state · Nov 2026", "icon": "calendar" }`.
+- Assumptions go in the text ("assuming 3 replicas"); proposals go as `ghost` + the `proposal` chapter.
+- `meta.credit` for the team/author; `meta.tabs` with `href` can point to the repository, ADRs or runbooks.
 
-## Apresentando
+## Presenting
 
-Tela cheia no palco (botão ⤢), setas do teclado avançam, `R` repete o passo, `Espaço` pausa o tráfego, duplo clique dá zoom num detalhe. O HTML único pode ser anexado, publicado ou aberto offline na reunião; links diretos para um passo: `index.html#/fluxo-pedido/4`.
+Fullscreen on the stage (⤢ button), keyboard arrows advance, `R` replays the step, `Space` pauses traffic, double click zooms into a detail. The single HTML file can be attached, published or opened offline in the meeting; direct links to a step: `index.html#/order-flow/4`.

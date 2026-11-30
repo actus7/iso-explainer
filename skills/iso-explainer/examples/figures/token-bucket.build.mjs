@@ -71,7 +71,7 @@ function draw() {
   let arms = '';
   for (let k = 0; k < 3; k++) { const a = S.gate + k * 2.0944; arms += beam([0, 22, Z0 + 23], [Math.cos(a) * 15, 22 + Math.sin(a) * 15, Z0 + 23], [0, 0, 1], 2.4, 2.4, P, NEUTRAL); }
   put('gate', arms + solid(cylinder(0, 22, 4.2, Z0 + 21, 5, P, 18), AMBER, { crease: 'lo' }));
-  readout('fichas ' + n + '/' + CAP + ' · aceitas ' + S.ok + ' · 429 ' + S.no);
+  readout('coins ' + n + '/' + CAP + ' · accepted ' + S.ok + ' · 429 ' + S.no);
 }
 loop((dt) => {
   const rate = ctl('rate'), rps = ctl('rps');
@@ -100,12 +100,12 @@ loop((dt) => {
 draw();
 `;
 
-const controls = `<label>reposição <input id="rate" type="range" min="0.5" max="5" step="0.5" value="2"><output id="rate-v">2/s</output></label>
-<label>tráfego <input id="rps" type="range" min="0.5" max="8" step="0.5" value="3"><output id="rps-v">3/s</output></label>`;
+const controls = `<label>refill <input id="rate" type="range" min="0.5" max="5" step="0.5" value="2"><output id="rate-v">2/s</output></label>
+<label>traffic <input id="rps" type="range" min="0.5" max="8" step="0.5" value="3"><output id="rps-v">3/s</output></label>`;
 
 fs.writeFileSync(OUT, figurePage({
-  title: 'Rate limit · token bucket', fig: 'Fig 1', hint: 'suba o tráfego para esvaziar o tubo',
-  readout: `fichas ${CAP}/${CAP} · aceitas 0 · 429 0`, svg: art.join('\n'), view: VIEW, P, live, controls,
-  caption: 'Cada cliente tem um tubo com 10 fichas, reposto pelo dispensador. Cada requisição gasta uma ficha na catraca; com o tubo vazio, o gateway responde 429.',
+  title: 'Rate limit · token bucket', fig: 'Fig 1', hint: 'raise traffic to empty the tube',
+  readout: `coins ${CAP}/${CAP} · accepted 0 · 429 0`, svg: art.join('\n'), view: VIEW, P, live, controls,
+  caption: 'Each client has a tube with 10 coins, refilled by the dispenser. Each request spends one coin at the turnstile; with the tube empty, the gateway answers 429.',
 }));
 console.log(`✓ ${path.relative(process.cwd(), OUT)} · ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);

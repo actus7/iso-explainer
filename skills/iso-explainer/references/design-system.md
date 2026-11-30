@@ -1,58 +1,58 @@
 # Design system
 
-Linguagem visual: **papel quente + tinta escura + pastéis isométricos + sombras duras deslocadas**, tudo em fonte monoespaçada. Parece um caderno técnico bem desenhado, não um dashboard SaaS.
+Visual language: **warm paper + dark ink + isometric pastels + hard offset shadows**, all in a monospace font. It looks like a well-drawn technical notebook, not a SaaS dashboard.
 
-## Princípios
+## Principles
 
-1. **Tinta** (`#1d1b18`) contorna tudo que é interativo ou importante: blocos, pílulas, botões primários, chips de capítulo.
-2. **Sombra dura** (`1.5px 2.5px 0` na cor da tinta) em vez de sombras difusas para elementos "clicáveis"/destacados; sombras difusas suaves só para cartões e para objetos no palco.
-3. **Pastéis com gradiente** (topo mais claro que a lateral) no palco; cores de interface são as mesmas famílias em versão chapada.
-4. **Uma fonte**: JetBrains Mono 400–800, ligaduras desligadas, números tabulares no HUD. Hierarquia por peso e tamanho, não por família.
-5. **Textura**: ruído fractal a 5% sobre o papel e grade isométrica que some nas bordas do palco (máscara radial).
-6. **Movimento com significado**: entra = cai com bounce; sai = afunda e some; muda = interpola; novo = halo verde no chão; valor mudou = chip pisca e conta.
+1. **Ink** (`#1d1b18`) outlines everything interactive or important: blocks, pills, primary buttons, chapter chips.
+2. **Hard shadow** (`1.5px 2.5px 0` in the ink color) instead of diffuse shadows for "clickable"/highlighted elements; soft diffuse shadows only for cards and for objects on the stage.
+3. **Pastels with gradient** (top lighter than the side) on the stage; interface colors are the same families in flat versions.
+4. **One font**: JetBrains Mono 400–800, ligatures off, tabular numbers in the HUD. Hierarchy by weight and size, not by family.
+5. **Texture**: fractal noise at 5% over the paper and an isometric grid that fades at the stage edges (radial mask).
+6. **Motion with meaning**: enters = drops in with a bounce; leaves = sinks and fades; changes = interpolates; new = green halo on the floor; value changed = chip blinks and counts.
 
-## Tokens (claro → escuro)
+## Tokens (light → dark)
 
-| Token | Claro | Escuro | Uso |
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| `--paper` | `#f4ebe0` | `#211e1a` | fundo da janela |
-| `--sheet` | `#f9f2e8` | `#28241f` | folha central |
-| `--card` | `#f8f0e6` | `#26231e` | cartões |
-| `--stage` | `#faf3e9` | `#2a2621` | palco |
-| `--raised` | `#fbf7f1` | `#2e2a24` | botões secundários, pílulas de HUD |
-| `--line` / `--line-strong` | `#ddd3c5` / `#c6bbac` | `#342f28` / `#4f473d` | bordas |
-| `--ink` / `--ink-2` | `#1d1b18` / `#34302b` | `#efe6d6` / `#ddd3c2` | texto, contornos |
-| `--muted` | `#6f6961` | `#a3998b` | texto secundário |
-| `--green` | `#cfe3b2` | `#3f4c2b` | ação primária, atual, concluído |
-| `--violet` `--sand` `--mint` `--amber` `--red` `--blue` `--rose` | pastéis | versões profundas | tags, capítulos, callouts |
+| `--paper` | `#f4ebe0` | `#211e1a` | window background |
+| `--sheet` | `#f9f2e8` | `#28241f` | central sheet |
+| `--card` | `#f8f0e6` | `#26231e` | cards |
+| `--stage` | `#faf3e9` | `#2a2621` | stage |
+| `--raised` | `#fbf7f1` | `#2e2a24` | secondary buttons, HUD pills |
+| `--line` / `--line-strong` | `#ddd3c5` / `#c6bbac` | `#342f28` / `#4f473d` | borders |
+| `--ink` / `--ink-2` | `#1d1b18` / `#34302b` | `#efe6d6` / `#ddd3c2` | text, outlines |
+| `--muted` | `#6f6961` | `#a3998b` | secondary text |
+| `--green` | `#cfe3b2` | `#3f4c2b` | primary action, current, done |
+| `--violet` `--sand` `--mint` `--amber` `--red` `--blue` `--rose` | pastels | deep versions | tags, chapters, callouts |
 
-Paleta do palco (`PALETTE` em `engine.js`): `orange green blue yellow purple teal rose gray slab`, cada uma com `top` e `side` (2 paradas). Pacotes: laranja `#f3b47f` requisição, verde `#9fd28f` resposta, âmbar `#efb041` lento/mensagem, vermelho `#e5534b` falha/veneno.
+Stage palette (`PALETTE` in `engine.js`): `orange green blue yellow purple teal rose gray slab`, each with `top` and `side` (2 stops). Packets: orange `#f3b47f` request, green `#9fd28f` response, amber `#efb041` slow/message, red `#e5534b` failure/poison.
 
-## Componentes
+## Components
 
-- **Topbar 54 px**: logo + nome com marca-texto verde no destaque, abas (ativa = `btn-pop` verde), busca com `kbd`, botão de tema, crédito.
-- **Sidebar 296 px**: pasta raiz, módulos com pasta colorida + contador `feitas/total`, lições em árvore com linhas-guia; atual = verde com contorno e sombra dura; em breve = cinza + selo. Cartão de progresso com barra.
-- **Folha central**: migalha `01. Módulo / Lição 1 de 3`, título 30 px/800, tags (`min` areia, `nível` menta, `passos` violeta), resumo; **palco** (HUD de chips no topo-esquerda, ferramentas no topo-direita, legenda embaixo); **timeline** com bolinhas numeradas e trilho que se preenche.
-- **Trilho direito 376 px**: cartão do passo (eyebrow `Passo n / N`, chip de capítulo colorido, título 17 px, corpo 12.5 px/1.65, callout com ícone em caixinha, "o que mudou" com marcadores `+ ~ −`, botões Voltar/Próximo, dica de teclado) e cartão "Você vai aprender".
-- **Chip de capítulo**: `problem` vermelho, `technique` azul, `solution` verde, `tradeoff` âmbar, `insight` violeta, `setup` areia, `case` rosa, `recap` tinta.
-- **Chips do HUD**: rótulo 9.5 px caixa-alta + valor 15 px/800, barrinha lateral colorida pelo nível.
+- **Topbar 54 px**: logo + name with a green highlighter on the emphasis, tabs (active = green `btn-pop`), search with `kbd`, theme button, credit.
+- **Sidebar 296 px**: root folder, modules with a colored folder + `done/total` counter, lessons in a tree with guide lines; current = green with outline and hard shadow; coming soon = gray + badge. Progress card with a bar.
+- **Central sheet**: breadcrumb `01. Module / Lesson 1 of 3`, title 30 px/800, tags (`min` sand, `level` mint, `steps` violet), summary; **stage** (HUD chips top-left, tools top-right, legend at the bottom); **timeline** with numbered dots and a track that fills in.
+- **Right rail 376 px**: step card (eyebrow `Step n / N`, colored chapter chip, title 17 px, body 12.5 px/1.65, callout with an icon in a small box, "what changed" with `+ ~ −` markers, Back/Next buttons, keyboard hint) and a "You will learn" card.
+- **Chapter chip**: `problem` red, `technique` blue, `solution` green, `tradeoff` amber, `insight` violet, `setup` sand, `case` rose, `recap` ink.
+- **HUD chips**: label 9.5 px uppercase + value 15 px/800, small side bar colored by level.
 
 ## Layouts
 
-`html[data-layout]` decidido antes da primeira pintura:
-- `desktop` (≥ 1200 × 560): 3 colunas.
-- `tablet` (≥ 960 × 600): sidebar vira gaveta (botão de menu), 2 colunas.
-- `stack` (resto): uma coluna rolável, palco com 62vh, HUD rolável na horizontal, ferramentas só-ícone embaixo, timeline só com números, **barra fixa de Voltar/Próximo** no rodapé, swipe no palco troca de passo, `panel` vai para dentro do texto.
+`html[data-layout]` decided before the first paint:
+- `desktop` (≥ 1200 × 560): 3 columns.
+- `tablet` (≥ 960 × 600): sidebar becomes a drawer (menu button), 2 columns.
+- `stack` (the rest): one scrollable column, stage at 62vh, horizontally scrollable HUD, icon-only tools at the bottom, timeline with numbers only, **fixed Back/Next bar** at the footer, swipe on the stage changes step, `panel` goes inside the text.
 
-Se o HUD não cabe numa linha, as ferramentas viram só-ícone; o canvas sempre começa abaixo do HUD.
+If the HUD does not fit on one line, the tools become icon-only; the canvas always starts below the HUD.
 
-## Tema escuro
+## Dark theme
 
-CSS: conjunto de variáveis em `:root[data-theme="dark"]`. SVG: **remapeamento automático** de cada hex minúsculo gerado pelo motor (`darkHex` em `engine.js`): neutros quentes invertem a luminosidade, pastéis viram tons profundos de baixa saturação, médios ficam, escuros clareiam. Hex **MAIÚSCULO** nunca é remapeado — use para cores que devem ficar fixas (tela do laptop, semáforo da janela).
+CSS: a set of variables in `:root[data-theme="dark"]`. SVG: **automatic remapping** of every lowercase hex generated by the engine (`darkHex` in `engine.js`): warm neutrals invert lightness, pastels become deep low-saturation tones, mid-tones stay, darks lighten. **UPPERCASE** hex is never remapped: use it for colors that must stay fixed (laptop screen, window traffic light).
 
-## Trocar a marca
+## Changing the brand
 
-- `meta.brand`, `meta.logo`, `meta.credit`, `meta.tabs` cobrem o topo.
-- Cores da interface: edite as variáveis no topo de `styles.css` (mantenha o contraste da tinta).
-- Cores do palco: `PALETTE` e `TONES` em `engine.js` (lowercase para herdarem o tema escuro).
-- Fonte: troque `--font` e os arquivos em `assets/fonts` (o motor mede texto como monoespaçado 0.6 em; com fonte proporcional, ajuste `textWidth`).
+- `meta.brand`, `meta.logo`, `meta.credit`, `meta.tabs` cover the top.
+- Interface colors: edit the variables at the top of `styles.css` (keep the ink contrast).
+- Stage colors: `PALETTE` and `TONES` in `engine.js` (lowercase so they inherit the dark theme).
+- Font: change `--font` and the files in `assets/fonts` (the engine measures text as monospace 0.6 em; with a proportional font, adjust `textWidth`).

@@ -15,7 +15,8 @@ const PKG = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.join(PKG, 'skills', 'iso-explainer');
 const only = process.argv[2]; // optional: one example file name
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isx-browser-'));
-const examples = [...fs.readdirSync(path.join(ROOT, 'examples')).filter((f) => f.endsWith('.json')).map((f) => path.join(ROOT, 'examples', f)),
+const jsonIn = (dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => path.join(dir, f));
+const examples = [...jsonIn(path.join(ROOT, 'examples')), ...jsonIn(path.join(PKG, 'i18n', 'pt-BR', 'examples')), // English examples + the pt-BR gallery
   path.join(ROOT, 'assets', 'templates', 'starter.course.json')].filter((f) => !only || path.basename(f) === only);
 
 const { browser, error } = await launchChromium();
@@ -116,7 +117,7 @@ function auditChecks() {
   const bad = path.join(tmp, 'bad.course.json'); fs.writeFileSync(bad, JSON.stringify(BAD));
   const b = audit(bad);
   check(b.status === 1 && b.report.issues.some((i) => i.kind === 'overlap'), `audit: overlapping pills were not reported (exit ${b.status}, ${b.report.issues.length} issue(s))`);
-  const good = audit(path.join(ROOT, 'examples', 'engenharia-na-pratica.course.json'), '--insides');
+  const good = audit(path.join(ROOT, 'examples', 'engineering-in-practice.course.json'), '--insides');
   check(good.status === 0, `audit: clean example failed:\n${good.stdout.slice(-800)}`);
   check(+(/\((\d+) of inside views\)/.exec(good.stdout)?.[1] ?? 0) > 0, `audit: no inside view was shot:\n${good.stdout.slice(-300)}`);
   console.log(`· audit: ${b.report.issues.length} issue(s) caught on the broken course, clean example passed (${good.report.shots.length} shots)`);

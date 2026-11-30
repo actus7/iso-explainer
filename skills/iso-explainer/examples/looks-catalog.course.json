@@ -1,0 +1,1051 @@
+{
+  "meta": {
+    "id": "looks-catalog",
+    "title": "Looks catalog",
+    "description": "The 24 objects that give boxes their shape: each one shows, in motion, what that component does.",
+    "locale": "en",
+    "brand": {
+      "name": "iso-explainer",
+      "highlight": "explainer"
+    }
+  },
+  "metricDefs": {
+    "rps": {
+      "label": "Throughput",
+      "icon": "activity",
+      "format": "number",
+      "unit": "req/s",
+      "higher": true
+    },
+    "cpu": {
+      "label": "API CPU",
+      "icon": "cpu",
+      "format": "percent",
+      "good": 60,
+      "warn": 85
+    }
+  },
+  "modules": [
+    {
+      "id": "looks",
+      "title": "Looks",
+      "color": "blue",
+      "lessons": [
+        "catalog",
+        "inside-a-service"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "catalog",
+      "title": "Twelve objects, twelve roles",
+      "summary": "Each box on the stage becomes an object whose movement is the component's own role.",
+      "metrics": [
+        "rps",
+        "cpu"
+      ],
+      "legend": [
+        "req",
+        "res",
+        "msg",
+        "fail"
+      ],
+      "defs": {
+        "entities": {
+          "gw": {
+            "type": "block",
+            "x": -10,
+            "y": -15,
+            "s": 4,
+            "color": "orange",
+            "look": "gateway",
+            "label": [
+              "Gateway"
+            ],
+            "sub": "gateway"
+          },
+          "lb": {
+            "type": "block",
+            "x": -10,
+            "y": -5,
+            "s": 4,
+            "color": "teal",
+            "look": "balancer",
+            "label": [
+              "Load balancer"
+            ],
+            "sub": "balancer"
+          },
+          "api": {
+            "type": "block",
+            "x": -10,
+            "y": 5,
+            "s": 4,
+            "color": "blue",
+            "look": "server",
+            "label": [
+              "API"
+            ],
+            "sub": "server"
+          },
+          "pg": {
+            "type": "db",
+            "x": -10,
+            "y": 15,
+            "r": 2,
+            "color": "purple",
+            "label": "Postgres"
+          },
+          "hook": {
+            "type": "block",
+            "x": 0,
+            "y": -15,
+            "s": 4,
+            "color": "green",
+            "look": "webhook",
+            "label": [
+              "Webhook"
+            ],
+            "sub": "webhook"
+          },
+          "queue": {
+            "type": "block",
+            "x": 0,
+            "y": -5,
+            "s": 4,
+            "color": "yellow",
+            "look": "queue",
+            "label": [
+              "Queue"
+            ],
+            "sub": "queue"
+          },
+          "wk": {
+            "type": "block",
+            "x": 0,
+            "y": 5,
+            "s": 4,
+            "color": "purple",
+            "look": "worker",
+            "label": [
+              "Worker"
+            ],
+            "sub": "worker",
+            "pills": "below"
+          },
+          "psp": {
+            "type": "block",
+            "x": 0,
+            "y": 15,
+            "s": 4,
+            "color": "gray",
+            "look": "external",
+            "label": [
+              "PSP"
+            ],
+            "sub": "external"
+          },
+          "cron": {
+            "type": "block",
+            "x": 10,
+            "y": -15,
+            "s": 4,
+            "color": "rose",
+            "look": "scheduler",
+            "label": [
+              "Scheduler"
+            ],
+            "sub": "scheduler"
+          },
+          "llm": {
+            "type": "block",
+            "x": 10,
+            "y": -5,
+            "s": 4,
+            "color": "teal",
+            "look": "llm",
+            "label": [
+              "LLM"
+            ],
+            "sub": "llm"
+          },
+          "redis": {
+            "type": "block",
+            "x": 10,
+            "y": 5,
+            "s": 4,
+            "color": "orange",
+            "look": "cache",
+            "label": [
+              "Cache"
+            ],
+            "sub": "cache"
+          },
+          "dlq": {
+            "type": "block",
+            "x": 10,
+            "y": 15,
+            "s": 4,
+            "color": "rose",
+            "look": "dlq",
+            "label": [
+              "DLQ"
+            ],
+            "sub": "dlq",
+            "items": 3
+          }
+        },
+        "links": {
+          "a": {
+            "from": "gw",
+            "to": "lb"
+          },
+          "b": {
+            "from": "lb",
+            "to": "api"
+          },
+          "c": {
+            "from": "api",
+            "to": "pg",
+            "heads": "both"
+          },
+          "d": {
+            "from": "hook",
+            "to": "queue"
+          },
+          "e": {
+            "from": "queue",
+            "to": "wk"
+          },
+          "f": {
+            "from": "wk",
+            "to": "psp",
+            "heads": "both",
+            "fail": 0.25
+          },
+          "g": {
+            "from": "cron",
+            "to": "queue"
+          },
+          "h": {
+            "from": "wk",
+            "to": "redis",
+            "heads": "both"
+          },
+          "i": {
+            "from": "wk",
+            "to": "llm",
+            "heads": "both"
+          },
+          "j": {
+            "from": "wk",
+            "to": "dlq",
+            "style": "cut"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "All",
+          "chapter": "problem",
+          "title": "The whole catalog",
+          "body": [
+            "Each box is an object that <b>does</b> the component's role: the gateway's gate rises on every request, the queue's conveyor never stops, the worker's press comes down on every job.",
+            "Without <code>look</code>, the box picks its object from the <code>glyph</code>. With <code>\"look\": \"box\"</code>, it goes back to a cube."
+          ],
+          "metrics": {
+            "rps": 220,
+            "cpu": 45
+          },
+          "scene": {
+            "entities": {
+              "gw": "gw",
+              "lb": "lb",
+              "api": "api",
+              "pg": "pg",
+              "hook": "hook",
+              "queue": "queue",
+              "wk": "wk",
+              "psp": "psp",
+              "cron": "cron",
+              "llm": "llm",
+              "redis": "redis",
+              "dlq": "dlq"
+            },
+            "links": {
+              "a": "a",
+              "b": "b",
+              "c": "c",
+              "d": "d",
+              "e": "e",
+              "f": "f",
+              "g": "g",
+              "h": "h",
+              "i": "i",
+              "j": "j"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "d",
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "g"
+                ],
+                "kind": "msg",
+                "rate": 0.25
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "h"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "i"
+                    ]
+                  }
+                ],
+                "bounce": true,
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "j"
+                ],
+                "kind": "poison",
+                "rate": 0.3
+              }
+            ]
+          }
+        },
+        {
+          "short": "Entry",
+          "chapter": "technique",
+          "title": "Gateway, balancer, API, database",
+          "body": [
+            "The gate opens for each request; the balancer's pointer turns to the next output; the API's LEDs blink faster as CPU rises; the disk arm sweeps when a write arrives."
+          ],
+          "metrics": {
+            "cpu": 91
+          },
+          "scene": {
+            "entities": {
+              "api": {
+                "cpu": 0.91,
+                "heat": 0.4
+              },
+              "pg": {
+                "cpu": 0.62
+              },
+              "hook": {
+                "dim": 1
+              },
+              "queue": {
+                "dim": 1
+              },
+              "wk": {
+                "dim": 1
+              },
+              "psp": {
+                "dim": 1
+              },
+              "cron": {
+                "dim": 1
+              },
+              "llm": {
+                "dim": 1
+              },
+              "redis": {
+                "dim": 1
+              },
+              "dlq": {
+                "dim": 1
+              }
+            },
+            "links": {
+              "d": {
+                "dim": true
+              },
+              "e": {
+                "dim": true
+              },
+              "f": {
+                "dim": true
+              },
+              "g": {
+                "dim": true
+              },
+              "h": {
+                "dim": true
+              },
+              "i": {
+                "dim": true
+              },
+              "j": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 2.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "Async",
+          "chapter": "technique",
+          "title": "Webhook, queue, worker, PSP",
+          "body": [
+            "The mailbox flag goes up when a delivery arrives; trays ride the conveyor; the press comes down on every job; the card goes into the terminal and the light answers green or red."
+          ],
+          "metrics": {
+            "cpu": 45
+          },
+          "scene": {
+            "entities": {
+              "api": {
+                "cpu": -1,
+                "heat": 0,
+                "dim": 1
+              },
+              "pg": {
+                "cpu": -1,
+                "dim": 1
+              },
+              "gw": {
+                "dim": 1
+              },
+              "lb": {
+                "dim": 1
+              },
+              "hook": {
+                "dim": 0
+              },
+              "queue": {
+                "dim": 0
+              },
+              "wk": {
+                "dim": 0,
+                "cpu": 0.7
+              },
+              "psp": {
+                "dim": 0
+              }
+            },
+            "links": {
+              "a": {
+                "dim": true
+              },
+              "b": {
+                "dim": true
+              },
+              "c": {
+                "dim": true
+              },
+              "d": {
+                "dim": false
+              },
+              "e": {
+                "dim": false
+              },
+              "f": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "d",
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 1.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "Support",
+          "chapter": "recap",
+          "title": "Scheduler, LLM, cache, DLQ",
+          "body": [
+            "The clock rings when a scheduled job fires; the chip's cells light up in a wave on every call; a file-cabinet drawer opens on each cache hit; dead letters drop into the dumpster."
+          ],
+          "scene": {
+            "entities": {
+              "hook": {
+                "dim": 1
+              },
+              "queue": {
+                "dim": 0.5
+              },
+              "psp": {
+                "dim": 1
+              },
+              "cron": {
+                "dim": 0
+              },
+              "llm": {
+                "dim": 0
+              },
+              "redis": {
+                "dim": 0
+              },
+              "dlq": {
+                "dim": 0
+              }
+            },
+            "links": {
+              "d": {
+                "dim": true
+              },
+              "f": {
+                "dim": true
+              },
+              "g": {
+                "dim": false
+              },
+              "h": {
+                "dim": false
+              },
+              "i": {
+                "dim": false
+              },
+              "j": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "g"
+                ],
+                "kind": "msg",
+                "rate": 0.6
+              },
+              {
+                "routes": [
+                  {
+                    "path": [
+                      "h"
+                    ]
+                  },
+                  {
+                    "path": [
+                      "i"
+                    ]
+                  }
+                ],
+                "bounce": true,
+                "rate": 1.4
+              },
+              {
+                "route": [
+                  "j"
+                ],
+                "kind": "poison",
+                "rate": 0.6
+              }
+            ]
+          }
+        }
+      ],
+      "minutes": 3,
+      "level": "beginner",
+      "goals": [
+        {
+          "text": "Each box is an object that does its role",
+          "step": 0
+        },
+        {
+          "text": "Entry: gate, distributor, rack, disks",
+          "step": 1
+        },
+        {
+          "text": "Async: mailbox, conveyor, press, terminal",
+          "step": 2
+        },
+        {
+          "text": "Support: clock, chip, archive, dumpster",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "inside-a-service",
+      "title": "Inside a service",
+      "summary": "Controller, service, repository, validator... and the infrastructure around them: every internal piece is an object too.",
+      "minutes": 3,
+      "level": "beginner",
+      "legend": [
+        "req",
+        "msg",
+        "event"
+      ],
+      "goals": [
+        {
+          "text": "Why layers used to be cubes",
+          "step": 0
+        },
+        {
+          "text": "Controller, service, repository... as objects",
+          "step": 1
+        },
+        {
+          "text": "The infrastructure around them",
+          "step": 2
+        },
+        {
+          "text": "A look written by the agent itself",
+          "step": 3
+        }
+      ],
+      "defs": {
+        "entities": {
+          "cfg": {
+            "type": "block",
+            "x": -10,
+            "y": -15,
+            "s": 4,
+            "color": "gray",
+            "look": "config",
+            "label": [
+              "Config"
+            ],
+            "sub": "config"
+          },
+          "mw": {
+            "type": "block",
+            "x": -10,
+            "y": -5,
+            "s": 4,
+            "color": "teal",
+            "look": "middleware",
+            "label": [
+              "Middleware"
+            ],
+            "sub": "middleware"
+          },
+          "ctl": {
+            "type": "block",
+            "x": -10,
+            "y": 5,
+            "s": 4,
+            "color": "blue",
+            "look": "controller",
+            "label": [
+              "Controller"
+            ],
+            "sub": "controller"
+          },
+          "val": {
+            "type": "block",
+            "x": -10,
+            "y": 15,
+            "s": 4,
+            "color": "green",
+            "look": "validator",
+            "label": [
+              "Validator"
+            ],
+            "sub": "validator"
+          },
+          "svc": {
+            "type": "block",
+            "x": 0,
+            "y": -15,
+            "s": 4,
+            "color": "violet",
+            "look": "service",
+            "label": [
+              "Service"
+            ],
+            "sub": "service"
+          },
+          "repo": {
+            "type": "block",
+            "x": 0,
+            "y": -5,
+            "s": 4,
+            "color": "sand",
+            "look": "repository",
+            "label": [
+              "Repository"
+            ],
+            "sub": "repository"
+          },
+          "sto": {
+            "type": "block",
+            "x": 0,
+            "y": 5,
+            "s": 4,
+            "color": "orange",
+            "look": "storage",
+            "label": [
+              "Storage"
+            ],
+            "sub": "storage"
+          },
+          "search": {
+            "type": "block",
+            "x": 0,
+            "y": 15,
+            "s": 4,
+            "color": "blue",
+            "look": "search",
+            "label": [
+              "Search"
+            ],
+            "sub": "search"
+          },
+          "mon": {
+            "type": "block",
+            "x": 10,
+            "y": -15,
+            "s": 4,
+            "color": "slate",
+            "look": "monitor",
+            "label": [
+              "Monitor"
+            ],
+            "sub": "monitor"
+          },
+          "bus": {
+            "type": "block",
+            "x": 10,
+            "y": -5,
+            "s": 4,
+            "color": "yellow",
+            "look": "stream",
+            "label": [
+              "Events"
+            ],
+            "sub": "stream"
+          },
+          "ad": {
+            "type": "block",
+            "x": 10,
+            "y": 5,
+            "s": 4,
+            "color": "rose",
+            "look": "adapter",
+            "label": [
+              "Adapter"
+            ],
+            "sub": "adapter"
+          },
+          "auth": {
+            "type": "block",
+            "x": 10,
+            "y": 15,
+            "s": 4,
+            "color": "teal",
+            "look": "auth",
+            "label": [
+              "Auth"
+            ],
+            "sub": "auth"
+          },
+          "nf": {
+            "type": "block",
+            "x": 20,
+            "y": 5,
+            "s": 4,
+            "color": "green",
+            "look": "printer",
+            "label": [
+              "Receipt"
+            ],
+            "sub": "course look"
+          }
+        },
+        "links": {
+          "a": {
+            "from": "cfg",
+            "to": "mw"
+          },
+          "b": {
+            "from": "mw",
+            "to": "ctl"
+          },
+          "c": {
+            "from": "ctl",
+            "to": "val",
+            "fail": 0.25
+          },
+          "d": {
+            "from": "svc",
+            "to": "repo"
+          },
+          "e": {
+            "from": "repo",
+            "to": "sto"
+          },
+          "f": {
+            "from": "sto",
+            "to": "search"
+          },
+          "g": {
+            "from": "mon",
+            "to": "bus"
+          },
+          "h": {
+            "from": "bus",
+            "to": "ad",
+            "fail": 0.2
+          },
+          "i": {
+            "from": "ad",
+            "to": "auth",
+            "fail": 0.15
+          },
+          "j": {
+            "from": "ad",
+            "to": "nf"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Cubes",
+          "chapter": "problem",
+          "title": "Inside, everything was a cube",
+          "body": [
+            "Open a box and the parts inside (controller, service, repository) were identical cubes. The diagram said <i>that</i> they exist, not <i>what they do</i>."
+          ],
+          "scene": {
+            "entities": {
+              "cfg": {
+                "use": "cfg",
+                "look": "box"
+              },
+              "mw": {
+                "use": "mw",
+                "look": "box"
+              },
+              "ctl": {
+                "use": "ctl",
+                "look": "box"
+              },
+              "val": {
+                "use": "val",
+                "look": "box"
+              },
+              "svc": {
+                "use": "svc",
+                "look": "box"
+              },
+              "repo": {
+                "use": "repo",
+                "look": "box"
+              }
+            },
+            "links": {
+              "a": "a",
+              "b": "b",
+              "c": "c",
+              "d": "d"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              }
+            ]
+          }
+        },
+        {
+          "short": "Layers",
+          "chapter": "technique",
+          "title": "Every layer is an object",
+          "body": [
+            "The <b>controller</b> stamps each request at the counter, the <b>validator</b> diverts what fails, the <b>middleware</b> filters along the way, the <b>service</b> turns the gears and the <b>repository</b> pulls the right drawer.",
+            "Without <code>look</code>, icons such as <code>code</code>, <code>workflow</code>, <code>folder</code> or <code>filter</code> already pick the object."
+          ],
+          "changes": [
+            "~ 6 cubes become objects"
+          ],
+          "scene": {
+            "entities": {
+              "cfg": "cfg",
+              "mw": "mw",
+              "ctl": "ctl",
+              "val": "val",
+              "svc": "svc",
+              "repo": "repo"
+            }
+          }
+        },
+        {
+          "short": "Around",
+          "chapter": "technique",
+          "title": "And the infrastructure around them",
+          "body": [
+            "Storage stacks crates, search turns the card file under the magnifier, the monitor draws the chart, the bus spreads events, the adapter plugs in and auth reads the badge."
+          ],
+          "changes": [
+            "+ 6 infrastructure looks"
+          ],
+          "scene": {
+            "entities": {
+              "sto": "sto",
+              "search": "search",
+              "mon": "mon",
+              "bus": "bus",
+              "ad": "ad",
+              "auth": "auth"
+            },
+            "links": {
+              "e": "e",
+              "f": "f",
+              "g": "g",
+              "h": "h",
+              "i": "i"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "g",
+                  "h",
+                  "i"
+                ],
+                "kind": "event",
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Your look",
+          "chapter": "solution",
+          "title": "A look written by the agent",
+          "body": [
+            "When none of the 24 tells the truth about the piece, the agent writes its own: a <code>.mjs</code> file with no imports that receives the drawing kit. Here, the invoice emitter's printer.",
+            "<code>validate</code> loads and draws the look before the build; code errors show up with a path, not on screen."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Declare it in the course: \"looks\": [\"./looks/printer.mjs\"], and use \"look\": \"printer\"."
+          },
+          "changes": [
+            "+ Receipt printer (course look)"
+          ],
+          "scene": {
+            "entities": {
+              "nf": "nf"
+            },
+            "links": {
+              "j": "j"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "g",
+                  "h",
+                  "i",
+                  "j"
+                ],
+                "kind": "event",
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Recap",
+          "chapter": "recap",
+          "title": "Every box shows what it does",
+          "body": [
+            "24 ready-made looks, chosen by <code>look</code> or by icon, plus course-written looks when the domain needs an object that doesn't exist. Use <code>\"look\": \"box\"</code> only for states and abstract concepts."
+          ],
+          "scene": {}
+        }
+      ]
+    }
+  ],
+  "looks": [
+    "./looks/printer.mjs"
+  ]
+}

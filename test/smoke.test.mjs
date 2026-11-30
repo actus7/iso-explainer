@@ -39,11 +39,16 @@ for (const file of courses) {
 }
 
 // The GitHub Pages gallery must be rebuilt whenever the runtime or an example changes.
-for (const [page, example] of [['curso', 'engenharia-na-pratica.course'], ['arquitetura', 'arquitetura-pedidos.docs'], ['historia', 'historia-pedidos.story'], ['catalogo', 'catalogo-looks.course']]) {
-  test(`docs/${page}.html is up to date with examples/${example}.json`, () => {
-    const out = path.join(tmp, `docs-${page}.html`);
-    execFileSync(process.execPath, [CLI, 'build', path.join(ROOT, 'examples', `${example}.json`), '-o', out], { stdio: 'pipe' });
-    assert.ok(fs.readFileSync(out, 'utf8') === fs.readFileSync(path.join(PKG, 'docs', `${page}.html`), 'utf8'), `run: npx iso-explainer build skills/iso-explainer/examples/${example}.json -o docs/${page}.html`);
+// English pages come from the skill's examples; the pt-BR gallery from the frozen copies in i18n/pt-BR/examples.
+const EN = 'skills/iso-explainer/examples', PT = 'i18n/pt-BR/examples';
+for (const [page, src] of [
+  ['course', `${EN}/engineering-in-practice.course`], ['architecture', `${EN}/orders-architecture.docs`], ['story', `${EN}/orders-story.story`], ['catalog', `${EN}/looks-catalog.course`],
+  ['pt-BR/curso', `${PT}/engenharia-na-pratica.course`], ['pt-BR/arquitetura', `${PT}/arquitetura-pedidos.docs`], ['pt-BR/historia', `${PT}/historia-pedidos.story`], ['pt-BR/catalogo', `${PT}/catalogo-looks.course`],
+]) {
+  test(`docs/${page}.html is up to date with ${src}.json`, () => {
+    const out = path.join(tmp, `docs-${page.replace('/', '-')}.html`);
+    execFileSync(process.execPath, [CLI, 'build', path.join(PKG, `${src}.json`), '-o', out], { stdio: 'pipe' });
+    assert.ok(fs.readFileSync(out, 'utf8') === fs.readFileSync(path.join(PKG, 'docs', `${page}.html`), 'utf8'), `run: npx iso-explainer build ${src}.json -o docs/${page}.html`);
   });
 }
 

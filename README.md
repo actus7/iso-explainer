@@ -10,9 +10,9 @@ An **agent skill** that turns a system, an architecture or a project's history i
 
 Your agent writes **one typed JSON file**. A deterministic compiler turns it into **one self-contained `index.html`** (~420–530 KB, with fonts, icons and engine inlined) that works offline and deploys anywhere.
 
-**[▶ Live demos](https://actus7.github.io/iso-explainer/)** (the examples are in Portuguese; the UI also ships in English and Spanish)
+**[▶ Live demos](https://actus7.github.io/iso-explainer/)** · [demos em português](https://actus7.github.io/iso-explainer/pt-BR/)
 
-![Architecture tour](docs/img/arquitetura.png)
+![Architecture tour](docs/img/architecture.png)
 
 ## Install
 
@@ -39,24 +39,24 @@ Requires Node.js ≥ 18. Visual QA (`snapshot`) also needs Playwright (`npm i -D
 
 | Mode | For | Demo |
 |---|---|---|
-| **Course** (default) | teaching a concept: problem → technique → solution → trade-off | [Engenharia na Prática](https://actus7.github.io/iso-explainer/curso.html) |
-| **Docs** (`mode: "docs"`) | showing how an existing system works, flow by flow, focusing on one part per step | [Plataforma de Pedidos: architecture](https://actus7.github.io/iso-explainer/arquitetura.html) |
-| **Story** (`mode: "story"`) | why the system is the way it is: each decision with context, rejected alternatives, consequences and sources (ADRs, RFCs, PRs, agent sessions) | [Plataforma de Pedidos: the story](https://actus7.github.io/iso-explainer/historia.html) |
+| **Course** (default) | teaching a concept: problem → technique → solution → trade-off | [Engineering in Practice](https://actus7.github.io/iso-explainer/course.html) |
+| **Docs** (`mode: "docs"`) | showing how an existing system works, flow by flow, focusing on one part per step | [Orders Platform: architecture](https://actus7.github.io/iso-explainer/architecture.html) |
+| **Story** (`mode: "story"`) | why the system is the way it is: each decision with context, rejected alternatives, consequences and sources (ADRs, RFCs, PRs, agent sessions) | [Orders Platform: the story](https://actus7.github.io/iso-explainer/story.html) |
 
 ## Boxes that show what they do
 
 Blocks are drawn as **objects whose working is the component's job**, in the style of the [anatomy](https://github.com/wheresryan22/anatomy) skill (whose MIT kit is bundled): many small precise parts, four-tone shading, one lit moving part, calm motion driven by the scene. 24 looks ship. Infrastructure: `gateway`, `queue`, `server`, `balancer`, `worker`, `database`, `cache`, `external`, `dlq`, `scheduler`, `llm`, `webhook`, `storage`, `search`, `auth`, `monitor`, `stream`, `config`. Inside a service: `controller`, `service`, `repository`, `validator`, `middleware`, `adapter`, so a drill-down into an API shows a stamping counter and a gear bench, not plain cubes. A block picks one from its icon, or by `"look"`; `"look": "box"` keeps the classic cube.
 
-When none fits, **the agent writes its own look** for the course: a small `.mjs` file with no imports that receives the drawing kit (`"looks": ["./looks/printer.mjs"]`). `validate` loads and test-draws it before the build, and the build inlines it, so the page stays one offline file. **[▶ Catalogue](https://actus7.github.io/iso-explainer/catalogo.html)**
+When none fits, **the agent writes its own look** for the course: a small `.mjs` file with no imports that receives the drawing kit (`"looks": ["./looks/printer.mjs"]`). `validate` loads and test-draws it before the build, and the build inlines it, so the page stays one offline file. **[▶ Catalogue](https://actus7.github.io/iso-explainer/catalog.html)**
 
-![The looks catalogue](docs/img/catalogo.png)
+![The looks catalogue](docs/img/catalog.png)
 
 In every mode, a box can have an **`inside`**: a magnifier appears on it and clicking dives the camera into an internal view. That view is either a mini diagram with its own steps or an interactive **mechanism figure** built as a real object (the token bucket is a coin tube with a dispenser and a turnstile), made with `assets/figure/figure.mjs`. Figures follow the host theme without reloading, `Esc` closes them from inside, and `#/lesson/step/box` links straight to an open view.
 
 <p>
-<img src="docs/img/curso.png" width="49%" alt="Course mode"> <img src="docs/img/historia.png" width="49%" alt="Story mode with a decision record">
+<img src="docs/img/course.png" width="49%" alt="Course mode"> <img src="docs/img/story.png" width="49%" alt="Story mode with a decision record">
 </p>
-<p><img src="docs/img/inside.png" width="98%" alt="Inside view of a component"></p>
+<p><img src="docs/img/inside-view.png" width="98%" alt="Inside view of a component"></p>
 
 ## Asking your agent
 
@@ -73,6 +73,12 @@ of the 2025 architecture decisions, citing ADRs, PRs and sessions.
 ```text
 Use iso-explainer to build a lesson on why we need queues, in 8 steps.
 ```
+
+## Language
+
+The skill is written in English, and the explainer comes out in **the language you talk to your agent in**: titles, step text, labels, metric names and the glossary, with `meta.locale` set to match. Ask for another language, or for the language of the project's docs, and it follows that. The page UI (buttons, timeline, decision records) is built in for English, Portuguese and Spanish; for any other language the agent translates those words through `meta.strings`.
+
+Documentação e exemplos em português: [`i18n/pt-BR/`](i18n/pt-BR/README.md).
 
 ## Where the files go
 
@@ -113,7 +119,7 @@ skills/iso-explainer/
   scripts/harvest.mjs       chronological dossier from ADRs, RFCs, git and Claude Code/Codex sessions (secrets masked)
   assets/runtime/           isometric engine, shell, the 24 looks, the anatomy kit (MIT), styles, icons
   assets/figure/            page builder for mechanism figures
-  examples/                 a course, an architecture tour, a project story, the looks catalogue and a figure
+  examples/                 a course, an architecture tour, a project story, the looks catalogue and a figure (English)
 ```
 
 The scripts are plain Node with zero dependencies.
@@ -126,7 +132,9 @@ npm run test:browser  # drives every example in Chromium: navigation, themes, pa
 node scripts/browser-profile.mjs   # frame times of the step 1 → 2 transition at 1× and 4× CPU
 ```
 
-After changing the runtime or an example, rebuild the gallery (`npx iso-explainer build skills/iso-explainer/examples/<example>.json -o docs/<page>.html`; `npm test` names the command) and refresh the README images with `node scripts/readme-images.mjs`.
+After changing the runtime or an example, rebuild the gallery: English pages from `skills/iso-explainer/examples/` into `docs/`, Portuguese pages from `i18n/pt-BR/examples/` into `docs/pt-BR/` (`npm test` names each command). Then refresh the README and gallery images with `node scripts/readme-images.mjs`.
+
+`i18n/pt-BR/` holds the Portuguese translation of `SKILL.md`, the references and the examples. It is not shipped in the package. When a rule changes in the English skill, update the translation in the same PR.
 
 Before opening a PR that touches the runtime, run `npm run test:browser` and `snapshot --viewport all --theme both --insides` on the examples you touched.
 

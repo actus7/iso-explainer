@@ -22,10 +22,10 @@ function fixture(name, mutate) {
 }
 
 const CASES = [
-  ['numeric body', (c) => { c.lessons[0].steps[0].body = 42; }, /lessons\.agente-ferramentas\.steps\[0\]\.body/],
+  ['numeric body', (c) => { c.lessons[0].steps[0].body = 42; }, /lessons\.tool-using-agent\.steps\[0\]\.body/],
   ['body with a non-string paragraph', (c) => { c.lessons[0].steps[0].body = ['ok', { x: 1 }]; }, /steps\[0\]\.body/],
   ['inside with empty steps', (c) => { c.lessons[0].defs.entities.app.inside = { title: 'x', steps: [] }; }, /\.inside: needs at least one step/],
-  ['module lessons not an array', (c) => { c.modules[0].lessons = 'agente-ferramentas'; }, /modules\[0\]\.lessons: must be an array/],
+  ['module lessons not an array', (c) => { c.modules[0].lessons = 'tool-using-agent'; }, /modules\[0\]\.lessons: must be an array/],
   ['scene entities as an array', (c) => { c.lessons[0].steps[0].scene.entities = ['user']; }, /steps\[0\]\.scene\.entities: must be an object/],
   ['flows not an array', (c) => { c.lessons[0].steps[0].scene.flows = { route: 'ask' }; }, /steps\[0\]\.scene\.flows: must be an array/],
   ['routes with a bad path', (c) => { c.lessons[0].steps[0].scene.flows = [{ routes: [{ path: 5 }] }]; }, /flows\[0\]\.routes\[0\]\.path/],
@@ -71,7 +71,7 @@ test('a block the engine would draw as a plain cube warns; look "box" or a look-
   assert.deepEqual(warns(() => {}), []); // the starter gives every block a look
   const w = warns((c) => { delete ents(c).ship.look; });
   assert.equal(w.length, 1);
-  assert.match(w[0], /^lessons\.agente-ferramentas: blocks drawn as a plain cube: ship —/);
+  assert.match(w[0], /^lessons\.tool-using-agent: blocks drawn as a plain cube: ship —/);
   assert.deepEqual(warns((c) => { ents(c).ship.look = 'box'; }), []);
   assert.deepEqual(warns((c) => { delete ents(c).ship.look; ents(c).ship.glyph = 'credit-card'; }), []); // glyph → external
 });

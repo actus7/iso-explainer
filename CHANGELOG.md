@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.0 — 2026-11-30
+
+The skill speaks English, and every explainer comes out in the user's language.
+
+- **`SKILL.md` and all 12 references are in English.** A new language rule tells the agent to write the explainer (titles, step text, labels, metric names, glossary) in the language the user talks to it in, or the one the user asks for, and to set `meta.locale` to match; the page UI is built in for `en`, `pt-BR` and `es`, and other languages translate it through `meta.strings`.
+- **English examples with English names**: `engineering-in-practice.course.json`, `orders-architecture.docs.json`, `orders-story.story.json`, `looks-catalog.course.json`, and the course look `looks/printer.mjs` (was `impressora`). The starter template and the token-bucket figure are in English too. All pass `validate` with no warnings and the full audit with no issues.
+- `harvest` writes its dossier in English (it still reads ADR headings in Portuguese and English).
+- **Portuguese stays one click away**: `i18n/pt-BR/` holds the translated `SKILL.md`, the references and the original Portuguese examples (not shipped in the package; linked from both READMEs and from `SKILL.md`).
+- **Gallery**: English demos at the site root (`course.html`, `architecture.html`, `story.html`, `catalog.html`), Portuguese ones under `pt-BR/`, with language links both ways. The old Portuguese URLs (`curso.html`…) redirect to `pt-BR/`. `scripts/readme-images.mjs` renders every README image (both READMEs), the gallery `.webp` plates and the link-preview `og.jpg` from the English pages; the Portuguese screenshots are gone, only the pt-BR gallery plates stay in Portuguese.
+- Tests check all eight gallery pages, and the browser smoke drives the Portuguese examples too.
+
 ## 1.5.0 — 2026-11-30
 
 Every explainer gets its own folder, and the agent asks before it lands in git.

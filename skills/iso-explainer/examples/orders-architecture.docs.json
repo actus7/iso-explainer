@@ -1,0 +1,1743 @@
+{
+  "meta": {
+    "id": "orders-architecture",
+    "mode": "docs",
+    "title": "Orders Platform — Architecture",
+    "description": "Interactive tour of the orders platform architecture: components, flows, data and failure modes.",
+    "locale": "en",
+    "brand": {
+      "name": "Orders Platform",
+      "highlight": "Orders"
+    },
+    "credit": {
+      "small": "architecture v2 ·",
+      "label": "platform team",
+      "icon": "users",
+      "url": "#"
+    }
+  },
+  "glossary": {
+    "DLQ": "Dead-letter queue: holds the messages that failed after every attempt.",
+    "PSP": "Payment service provider (the one that actually processes the card or instant payment).",
+    "idempotency key": "Unique key sent to the PSP so a repeated charge is not billed twice."
+  },
+  "modules": [
+    {
+      "id": "overview",
+      "title": "Orders Platform",
+      "color": "blue",
+      "lessons": [
+        "order-flow",
+        {
+          "id": "deploy",
+          "title": "Deploy and environments"
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "order-flow",
+      "title": "How an order is processed",
+      "summary": "From the tap in the app to the confirmed charge: who does what, where the data lives and what happens when something fails.",
+      "badge": {
+        "text": "current state · Nov 2026",
+        "icon": "calendar"
+      },
+      "metrics": [
+        "latency",
+        "throughput",
+        "errors"
+      ],
+      "legend": [
+        "req",
+        "res",
+        "write",
+        "msg",
+        "retry",
+        "poison",
+        "fail"
+      ],
+      "goals": [
+        {
+          "text": "Gateway authenticates; the API keeps no state",
+          "step": 1
+        },
+        {
+          "text": "Postgres is the source of truth for the order",
+          "step": 2
+        },
+        {
+          "text": "Charging is asynchronous, via a queue",
+          "step": 3
+        },
+        {
+          "text": "PSP failures become retries, then the DLQ",
+          "step": 5
+        }
+      ],
+      "defs": {
+        "entities": {
+          "vpc": {
+            "type": "zone",
+            "x0": -6,
+            "x1": 9.5,
+            "y0": -13,
+            "y1": 21.5,
+            "label": "VPC · production"
+          },
+          "cli": {
+            "type": "device",
+            "form": "phone",
+            "x": -18,
+            "y": 0,
+            "label": "client app",
+            "inside": "client-app"
+          },
+          "gw": {
+            "type": "block",
+            "x": -4.5,
+            "y": 0,
+            "s": 3.6,
+            "color": "orange",
+            "glyph": "shield",
+            "label": [
+              "Gateway"
+            ],
+            "sub": "auth · limits",
+            "inside": "rate-limit"
+          },
+          "api": {
+            "type": "block",
+            "x": 6,
+            "y": 0,
+            "color": "blue",
+            "glyph": "server",
+            "label": [
+              "API"
+            ],
+            "sub": "NestJS · 3 pods",
+            "inside": "api-layers"
+          },
+          "db": {
+            "type": "db",
+            "x": 6,
+            "y": -9,
+            "label": "postgres",
+            "inside": "postgres-data"
+          },
+          "broker": {
+            "type": "block",
+            "x": 6,
+            "y": 9,
+            "s": 3.4,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "Queue"
+            ],
+            "sub": "BullMQ",
+            "inside": "queue-bullmq"
+          },
+          "worker": {
+            "type": "block",
+            "x": 6,
+            "y": 18,
+            "s": 3.4,
+            "h": 40,
+            "color": "purple",
+            "glyph": "bot",
+            "label": [
+              "Worker"
+            ],
+            "sub": "charging",
+            "inside": "worker-loop"
+          },
+          "pay": {
+            "type": "block",
+            "x": 16,
+            "y": 18,
+            "s": 3.4,
+            "h": 40,
+            "color": "gray",
+            "glyph": "credit-card",
+            "label": [
+              "PSP"
+            ],
+            "sub": "external",
+            "inside": "external-psp"
+          },
+          "dlq": {
+            "type": "block",
+            "x": 18.5,
+            "y": 9,
+            "s": 3,
+            "h": 32,
+            "color": "rose",
+            "glyph": "archive",
+            "label": [
+              "DLQ"
+            ],
+            "inside": "dlq-ops"
+          }
+        },
+        "links": {
+          "c": {
+            "from": "cli",
+            "to": "gw",
+            "label": "HTTPS"
+          },
+          "g": {
+            "from": "gw",
+            "to": "api",
+            "label": "valid JWT"
+          },
+          "w": {
+            "from": "api",
+            "to": "db",
+            "label": "INSERT order",
+            "heads": "both"
+          },
+          "e": {
+            "from": "api",
+            "to": "broker",
+            "label": "order.created"
+          },
+          "k": {
+            "from": "broker",
+            "to": "worker"
+          },
+          "p": {
+            "from": "worker",
+            "to": "pay",
+            "label": "charge()",
+            "heads": "both"
+          },
+          "u": {
+            "from": "worker",
+            "to": "db",
+            "pts": [
+              "worker",
+              [
+                2,
+                18
+              ],
+              [
+                2,
+                -9
+              ],
+              "db"
+            ],
+            "label": "status = paid",
+            "style": "dashed"
+          },
+          "d": {
+            "from": "broker",
+            "to": "dlq",
+            "label": "after 5 failures",
+            "labelTone": "red",
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Overview",
+          "chapter": "overview",
+          "title": "The architecture on one screen",
+          "body": [
+            "The app talks only to the <b>Gateway</b>. Behind it, inside the VPC, a stateless <b>API</b> writes to <code>postgres</code> and publishes events to a <b>queue</b>.",
+            "A <b>worker</b> consumes the queue and talks to the external <span class=\"term\">PSP</span>. Anything that fails too often goes to the <span class=\"term\">DLQ</span>."
+          ],
+          "callout": {
+            "kind": "insight",
+            "text": "House rule: nothing slow and external is called inside an HTTP request."
+          },
+          "metrics": {
+            "latency": 180,
+            "throughput": 220,
+            "errors": 0.2
+          },
+          "scene": {
+            "entities": {
+              "vpc": "vpc",
+              "cli": "cli",
+              "gw": "gw",
+              "api": "api",
+              "db": "db",
+              "broker": "broker",
+              "worker": "worker",
+              "pay": "pay",
+              "dlq": "dlq"
+            },
+            "links": {
+              "c": "c",
+              "g": "g",
+              "w": "w",
+              "e": "e",
+              "k": "k",
+              "p": "p",
+              "u": "u",
+              "d": "d"
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "w"
+                ],
+                "bounce": true,
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Entry",
+          "chapter": "flow",
+          "title": "Entry: gateway → API",
+          "body": [
+            "Every request goes through the Gateway, which validates the JWT and applies a per-client rate limit. The API only receives authenticated traffic.",
+            "The API keeps no session: any of the 3 pods serves any request, so scaling is just adding replicas."
+          ],
+          "changes": [
+            "~ Gateway: authentication and rate limit",
+            "~ API: 3 pods, stateless"
+          ],
+          "scene": {
+            "entities": {
+              "db": {
+                "dim": 1
+              },
+              "broker": {
+                "dim": 1
+              },
+              "worker": {
+                "dim": 1
+              },
+              "pay": {
+                "dim": 1
+              },
+              "dlq": {
+                "dim": 1
+              }
+            },
+            "links": {
+              "w": {
+                "dim": true
+              },
+              "e": {
+                "dim": true
+              },
+              "k": {
+                "dim": true
+              },
+              "p": {
+                "dim": true
+              },
+              "u": {
+                "dim": true
+              },
+              "d": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g"
+                ],
+                "bounce": true,
+                "rate": 1.6
+              }
+            ]
+          }
+        },
+        {
+          "short": "Data",
+          "chapter": "data",
+          "title": "The order is written first",
+          "body": [
+            "The first thing the API does is write the order with status <code>pending</code> to postgres, in a transaction.",
+            "Only after the commit does it reply <code>201</code> to the app. If anything fails afterwards, the order already exists and can be resumed."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Postgres is the source of truth for the order; the queue and worker only move the order forward through its statuses."
+          },
+          "changes": [
+            "+ INSERT order (status pending)",
+            "~ 201 response after the commit"
+          ],
+          "scene": {
+            "entities": {
+              "db": {
+                "dim": 0
+              },
+              "gw": {
+                "dim": 0.6
+              },
+              "cli": {
+                "dim": 0.6
+              }
+            },
+            "links": {
+              "w": {
+                "dim": false
+              },
+              "c": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "g",
+                  "w"
+                ],
+                "kind": "write",
+                "bounce": true,
+                "rate": 1.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "Event",
+          "chapter": "flow",
+          "title": "Charging goes to the queue",
+          "body": [
+            "With the order saved, the API publishes <code>order.created</code> to the queue and ends the request. The worker does the charging, at its own pace.",
+            "Order spikes become a longer queue, not timeouts for the customer."
+          ],
+          "changes": [
+            "+ order.created event",
+            "~ Worker consumes at its own pace"
+          ],
+          "scene": {
+            "entities": {
+              "db": {
+                "dim": 0.6
+              },
+              "broker": {
+                "dim": 0
+              },
+              "worker": {
+                "dim": 0
+              },
+              "api": {
+                "dim": 0
+              }
+            },
+            "links": {
+              "w": {
+                "dim": true
+              },
+              "e": {
+                "dim": false
+              },
+              "k": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "e",
+                  "k"
+                ],
+                "kind": "msg",
+                "rate": 1.4
+              }
+            ]
+          }
+        },
+        {
+          "short": "PSP",
+          "chapter": "integration",
+          "title": "The worker charges the PSP",
+          "body": [
+            "The worker calls the PSP with an <span class=\"term\">idempotency key</span> equal to the order id, waits for confirmation (~1–2 s) and marks the order <code>paid</code>.",
+            "If the same message is processed twice, the PSP returns the original charge instead of charging again."
+          ],
+          "changes": [
+            "+ charge() call with idempotency key",
+            "~ status = paid in postgres"
+          ],
+          "scene": {
+            "entities": {
+              "pay": {
+                "dim": 0
+              },
+              "db": {
+                "dim": 0
+              },
+              "api": {
+                "dim": 0.6
+              },
+              "broker": {
+                "dim": 0.6
+              }
+            },
+            "links": {
+              "p": {
+                "dim": false
+              },
+              "u": {
+                "dim": false
+              },
+              "e": {
+                "dim": true
+              },
+              "k": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 1.2,
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "u"
+                ],
+                "kind": "write",
+                "rate": 0.9
+              }
+            ]
+          }
+        },
+        {
+          "short": "Failure",
+          "chapter": "failure",
+          "title": "When the PSP is down",
+          "body": [
+            "If the PSP does not respond, the worker returns the message to the queue with exponential backoff: 5 s, 30 s, 2 min, 10 min, 1 h.",
+            "After the 5th failure, the message goes to the <b>DLQ</b> and triggers an alert. The order stays <code>pending</code>, visible in the operations dashboard."
+          ],
+          "callout": {
+            "kind": "warn",
+            "text": "The DLQ needs an owner: today the on-call engineer reviews and reprocesses manually."
+          },
+          "changes": [
+            "- PSP unavailable",
+            "+ Retries with backoff",
+            "+ DLQ after 5 failures"
+          ],
+          "metrics": {
+            "errors": 1.8
+          },
+          "scene": {
+            "entities": {
+              "pay": {
+                "dead": 1,
+                "tags": [
+                  {
+                    "text": "timeout",
+                    "tone": "red",
+                    "icon": "alert"
+                  }
+                ]
+              },
+              "broker": {
+                "dim": 0
+              },
+              "dlq": {
+                "dim": 0
+              },
+              "db": {
+                "dim": 0.6
+              }
+            },
+            "links": {
+              "p": {
+                "fail": 1
+              },
+              "k": {
+                "dim": false
+              },
+              "d": {
+                "dim": false
+              },
+              "u": {
+                "dim": true
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "k",
+                  "p"
+                ],
+                "kind": "retry",
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "poison",
+                "rate": 0.35
+              }
+            ]
+          }
+        },
+        {
+          "short": "Decisions",
+          "chapter": "decision",
+          "title": "Decisions and next steps",
+          "body": [
+            "The design prioritizes never losing an order and never charging twice, accepting that payment confirmation is asynchronous.",
+            "The open points are on the card beside it."
+          ],
+          "scene": {
+            "entities": {
+              "pay": {
+                "dead": 0,
+                "tags": []
+              },
+              "gw": {
+                "dim": 0
+              },
+              "cli": {
+                "dim": 0
+              },
+              "api": {
+                "dim": 0
+              },
+              "db": {
+                "dim": 0
+              },
+              "broker": {
+                "dim": 0
+              },
+              "worker": {
+                "dim": 0
+              },
+              "dlq": {
+                "dim": 0
+              },
+              "card": {
+                "type": "panel",
+                "title": "Decisions",
+                "icon": "scale",
+                "lines": [
+                  "= stateless API → horizontal scaling",
+                  "= async charging via queue",
+                  "= idempotency key at the PSP",
+                  "! DLQ still has no automatic reprocessing",
+                  "# next: read replica for reports"
+                ]
+              }
+            },
+            "links": {
+              "c": {
+                "dim": false
+              },
+              "g": {
+                "dim": false
+              },
+              "w": {
+                "dim": false
+              },
+              "e": {
+                "dim": false
+              },
+              "k": {
+                "dim": false
+              },
+              "p": {
+                "dim": false,
+                "fail": 0
+              },
+              "u": {
+                "dim": false
+              },
+              "d": {
+                "dim": false
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "c",
+                  "g",
+                  "w"
+                ],
+                "bounce": true,
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "e",
+                  "k",
+                  "p"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.6,
+                "rate": 0.8
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "insides": {
+    "rate-limit": {
+      "title": "Rate limit: token bucket",
+      "summary": "Raise traffic above the refill rate and watch the tube empty: from then on every extra request becomes a 429.",
+      "html": "figures/token-bucket.html"
+    },
+    "worker-loop": {
+      "title": "The charging worker loop",
+      "summary": "One job at a time, from the top of the queue to the ack.",
+      "legend": [
+        "msg",
+        "res",
+        "write",
+        "retry"
+      ],
+      "defs": {
+        "entities": {
+          "q": {
+            "type": "block",
+            "x": -9,
+            "y": 0,
+            "s": 3.4,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "Queue"
+            ]
+          },
+          "h": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.6,
+            "color": "purple",
+            "glyph": "bot",
+            "label": [
+              "handler"
+            ]
+          },
+          "d": {
+            "type": "db",
+            "x": 0,
+            "y": -10,
+            "label": "orders"
+          },
+          "p": {
+            "type": "block",
+            "x": 9,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "gray",
+            "glyph": "credit-card",
+            "label": [
+              "PSP"
+            ]
+          }
+        },
+        "links": {
+          "qh": {
+            "from": "q",
+            "to": "h",
+            "label": "next job"
+          },
+          "hd": {
+            "from": "h",
+            "to": "d",
+            "label": "UPDATE status",
+            "heads": "both"
+          },
+          "hp": {
+            "from": "h",
+            "to": "p",
+            "label": "Idempotency-Key",
+            "heads": "both"
+          },
+          "back": {
+            "from": "h",
+            "to": "q",
+            "pts": [
+              "h",
+              [
+                "h",
+                "q+2.5"
+              ],
+              [
+                "q",
+                "q+2.5"
+              ],
+              "q"
+            ],
+            "label": "ack / retry",
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Job",
+          "chapter": "component",
+          "title": "Pulls the next job",
+          "body": [
+            "The worker asks the queue for the next job and marks it active. While it is active, no other worker receives it.",
+            "If the worker dies, the job returns to the queue after the lock expires."
+          ],
+          "scene": {
+            "entities": {
+              "q": "q",
+              "h": "h"
+            },
+            "links": {
+              "qh": "qh"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qh"
+                ],
+                "kind": "msg",
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Lock",
+          "chapter": "data",
+          "title": "Marks the order as processing",
+          "body": [
+            "Before charging, the handler sets the order to <code>processing</code> in a transaction. If it is already <code>paid</code>, it just acks the job and exits."
+          ],
+          "changes": [
+            "+ UPDATE orders SET status = processing"
+          ],
+          "scene": {
+            "entities": {
+              "d": "d"
+            },
+            "links": {
+              "hd": "hd"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qh"
+                ],
+                "kind": "msg",
+                "rate": 1
+              },
+              {
+                "route": [
+                  "hd"
+                ],
+                "kind": "write",
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Charge",
+          "chapter": "integration",
+          "title": "Charges with the order key",
+          "body": [
+            "The PSP call carries <code>Idempotency-Key: order.id</code>. Repeating the same key returns the original charge, never a new one."
+          ],
+          "changes": [
+            "+ charge() with idempotency key"
+          ],
+          "scene": {
+            "entities": {
+              "p": "p"
+            },
+            "links": {
+              "hp": "hp"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qh"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "hp"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 1,
+                "rate": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "short": "Ack",
+          "chapter": "failure",
+          "title": "Ack or retry",
+          "body": [
+            "It worked: <code>status = paid</code> and the job is acknowledged (ack). It failed: the job returns to the queue with backoff (5 s, 30 s, 2 min…) up to 5 attempts."
+          ],
+          "changes": [
+            "+ ack on success",
+            "+ retry with backoff on failure"
+          ],
+          "scene": {
+            "entities": {
+              "q": {
+                "tags": [
+                  {
+                    "text": "retry in 30 s",
+                    "tone": "amber",
+                    "icon": "clock"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "back": "back"
+            },
+            "flows": [
+              {
+                "route": [
+                  "hp"
+                ],
+                "kind": "msg",
+                "bounce": true,
+                "hold": 0.8,
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "back"
+                ],
+                "pattern": [
+                  "res",
+                  "res",
+                  "retry"
+                ],
+                "rate": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "client-app": {
+      "title": "Inside the app",
+      "summary": "How the app builds the order and why a resend duplicates nothing.",
+      "legend": [
+        "req",
+        "res",
+        "write",
+        "retry"
+      ],
+      "defs": {
+        "entities": {
+          "ui": {
+            "type": "device",
+            "form": "phone",
+            "x": -13,
+            "y": 0,
+            "label": "Screen"
+          },
+          "st": {
+            "type": "block",
+            "x": 0,
+            "y": -10,
+            "s": 3.4,
+            "h": 40,
+            "color": "yellow",
+            "glyph": "hard-drive",
+            "label": [
+              "State"
+            ],
+            "sub": "local"
+          },
+          "http": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "orange",
+            "glyph": "send",
+            "label": [
+              "HTTP"
+            ],
+            "sub": "client",
+            "look": "box"
+          }
+        },
+        "links": {
+          "a": {
+            "from": "ui",
+            "to": "http",
+            "label": "POST /orders"
+          },
+          "b": {
+            "from": "http",
+            "to": "st",
+            "label": "order_id",
+            "heads": "both"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Tap",
+          "chapter": "component",
+          "title": "The tap becomes a request",
+          "body": [
+            "The Buy button builds the order and the HTTP client sends <code>POST /orders</code> with the user's token."
+          ],
+          "scene": {
+            "entities": {
+              "ui": "ui",
+              "http": "http"
+            },
+            "links": {
+              "a": "a"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a"
+                ],
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Local id",
+          "chapter": "data",
+          "title": "The order id is born on the device",
+          "body": [
+            "Before sending, the app generates an <code>order_id</code> and stores it in local state. If the network drops and the app resends, the API recognizes the same id and does not create another order."
+          ],
+          "scene": {
+            "entities": {
+              "st": "st",
+              "http": {
+                "tags": [
+                  {
+                    "text": "retry with the same id",
+                    "tone": "amber",
+                    "icon": "repeat"
+                  }
+                ]
+              }
+            },
+            "links": {
+              "b": "b"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a"
+                ],
+                "kind": "retry",
+                "bounce": true,
+                "rate": 1.2
+              },
+              {
+                "route": [
+                  "b"
+                ],
+                "kind": "write",
+                "rate": 0.6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "api-layers": {
+      "title": "Inside the API",
+      "summary": "Controller, service, repository and event publishing, in one transaction.",
+      "legend": [
+        "req",
+        "res",
+        "write",
+        "msg"
+      ],
+      "defs": {
+        "entities": {
+          "c": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "blue",
+            "glyph": "code",
+            "label": [
+              "Controller"
+            ]
+          },
+          "s": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "purple",
+            "glyph": "workflow",
+            "label": [
+              "Service"
+            ]
+          },
+          "r": {
+            "type": "db",
+            "x": 10,
+            "y": 0,
+            "label": "repo"
+          },
+          "o": {
+            "type": "block",
+            "x": 0,
+            "y": 9,
+            "s": 3.4,
+            "h": 40,
+            "color": "yellow",
+            "glyph": "send",
+            "label": [
+              "Outbox"
+            ]
+          }
+        },
+        "links": {
+          "cs": {
+            "from": "c",
+            "to": "s",
+            "label": "valid DTO"
+          },
+          "sr": {
+            "from": "s",
+            "to": "r",
+            "label": "INSERT",
+            "heads": "both"
+          },
+          "so": {
+            "from": "s",
+            "to": "o",
+            "label": "order.created"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Controller",
+          "chapter": "component",
+          "title": "The controller only validates",
+          "body": [
+            "It receives the JSON, validates the DTO (fields, values, user from the JWT) and calls the service. No business rule lives here."
+          ],
+          "scene": {
+            "entities": {
+              "c": "c",
+              "s": "s"
+            },
+            "links": {
+              "cs": "cs"
+            },
+            "flows": [
+              {
+                "route": [
+                  "cs"
+                ],
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Transaction",
+          "chapter": "data",
+          "title": "Writes the order in a transaction",
+          "body": [
+            "The service opens a transaction, writes the order as <code>pending</code> and, in the same transaction, records the event in an <b>outbox</b> table."
+          ],
+          "scene": {
+            "entities": {
+              "r": "r",
+              "o": "o"
+            },
+            "links": {
+              "sr": "sr",
+              "so": "so"
+            },
+            "flows": [
+              {
+                "route": [
+                  "cs",
+                  "sr"
+                ],
+                "kind": "write",
+                "bounce": true,
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Outbox",
+          "chapter": "flow",
+          "title": "The event leaves after the commit",
+          "body": [
+            "A publisher reads the outbox and sends <code>order.created</code> to the queue only after the commit. So an event never exists for an order that was not saved."
+          ],
+          "scene": {
+            "entities": {
+              "o": {
+                "tags": [
+                  {
+                    "text": "after the commit",
+                    "tone": "green",
+                    "icon": "check"
+                  }
+                ]
+              }
+            },
+            "flows": [
+              {
+                "route": [
+                  "so"
+                ],
+                "kind": "msg",
+                "rate": 1
+              }
+            ]
+          },
+          "callout": {
+            "kind": "insight",
+            "text": "The database and the queue do not share a transaction; the outbox is the safe bridge between them."
+          }
+        }
+      ]
+    },
+    "postgres-data": {
+      "title": "Inside postgres",
+      "summary": "The orders table and the state machine the whole system respects.",
+      "defs": {
+        "entities": {
+          "t": {
+            "type": "db",
+            "x": 0,
+            "y": 0,
+            "label": "orders",
+            "r": 2,
+            "h": 44
+          },
+          "rep": {
+            "type": "ghost",
+            "x": 9,
+            "y": 0,
+            "s": 4,
+            "h": 46,
+            "label": "replica · planned"
+          }
+        },
+        "links": {}
+      },
+      "steps": [
+        {
+          "short": "States",
+          "chapter": "data",
+          "title": "An order only moves forward",
+          "body": [
+            "The <code>status</code> field follows a state machine. Every write checks the current state with <code>UPDATE … WHERE status = …</code>, so two concurrent writes cannot both pass."
+          ],
+          "scene": {
+            "entities": {
+              "t": "t",
+              "card": {
+                "type": "panel",
+                "title": "order status",
+                "icon": "workflow",
+                "lines": [
+                  "pending → processing",
+                  "processing → paid",
+                  "processing → failed",
+                  "# never goes backwards"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "short": "Replica",
+          "chapter": "proposal",
+          "title": "Next step: read replica",
+          "body": [
+            "Heavy reports still read from the primary. The proposal is a read-only replica, not yet implemented."
+          ],
+          "scene": {
+            "entities": {
+              "rep": "rep",
+              "card": {
+                "type": "panel",
+                "title": "reads today",
+                "icon": "activity",
+                "lines": [
+                  "checkout      primary",
+                  "reports       primary",
+                  "! reports compete with writes"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "queue-bullmq": {
+      "title": "Inside the queue",
+      "summary": "The states of a job in BullMQ (Redis).",
+      "legend": [
+        "msg",
+        "retry"
+      ],
+      "defs": {
+        "entities": {
+          "w": {
+            "type": "block",
+            "x": -12,
+            "y": 0,
+            "s": 3.2,
+            "h": 34,
+            "color": "yellow",
+            "glyph": "inbox",
+            "label": [
+              "waiting"
+            ],
+            "look": "box"
+          },
+          "a": {
+            "type": "block",
+            "x": -3,
+            "y": 0,
+            "s": 3.2,
+            "h": 34,
+            "color": "orange",
+            "glyph": "zap",
+            "look": "box",
+            "label": [
+              "active"
+            ]
+          },
+          "d": {
+            "type": "block",
+            "x": 6,
+            "y": 0,
+            "s": 3.4,
+            "h": 34,
+            "color": "green",
+            "glyph": "check",
+            "look": "box",
+            "label": [
+              "completed"
+            ]
+          },
+          "dl": {
+            "type": "block",
+            "x": -3,
+            "y": -9,
+            "s": 3.2,
+            "h": 34,
+            "color": "gray",
+            "glyph": "clock",
+            "look": "box",
+            "label": [
+              "delayed"
+            ]
+          }
+        },
+        "links": {
+          "wa": {
+            "from": "w",
+            "to": "a",
+            "label": "worker picks"
+          },
+          "ad": {
+            "from": "a",
+            "to": "d",
+            "label": "ack"
+          },
+          "adl": {
+            "from": "a",
+            "to": "dl",
+            "label": "failed",
+            "style": "dashed"
+          },
+          "dlw": {
+            "from": "dl",
+            "to": "w",
+            "label": "backoff expired",
+            "pts": [
+              "dl",
+              [
+                "w",
+                "dl"
+              ],
+              "w"
+            ],
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "States",
+          "chapter": "component",
+          "title": "waiting → active → completed",
+          "body": [
+            "Each job waits in the <code>waiting</code> list; a worker moves it to <code>active</code> and, on ack, to <code>completed</code>."
+          ],
+          "scene": {
+            "entities": {
+              "w": "w",
+              "a": "a",
+              "d": "d"
+            },
+            "links": {
+              "wa": "wa",
+              "ad": "ad"
+            },
+            "flows": [
+              {
+                "route": [
+                  "wa",
+                  "ad"
+                ],
+                "kind": "msg",
+                "rate": 1
+              }
+            ]
+          }
+        },
+        {
+          "short": "Retry",
+          "chapter": "failure",
+          "title": "Failed? Wait and return",
+          "body": [
+            "If the worker throws an error, the job goes to <code>delayed</code> for the backoff time and returns to <code>waiting</code> when it expires."
+          ],
+          "scene": {
+            "entities": {
+              "dl": "dl"
+            },
+            "links": {
+              "adl": "adl",
+              "dlw": "dlw"
+            },
+            "flows": [
+              {
+                "route": [
+                  "wa",
+                  "ad"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "adl",
+                  "dlw"
+                ],
+                "kind": "retry",
+                "rate": 0.5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "external-psp": {
+      "title": "The PSP integration",
+      "summary": "What we control on our side of the boundary.",
+      "legend": [
+        "req",
+        "res",
+        "event"
+      ],
+      "defs": {
+        "entities": {
+          "cl": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "purple",
+            "glyph": "credit-card",
+            "label": [
+              "client"
+            ],
+            "sub": "PSP"
+          },
+          "p": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "gray",
+            "glyph": "landmark",
+            "label": [
+              "PSP"
+            ],
+            "sub": "external"
+          },
+          "wh": {
+            "type": "block",
+            "x": 0,
+            "y": 9,
+            "s": 3.4,
+            "h": 40,
+            "color": "blue",
+            "glyph": "webhook",
+            "label": [
+              "Webhook"
+            ],
+            "sub": "/psp"
+          }
+        },
+        "links": {
+          "cp": {
+            "from": "cl",
+            "to": "p",
+            "label": "charge()",
+            "heads": "both"
+          },
+          "pw": {
+            "from": "p",
+            "to": "wh",
+            "label": "payment.confirmed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Call",
+          "chapter": "integration",
+          "title": "Call with key and timeout",
+          "body": [
+            "Every charge carries <code>Idempotency-Key</code> and a 10 s timeout. A timeout does not mean failure: it means <b>we don't know</b>, so the retry uses the same key."
+          ],
+          "scene": {
+            "entities": {
+              "cl": {
+                "use": "cl",
+                "tags": [
+                  {
+                    "text": "timeout 10 s",
+                    "tone": "amber",
+                    "icon": "timer"
+                  }
+                ]
+              },
+              "p": "p"
+            },
+            "links": {
+              "cp": "cp"
+            },
+            "flows": [
+              {
+                "route": [
+                  "cp"
+                ],
+                "bounce": true,
+                "hold": 1,
+                "rate": 0.9
+              }
+            ]
+          }
+        },
+        {
+          "short": "Webhook",
+          "chapter": "integration",
+          "title": "Confirmation arrives by webhook",
+          "body": [
+            "Instant payments and some cards confirm later. The PSP calls our <code>/psp</code>, which validates the signature and updates the order."
+          ],
+          "scene": {
+            "entities": {
+              "wh": "wh"
+            },
+            "links": {
+              "pw": "pw"
+            },
+            "flows": [
+              {
+                "route": [
+                  "pw"
+                ],
+                "kind": "event",
+                "rate": 0.8
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dlq-ops": {
+      "title": "The DLQ in operations",
+      "summary": "What happens to a message that ran out of attempts.",
+      "legend": [
+        "poison",
+        "req"
+      ],
+      "defs": {
+        "entities": {
+          "q": {
+            "type": "block",
+            "x": -10,
+            "y": 0,
+            "s": 3.2,
+            "h": 34,
+            "color": "rose",
+            "glyph": "archive",
+            "label": [
+              "DLQ"
+            ]
+          },
+          "al": {
+            "type": "block",
+            "x": 0,
+            "y": 0,
+            "s": 3.4,
+            "h": 40,
+            "color": "rose",
+            "glyph": "bell",
+            "label": [
+              "Alert"
+            ],
+            "sub": "#on-call"
+          },
+          "op": {
+            "type": "device",
+            "x": 14,
+            "y": 0,
+            "label": "on-call"
+          }
+        },
+        "links": {
+          "qa": {
+            "from": "q",
+            "to": "al",
+            "label": "5 failures"
+          },
+          "ao": {
+            "from": "al",
+            "to": "op",
+            "label": "notifies"
+          },
+          "oq": {
+            "from": "op",
+            "to": "q",
+            "label": "reprocess",
+            "pts": [
+              "op",
+              [
+                "op",
+                "q-5"
+              ],
+              [
+                "q",
+                "q-5"
+              ],
+              "q"
+            ],
+            "style": "dashed"
+          }
+        }
+      },
+      "steps": [
+        {
+          "short": "Alert",
+          "chapter": "failure",
+          "title": "It reaches the DLQ, someone finds out",
+          "body": [
+            "Every message that enters the DLQ triggers an alert in the on-call channel with the order id and the last error."
+          ],
+          "scene": {
+            "entities": {
+              "q": "q",
+              "al": "al",
+              "op": "op"
+            },
+            "links": {
+              "qa": "qa",
+              "ao": "ao"
+            },
+            "flows": [
+              {
+                "route": [
+                  "qa",
+                  "ao"
+                ],
+                "kind": "poison",
+                "rate": 0.6
+              }
+            ]
+          }
+        },
+        {
+          "short": "Reprocess",
+          "chapter": "decision",
+          "title": "Reprocessing is still manual",
+          "body": [
+            "The on-call engineer fixes the cause (e.g. PSP down) and reprocesses from the dashboard. Automating this is the next step of ADR-007."
+          ],
+          "scene": {
+            "links": {
+              "oq": "oq"
+            },
+            "flows": [
+              {
+                "route": [
+                  "oq"
+                ],
+                "rate": 0.6
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

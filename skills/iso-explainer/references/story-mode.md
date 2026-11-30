@@ -1,72 +1,72 @@
-# Modo história: como o sistema chegou até aqui
+# Story mode: how the system got here
 
-O mesmo palco, contando a **evolução** do projeto: cada passo é um momento datado (um marco, um incidente, uma decisão, uma consequência) e a arquitetura no palco é a daquele momento. O público sai sabendo não só *como* funciona, mas **por que é assim**.
+The same stage, telling the **evolution** of the project: each step is a dated moment (a milestone, an incident, a decision, a consequence) and the architecture on the stage is the one from that moment. The audience leaves knowing not only *how* it works, but **why it is this way**.
 
-Ative com `"meta": { "mode": "story" }`. Exemplo: `examples/historia-pedidos.story.json`.
+Enable with `"meta": { "mode": "story" }`. Example: `examples/orders-story.story.json`.
 
-## Fluxo de trabalho
+## Workflow
 
-1. **Colete o material**: `node SKILL_DIR/scripts/harvest.mjs <repo> --out .iso-explainer/<id>/dossier` (opções abaixo). Leia `dossier.md` inteiro.
-2. **Leia o que o dossiê aponta**: abra os ADRs/RFCs citados, os commits de infra (`git show <hash> --stat`), o código atual. O dossiê é índice e evidência, não verdade.
-3. **Monte a linha do tempo** em eras (capítulos = `lessons`): MVP, primeira crise, escala, confiabilidade, migração X… 3–6 passos por capítulo.
-4. **Para cada virada**, escreva o passo: o que doía (`incident`/`motivation`), o que se decidiu (`decision` com o registro), o que mudou (`consequence`). A cena muda junto: entra a peça nova, sai a antiga, `ghost` para o que foi cogitado e descartado.
-5. **Cite as fontes** em cada passo. Sem fonte → diga no texto que é reconstrução ("pelo histórico de commits, provavelmente…").
-6. **Feche** com um passo `learning`/`milestone` "Hoje" e um `panel` com a linha do tempo resumida.
-7. Valide (o validador avisa quando faltam `date` e `sources` em passos de decisão/incidente), compile, confira com snapshot.
+1. **Collect the material**: `node SKILL_DIR/scripts/harvest.mjs <repo> --out .iso-explainer/<id>/dossier` (options below). Read `dossier.md` in full.
+2. **Read what the dossier points to**: open the cited ADRs/RFCs, the infra commits (`git show <hash> --stat`), the current code. The dossier is an index and evidence, not the truth.
+3. **Build the timeline** in eras (chapters = `lessons`): MVP, first crisis, scale, reliability, migration X… 3–6 steps per chapter.
+4. **For each turning point**, write the step: what hurt (`incident`/`motivation`), what was decided (`decision` with the record), what changed (`consequence`). The scene changes with it: the new piece enters, the old one leaves, `ghost` for what was considered and discarded.
+5. **Cite the sources** in each step. No source → say in the text that it is a reconstruction ("from the commit history, probably…").
+6. **Close** with a `learning`/`milestone` step "Today" and a `panel` with the summarized timeline.
+7. Validate (the validator warns when `date` and `sources` are missing in decision/incident steps), build, check with a snapshot.
 
-## O coletor (`scripts/harvest.mjs`)
+## The harvester (`scripts/harvest.mjs`)
 
 ```bash
-node scripts/harvest.mjs ../meu-projeto --out .iso-explainer/historia/dossier                     # tudo, sessões auto-detectadas
-node scripts/harvest.mjs ../meu-projeto --since 2025-01-01 --until 2025-12-31
-node scripts/harvest.mjs ../meu-projeto --sessions none                          # só docs + git
-node scripts/harvest.mjs ../meu-projeto --sessions ~/exports/chats,~/notas       # pastas extras (.jsonl/.json/.md)
+node scripts/harvest.mjs ../my-project --out .iso-explainer/history/dossier                     # everything, sessions auto-detected
+node scripts/harvest.mjs ../my-project --since 2025-01-01 --until 2025-12-31
+node scripts/harvest.mjs ../my-project --sessions none                          # docs + git only
+node scripts/harvest.mjs ../my-project --sessions ~/exports/chats,~/notes       # extra folders (.jsonl/.json/.md)
 ```
 
-| Fonte | O que extrai |
+| Source | What it extracts |
 |---|---|
-| ADRs, RFCs, design docs, postmortems (`docs/adr`, `decisions/`, `rfcs/`, `ADR-001.md`, `0003-*.md`…), ARCHITECTURE, CHANGELOG, CLAUDE.md, AGENTS.md, README | título, status, data (do arquivo ou do 1º commit dele), seções Contexto / Decisão / Alternativas / Consequências (MADR, Nygard ou livre) |
-| git | tags, merges (PRs), commits que mexem em infra/deps/migrations (docker-compose, Dockerfile, Terraform, k8s/Helm, CI, package.json, migrations…), commits com sinal de decisão, commits por mês (lê os 4000 commits mais recentes) |
-| Sessões do **Claude Code** (`~/.claude/projects/<pasta-do-projeto>`) | data, pedido inicial, resumos, trechos com sinal de decisão/motivação, arquivos editados |
-| Sessões do **Codex CLI** (`~/.codex/sessions`, filtradas pelo `cwd` do projeto) | idem |
-| Qualquer pasta (`--sessions dir`) | `.jsonl`/`.json` de chats exportados (Cursor, Gemini, ChatGPT…) e notas `.md` |
+| ADRs, RFCs, design docs, postmortems (`docs/adr`, `decisions/`, `rfcs/`, `ADR-001.md`, `0003-*.md`…), ARCHITECTURE, CHANGELOG, CLAUDE.md, AGENTS.md, README | title, status, date (from the file or its first commit), Context / Decision / Alternatives / Consequences sections (MADR, Nygard or free-form) |
+| git | tags, merges (PRs), commits touching infra/deps/migrations (docker-compose, Dockerfile, Terraform, k8s/Helm, CI, package.json, migrations…), commits with a decision signal, commits per month (reads the 4000 most recent commits) |
+| **Claude Code** sessions (`~/.claude/projects/<project-folder>`) | date, initial request, summaries, excerpts with a decision/motivation signal, edited files |
+| **Codex CLI** sessions (`~/.codex/sessions`, filtered by the project `cwd`) | same |
+| Any folder (`--sessions dir`) | `.jsonl`/`.json` of exported chats (Cursor, Gemini, ChatGPT…) and `.md` notes |
 
-Saída: `dossier.md` (para ler; cortado em `--max-chars`, padrão 60 000) e `dossier.json` (tudo, estruturado). **Segredos são mascarados** (chaves de API, tokens, JWT, senhas em URLs e em `password=`). Mesmo assim, revise antes de publicar: nomes de clientes, dados pessoais e detalhes de incidentes podem precisar sair.
+Output: `dossier.md` (for reading; cut at `--max-chars`, default 60 000) and `dossier.json` (everything, structured). **Secrets are masked** (API keys, tokens, JWTs, passwords in URLs and in `password=`). Still, review before publishing: customer names, personal data and incident details may need to go.
 
-## Campos do passo no modo história
+## Step fields in story mode
 
 ```jsonc
 {
   "short": "ADR-003",
-  "date": "4 mar 2025",              // aparece no painel e embaixo do rótulo na timeline
+  "date": "Mar 4, 2025",             // shown in the panel and under the label on the timeline
   "chapter": "decision",             // motivation | context | incident | decision | alternative | consequence | migration | milestone | learning
-  "title": "Tirar a cobrança da requisição",
-  "body": ["O que levou à decisão, em 1–2 parágrafos."],
-  "decision": {                      // registro de decisão (cartão próprio no painel)
+  "title": "Take billing out of the request",
+  "body": ["What led to the decision, in 1–2 paragraphs."],
+  "decision": {                      // decision record (its own card in the panel)
     "id": "ADR-003", "status": "accepted", "date": "2025-03-04",   // accepted | proposed | superseded | rejected | deprecated
-    "context": "O que doía.",
-    "decision": "O que foi decidido.",
-    "alternatives": [{ "name": "Aumentar o timeout", "why": "o cliente continuaria esperando 8 s" }],
-    "consequences": ["+ checkout em ~200 ms", "- confirmação assíncrona", "~ depende do PSP"]
+    "context": "What hurt.",
+    "decision": "What was decided.",
+    "alternatives": [{ "name": "Raise the timeout", "why": "the customer would still wait 8 s" }],
+    "consequences": ["+ checkout in ~200 ms", "- asynchronous confirmation", "~ depends on the PSP"]
   },
-  "sources": [                       // chips no fim do passo; url opcional
-    { "kind": "adr", "label": "ADR-003 · Cobrança assíncrona", "url": "https://…" },
-    { "kind": "session", "label": "Sessão Claude Code", "note": "3 mar 2025" },
-    { "kind": "commit", "label": "67966c7 · adiciona redis e worker" }
+  "sources": [                       // chips at the end of the step; url is optional
+    { "kind": "adr", "label": "ADR-003 · Asynchronous billing", "url": "https://…" },
+    { "kind": "session", "label": "Claude Code session", "note": "Mar 3, 2025" },
+    { "kind": "commit", "label": "67966c7 · add redis and worker" }
   ],
-  "scene": { … }                     // a arquitetura NAQUELE momento
+  "scene": { … }                     // the architecture AT THAT moment
 }
 ```
-`sources.kind`: `adr rfc session commit pr issue incident postmortem doc chat meeting metric link`. Na lição, `badge: { "text": "jan – mar 2025", "icon": "calendar" }` marca o período do capítulo.
+`sources.kind`: `adr rfc session commit pr issue incident postmortem doc chat meeting metric link`. On the lesson, `badge: { "text": "Jan – Mar 2025", "icon": "calendar" }` marks the chapter period.
 
-Vocabulário da interface: Projeto · N capítulos · Capítulo 1 de 3 · Linha do tempo · Decisões desta fase · Na arquitetura · Fontes. Sem progresso de curso.
+Interface vocabulary: Project · N chapters · Chapter 1 of 3 · Timeline · Decisions in this phase · In the architecture · Sources. No course progress.
 
-## Como contar bem
+## Telling it well
 
-- **Motivação antes da decisão.** O passo de incidente/motivação mostra a dor no palco (`heat`, `fail`, pacotes `slow`, métricas ruins); só o passo seguinte traz a peça nova.
-- **As alternativas são metade da história.** Use `alternatives` com o porquê de cada descarte; se uma alternativa foi realmente tentada, mostre-a num passo `alternative` (com `ghost` ou a peça que depois sai).
-- **Consequências honestas**: o custo de cada decisão abre o próximo capítulo (`callout` do tipo `next`).
-- **Arquitetura de época**: não mostre peças antes de existirem; ao migrar, a peça antiga sai (ou vira `dim`/`ghost`) no passo da migração.
-- **Datas aproximadas são ok** ("mar 2025"), inventadas não. Se o mês é inferido do git, diga.
-- **Pessoas**: prefira "o time decidiu"; cite nomes só se a fonte for pública no time e a pessoa concordar.
-- **Fidelidade**: cada afirmação deve vir de uma fonte do dossiê ou do código. Sessões de agente registram ideias discutidas, não necessariamente o que foi feito — confirme no git/código.
+- **Motivation before the decision.** The incident/motivation step shows the pain on the stage (`heat`, `fail`, `slow` packets, bad metrics); only the next step brings the new piece.
+- **Alternatives are half the story.** Use `alternatives` with the reason for each rejection; if an alternative was really tried, show it in an `alternative` step (with `ghost` or the piece that leaves later).
+- **Honest consequences**: the cost of each decision opens the next chapter (`callout` of type `next`).
+- **Period architecture**: do not show pieces before they exist; when migrating, the old piece leaves (or becomes `dim`/`ghost`) in the migration step.
+- **Approximate dates are fine** ("Mar 2025"), invented ones are not. If the month is inferred from git, say so.
+- **People**: prefer "the team decided"; cite names only if the source is public within the team and the person agrees.
+- **Fidelity**: every claim must come from a source in the dossier or from the code. Agent sessions record ideas that were discussed, not necessarily what was done. Confirm in git/code.

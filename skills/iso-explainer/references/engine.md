@@ -1,64 +1,64 @@
-# Motor: como funciona, como estender, como publicar
+# Engine: how it works, how to extend it, how to publish
 
-## Arquitetura
+## Architecture
 
 ```
-curso.json ──scripts/lib/resolve.mjs──▶ curso resolvido (cenas completas por passo)
+course.json ──scripts/lib/resolve.mjs──▶ resolved course (complete scenes per step)
                                               │
-scripts/build.mjs ── empacota icons.js + engine.js + app.js (IIFEs) + styles.css + fontes ──▶ index.html
+scripts/build.mjs ── bundles icons.js + engine.js + app.js (IIFEs) + styles.css + fonts ──▶ index.html
 ```
 
-- `engine.js` — tudo que é palco. Puro SVG gerado como string, sem dependências.
-  - `iso(x,y,z)` projeção; `prism()` caixa arredondada (silhueta hexagonal, topo, lateral, brilho, bisel); `roundPoly`/`roundLine` cantos arredondados; `clipStart/clipEnd` recortam links no contorno das entidades.
-  - `RENDER[type](e) → { body, over, poly, boxes, bounds }`: `body` vai na camada ordenada por profundidade, `over` (pílulas/rótulos) sempre por cima, `poly` recorta links, `boxes` são obstáculos precisos para rótulos, `bounds` alimenta a câmera.
-  - `Stage`: camadas `floor → links → packets → ents → over → hud`.
-    - `frame(scenes)` pré-calcula o plano de câmera de cada passo em sequência (estabilidade).
-    - `goTo(scene)` faz o diff: **sai** (420 ms, afunda e some) → **move** (820 ms, interpola todo campo numérico; tags/rótulos fazem crossfade) → **entra** (680 ms, cai com easing *back*, escalonado 130 ms em ordem de profundidade) → links se desenham (560 ms, `stroke-dashoffset`) → câmera interpola junto → ao assentar: fluxos começam e entidades novas/alteradas ganham halo.
-    - `layoutOf` + `planFor`: limites da cena (entidades + amostras dos links + rótulos), escolha de canto para o `panel`, posicionamento de rótulos por custo, zoom em passos de 0.05.
-    - `tick` (rAF): câmera, tweens, ordenação de profundidade, links, pacotes (`getPointAtLength` no path), efeitos.
-    - Gestos: Ctrl/⌘+roda, duplo clique/toque, arrastar com zoom, pinça, swipe (`onSwipe`).
-- `app.js` — shell: lê `window.__COURSE__`, monta a página, rotas `#/licao/passo` (1-based), progresso/tema/voz no `localStorage` (`isx:<meta.id>:*`), HUD, timeline, guia, busca, atalhos.
+- `engine.js` — everything stage-related. Pure SVG generated as strings, no dependencies.
+  - `iso(x,y,z)` projection; `prism()` rounded box (hexagonal silhouette, top, side, highlight, bevel); `roundPoly`/`roundLine` rounded corners; `clipStart/clipEnd` clip links at the entity outline.
+  - `RENDER[type](e) → { body, over, poly, boxes, bounds }`: `body` goes into the depth-sorted layer, `over` (pills/labels) always on top, `poly` clips links, `boxes` are precise obstacles for labels, `bounds` feeds the camera.
+  - `Stage`: layers `floor → links → packets → ents → over → hud`.
+    - `frame(scenes)` precomputes the camera plan of each step in sequence (stability).
+    - `goTo(scene)` does the diff: **exit** (420 ms, sinks and fades) → **move** (820 ms, interpolates every numeric field; tags/labels crossfade) → **enter** (680 ms, drops in with *back* easing, staggered 130 ms in depth order) → links draw themselves (560 ms, `stroke-dashoffset`) → camera interpolates along → on settling: flows start and new/changed entities get a halo.
+    - `layoutOf` + `planFor`: scene bounds (entities + link samples + labels), corner choice for the `panel`, cost-based label placement, zoom in steps of 0.05.
+    - `tick` (rAF): camera, tweens, depth sorting, links, packets (`getPointAtLength` on the path), effects.
+    - Gestures: Ctrl/⌘+wheel, double click/tap, drag with zoom, pinch, swipe (`onSwipe`).
+- `app.js` — shell: reads `window.__COURSE__`, builds the page, routes `#/lesson/step` (1-based), progress/theme/voice in `localStorage` (`isx:<meta.id>:*`), HUD, timeline, guide, search, shortcuts.
 
-Movimento reduzido (`prefers-reduced-motion`): transições instantâneas e metade do tráfego.
+Reduced motion (`prefers-reduced-motion`): instant transitions and half the traffic.
 
-## Gancho de automação
+## Automation hook
 
-`window.__isx = { stage, go(lessonId, stepIndex), replay(), course, state }` — `state.animating` diz se a transição terminou. Útil para gravar vídeo/GIF (Playwright `recordVideo` + `go` em sequência), testes e embutir num site (`<iframe src="index.html#/licao/3">`).
+`window.__isx = { stage, go(lessonId, stepIndex), replay(), course, state }` — `state.animating` says whether the transition has finished. Useful for recording video/GIF (Playwright `recordVideo` + `go` in sequence), tests and embedding in a site (`<iframe src="index.html#/lesson/3">`).
 
-## Estender
+## Extending
 
-**Nova entidade**: escreva `renderX(e)` em `engine.js` devolvendo `{ body, over, poly, boxes, bounds }` (use `iso`, `prism`, `paintPrism`, `pill`, `boxOf`), registre em `RENDER`, `DEFAULTS` (todo campo animável precisa de padrão numérico), `footprint`/`centerOf` se a forma não for quadrada, `ENTER_FROM`/`EXIT_TO` se quiser outra entrada, e adicione o tipo em `ENTITY_TYPES` no `resolve.mjs`.
+**New entity**: write `renderX(e)` in `engine.js` returning `{ body, over, poly, boxes, bounds }` (use `iso`, `prism`, `paintPrism`, `pill`, `boxOf`), register it in `RENDER`, `DEFAULTS` (every animatable field needs a numeric default), `footprint`/`centerOf` if the shape is not square, `ENTER_FROM`/`EXIT_TO` if you want a different entrance, and add the type to `ENTITY_TYPES` in `resolve.mjs`.
 
-**Novo tipo de pacote**: forma em `Stage.launch`, cores em `styles.css` (`.pkt--x`, `.pkt--x.pkt--back`, `.lg--x`), velocidade opcional em `KIND_SPEED`, rótulo em `STRINGS` (app.js) e em `PACKET_KINDS` (resolve.mjs).
+**New packet type**: shape in `Stage.launch`, colors in `styles.css` (`.pkt--x`, `.pkt--x.pkt--back`, `.lg--x`), optional speed in `KIND_SPEED`, label in `STRINGS` (app.js) and in `PACKET_KINDS` (resolve.mjs).
 
-**Novo formato de métrica**: `fmtMetric` em `app.js`.
+**New metric format**: `fmtMetric` in `app.js`.
 
-**Novo idioma**: copie o bloco `pt-BR` de `STRINGS`, traduza (inclusive `metricLabels`) e use `meta.locale`.
+**New language**: copy the `en` block of `STRINGS`, translate it (including `metricLabels`) and use `meta.locale`.
 
-**Novo estilo de link**: `.link--x` no CSS, marcador em `updateLinks`, nome em `LINK_STYLES`.
+**New link style**: `.link--x` in the CSS, marker in `updateLinks`, name in `LINK_STYLES`.
 
-Mantenha cores novas do SVG em hex minúsculo para herdarem o tema escuro.
+Keep new SVG colors in lowercase hex so they inherit the dark theme.
 
-## Gerar cursos com código
+## Generating courses with code
 
-Um `.mjs` pode exportar o curso montado por funções (útil para N servidores, anéis, grades):
+An `.mjs` can export the course assembled by functions (useful for N servers, rings, grids):
 ```js
 const server = (i) => ({ type: 'block', x: 6, y: -2 + i * 8, s: 3.6, label: [`API ${i + 1}`] });
 export default { meta: {...}, modules: [...], lessons: [{ ..., steps: [{ ..., scene: { entities: Object.fromEntries([0,1,2].map(i => [`api${i}`, server(i)])) } }] }] };
 ```
-`node scripts/build.mjs curso.mjs`.
+`node scripts/build.mjs course.mjs`.
 
 ## Deploy
 
-O build gera um HTML único, sem requisições externas (com `--fonts inline`, padrão).
-- **Vercel**: pasta com `index.html` → `npx vercel deploy --prod` (ou arraste a pasta no painel). Para cache longo, nada a configurar.
-- **Netlify**: arraste para app.netlify.com/drop uma pasta só com o `index.html` (não a `.iso-explainer/<id>/` inteira, que leva `course.json` e `shots/`).
-- **GitHub Pages**: commit de `index.html` em `docs/` ou na branch `gh-pages`.
-- **Artifact / anexo**: o arquivo já é autocontido; abra direto do disco.
-- `--fonts google` gera um HTML ~110 KB menor que baixa a fonte do Google Fonts; `--fonts none` usa a monoespaçada do sistema.
+The build produces a single HTML file with no external requests (with `--fonts inline`, the default).
+- **Vercel**: folder with `index.html` → `npx vercel deploy --prod` (or drag the folder into the dashboard). For long caching, nothing to configure.
+- **Netlify**: drag to app.netlify.com/drop a folder containing only `index.html` (not the whole `.iso-explainer/<id>/`, which carries `course.json` and `shots/`).
+- **GitHub Pages**: commit `index.html` to `docs/` or to the `gh-pages` branch.
+- **Artifact / attachment**: the file is already self-contained; open it straight from disk.
+- `--fonts google` produces an HTML ~110 KB smaller that downloads the font from Google Fonts; `--fonts none` uses the system monospace.
 
-Imagem de compartilhamento: gere a captura com `snapshot.mjs --step N --viewport desktop` (1440×900), recorte para 1200×630 em qualquer editor e aponte `meta.ogImage` para a URL pública.
+Share image: generate the capture with `snapshot.mjs --step N --viewport desktop` (1440×900), crop to 1200×630 in any editor and point `meta.ogImage` at the public URL.
 
-## Licenças de terceiros
+## Third-party licenses
 
-Ícones: Lucide (ISC) — `assets/runtime/LUCIDE-LICENSE.txt`. Fonte: JetBrains Mono (SIL OFL 1.1) — `assets/fonts/OFL.txt`. O motor e o shell são código original desta skill.
+Icons: Lucide (ISC) — `assets/runtime/LUCIDE-LICENSE.txt`. Font: JetBrains Mono (SIL OFL 1.1) — `assets/fonts/OFL.txt`. The engine and shell are original code of this skill.

@@ -1,23 +1,24 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>iso-explainer · diagramas isométricos animados para agentes de IA</title>
-<meta name="description" content="Skill para agentes de IA: diagramas isométricos animados passo a passo para cursos, tours de arquitetura e a história das decisões de um projeto. Um JSON vira um único HTML offline." />
+<title>iso-explainer · animated isometric diagrams for AI agents</title>
+<meta name="description" content="A skill for AI agents: animated, step-by-step isometric diagrams for courses, architecture tours and the story of a project's decisions. One JSON becomes one offline HTML file." />
 <link rel="canonical" href="https://actus7.github.io/iso-explainer/" />
+<link rel="alternate" hreflang="pt-BR" href="https://actus7.github.io/iso-explainer/pt-BR/" />
 <meta name="theme-color" content="#f4ebe0" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#211e1a" media="(prefers-color-scheme: dark)" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="iso-explainer" />
-<meta property="og:title" content="iso-explainer · diagramas isométricos animados" />
-<meta property="og:description" content="Uma skill para agentes de IA: sistemas, arquiteturas e decisões viram aulas isométricas animadas, passo a passo, em um único HTML." />
+<meta property="og:title" content="iso-explainer · animated isometric diagrams" />
+<meta property="og:description" content="A skill for AI agents: systems, architectures and decisions become animated, step-by-step isometric lessons in one HTML file." />
 <meta property="og:url" content="https://actus7.github.io/iso-explainer/" />
 <meta property="og:image" content="https://actus7.github.io/iso-explainer/img/og.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Tour isométrico animado da arquitetura de uma plataforma de pedidos" />
-<meta property="og:locale" content="pt_BR" />
+<meta property="og:image:alt" content="Animated isometric tour of an orders platform architecture" />
+<meta property="og:locale" content="en_US" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 29 10v12l-13 7-13-7V10z' fill='%23cfe3b2' stroke='%231d1b18' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M3 10l13 7 13-7M16 17v12' fill='none' stroke='%231d1b18' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -68,36 +69,37 @@
 <main class="wrap">
   <header>
     <h1>iso-<span>explainer</span></h1>
-    <nav aria-label="Projeto">
+    <nav aria-label="Project">
       <a class="btn primary" href="https://github.com/actus7/iso-explainer">GitHub</a>
       <a class="btn" href="https://www.npmjs.com/package/iso-explainer">npm</a>
       <a class="btn" href="https://github.com/actus7/iso-explainer/releases/latest">Release</a>
+      <a class="btn" href="pt-BR/" hreflang="pt-BR" lang="pt-BR">Português</a>
     </nav>
   </header>
-  <p class="lead">Uma skill para agentes de IA que transforma sistemas, arquiteturas e a história de um projeto em diagramas isométricos animados, passo a passo — de um JSON para um único HTML que funciona offline. Cada caixa é um objeto que faz o seu papel: a cancela do gateway sobe, a esteira da fila anda, a prensa do worker desce.</p>
+  <p class="lead">A skill for AI agents that turns systems, architectures and a project's history into animated, step-by-step isometric diagrams: from one JSON file to one HTML page that works offline. Every box is an object doing its job: the gateway's boom lifts, the queue's conveyor moves, the worker's press comes down.</p>
 
   <h2 class="section">Demos</h2>
   <section class="grid" aria-label="Demos">
-    <a class="plate" href="curso.html"><img src="img/curso.webp" width="960" height="600" alt="Aula interativa: escalando uma API com cache na frente do banco"><div><span class="tag t1">Curso</span><h3>Engenharia na Prática</h3><p>Escala, cache, réplicas, filas, idempotência e DLQ, uma peça por vez.</p></div></a>
-    <a class="plate" href="arquitetura.html"><img src="img/arquitetura.webp" width="960" height="600" alt="Tour da arquitetura de uma plataforma de pedidos"><div><span class="tag t2">Documentação</span><h3>Plataforma de Pedidos</h3><p>Tour da arquitetura com foco por fluxo. Clique nas caixas com lupa para ver por dentro.</p></div></a>
-    <a class="plate" href="historia.html"><img src="img/historia.webp" width="960" height="600" alt="Linha do tempo das decisões de arquitetura com registro de decisão" loading="lazy"><div><span class="tag t3">História</span><h3>Como chegamos aqui</h3><p>Cada decisão com contexto, alternativas descartadas, consequências e fontes.</p></div></a>
-    <a class="plate" href="catalogo.html"><img src="img/catalogo.webp" width="960" height="600" alt="Catálogo dos 24 objetos animados: gateway, fila, worker, controller, repositório e outros" loading="lazy"><div><span class="tag t4">Looks</span><h3>24 objetos, 24 papéis</h3><p>Do gateway ao controller: cada caixa mostra o que faz, e o agente pode escrever os seus.</p></div></a>
+    <a class="plate" href="course.html"><img src="img/course.webp" width="960" height="600" alt="Interactive lesson: scaling an API with a cache in front of the database"><div><span class="tag t1">Course</span><h3>Engineering in Practice</h3><p>Scaling, caching, replicas, queues, idempotency and DLQs, one piece at a time.</p></div></a>
+    <a class="plate" href="architecture.html"><img src="img/architecture.webp" width="960" height="600" alt="Architecture tour of an orders platform"><div><span class="tag t2">Docs</span><h3>Orders Platform</h3><p>An architecture tour, one flow at a time. Click the boxes with a magnifier to look inside.</p></div></a>
+    <a class="plate" href="story.html"><img src="img/story.webp" width="960" height="600" alt="Timeline of architecture decisions with a decision record" loading="lazy"><div><span class="tag t3">Story</span><h3>How we got here</h3><p>Every decision with its context, the alternatives turned down, consequences and sources.</p></div></a>
+    <a class="plate" href="catalog.html"><img src="img/catalog.webp" width="960" height="600" alt="Catalogue of the 24 animated objects: gateway, queue, worker, controller, repository and more" loading="lazy"><div><span class="tag t4">Looks</span><h3>24 objects, 24 roles</h3><p>From the gateway to the controller: every box shows what it does, and the agent can write its own.</p></div></a>
   </section>
 
-  <h2 class="section">Como funciona</h2>
+  <h2 class="section">How it works</h2>
   <ol class="steps">
-    <li><b>Você pede ao agente.</b> “Faça um tour da arquitetura deste repositório” ou “uma aula de 8 passos sobre filas”. Ele lê o código antes de desenhar.</li>
-    <li><b>O agente escreve um JSON tipado.</b> Entidades, links, fluxos de pacotes e o texto de cada passo; o validador aponta erros e problemas de geometria.</li>
-    <li><b>Um compilador gera um HTML.</b> Motor, fontes e ícones embutidos, auditado por screenshots em celular, tablet e desktop, nos dois temas.</li>
+    <li><b>You ask your agent.</b> "Give me an architecture tour of this repo" or "an 8-step lesson on queues". It reads the code before drawing.</li>
+    <li><b>The agent writes one typed JSON file.</b> Entities, links, packet flows and the text of each step; the validator points out errors and geometry problems.</li>
+    <li><b>A compiler emits one HTML file.</b> Engine, fonts and icons inlined, audited with screenshots on phone, tablet and desktop, in both themes.</li>
   </ol>
 
-  <h2 class="section">Instalar</h2>
+  <h2 class="section">Install</h2>
   <section class="install">
-    <div class="box"><h3>Claude Code</h3><pre>npx iso-explainer install</pre><p>Ou, para Codex, Cursor, OpenCode, Gemini CLI e outros: <code>npx skills add actus7/iso-explainer -g</code></p></div>
-    <div class="box"><h3>claude.ai</h3><pre>Personalizar → Skills → + → Enviar skill</pre><p>Use o <a href="https://github.com/actus7/iso-explainer/releases/latest">iso-explainer.zip da última release</a>.</p></div>
+    <div class="box"><h3>Claude Code</h3><pre>npx iso-explainer install</pre><p>Or, for Codex, Cursor, OpenCode, Gemini CLI and others: <code>npx skills add actus7/iso-explainer -g</code></p></div>
+    <div class="box"><h3>claude.ai</h3><pre>Customize → Skills → + → Upload skill</pre><p>Use the <a href="https://github.com/actus7/iso-explainer/releases/latest">iso-explainer.zip from the latest release</a>.</p></div>
   </section>
 
-  <footer>MIT · <a href="https://github.com/actus7/iso-explainer">github.com/actus7/iso-explainer</a> · exemplos fictícios · interface em português, inglês e espanhol</footer>
+  <footer>MIT · <a href="https://github.com/actus7/iso-explainer">github.com/actus7/iso-explainer</a> · fictional examples · the agent writes each explainer in the language you talk to it in; the page UI ships in English, Portuguese and Spanish</footer>
 </main>
 </body>
 </html>

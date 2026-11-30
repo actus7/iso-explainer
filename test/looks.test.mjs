@@ -78,7 +78,7 @@ test('glyphs of code layers pick the new looks', () => {
 
 // ── looks written for one course ──
 const STARTER = path.join(PKG, 'skills', 'iso-explainer', 'assets', 'templates', 'starter.course.json');
-const EXAMPLE_LOOK = path.join(PKG, 'skills', 'iso-explainer', 'examples', 'looks', 'impressora.mjs');
+const EXAMPLE_LOOK = path.join(PKG, 'skills', 'iso-explainer', 'examples', 'looks', 'printer.mjs');
 function customCourse(name, lookSource) {
   const dir = fs.mkdtempSync(path.join(tmp, 'custom-'));
   fs.writeFileSync(path.join(dir, 'look.mjs'), lookSource);
@@ -91,7 +91,7 @@ function customCourse(name, lookSource) {
 const runCli = (...a) => { try { return { status: 0, out: execFileSync(process.execPath, [CLI, ...a], { encoding: 'utf8', stdio: 'pipe' }) }; } catch (e) { return { status: e.status, out: String(e.stdout) + String(e.stderr) }; } };
 
 test('a course look is test-drawn by validate and inlined by build', () => {
-  const file = customCourse('impressora', fs.readFileSync(EXAMPLE_LOOK, 'utf8'));
+  const file = customCourse('printer', fs.readFileSync(EXAMPLE_LOOK, 'utf8'));
   assert.equal(runCli('validate', file).status, 0);
   const out = path.join(path.dirname(file), 'out.html');
   assert.equal(runCli('build', file, '-o', out).status, 0);
@@ -104,13 +104,13 @@ const BROKEN = [
   ['imports', `import x from './x.js';\nexport default () => ({ looks: {} });`, /no imports/],
   ['no looks', 'export default () => ({ looks: {} });', /at least one look/],
   ['a built-in name', `export default ({ core }) => ({ looks: { gateway: { build: () => ({}) } } });`, /"gateway" already exists/],
-  ['a throwing build', `export default () => ({ looks: { quebra: { build() { throw new Error('boom'); }, state: () => ({}) } } });`, /looks\.quebra: threw while drawing: boom/],
-  ['NaN geometry', `export default ({ kit, core }) => ({ looks: { torto: { build(e, P, pal) { const r = core.rig(e, P, pal); return { env: core.env(r.hx, r.hy, 10), layers: [r.base, '<path d="MNaN"/>'] }; }, state: () => ({}) } } });`, /draws NaN/],
-  ['script in the SVG', `export default ({ kit, core }) => ({ looks: { mau: { build(e, P, pal) { const r = core.rig(e, P, pal); return { env: core.env(r.hx, r.hy, 10), layers: [r.base, '<g onclick="x()"/>'] }; }, state: () => ({}) } } });`, /event handlers/],
+  ['a throwing build', `export default () => ({ looks: { broken: { build() { throw new Error('boom'); }, state: () => ({}) } } });`, /looks\.broken: threw while drawing: boom/],
+  ['NaN geometry', `export default ({ kit, core }) => ({ looks: { crooked: { build(e, P, pal) { const r = core.rig(e, P, pal); return { env: core.env(r.hx, r.hy, 10), layers: [r.base, '<path d="MNaN"/>'] }; }, state: () => ({}) } } });`, /draws NaN/],
+  ['script in the SVG', `export default ({ kit, core }) => ({ looks: { shady: { build(e, P, pal) { const r = core.rig(e, P, pal); return { env: core.env(r.hx, r.hy, 10), layers: [r.base, '<g onclick="x()"/>'] }; }, state: () => ({}) } } });`, /event handlers/],
 ];
 for (const [what, src, msg] of BROKEN) {
   test(`validate rejects a course look with ${what}`, () => {
-    const name = (src.match(/looks: \{ (\w+):/) || [, 'impressora'])[1];
+    const name = (src.match(/looks: \{ (\w+):/) || [, 'printer'])[1];
     const r = runCli('validate', customCourse(name, src));
     assert.equal(r.status, 1, r.out);
     assert.match(r.out, msg);

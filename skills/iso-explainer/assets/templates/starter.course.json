@@ -1,46 +1,46 @@
 {
   "meta": {
-    "id": "meu-curso",
-    "title": "Meu Curso Interativo",
-    "description": "Cada ideia é um diagrama animado que você percorre passo a passo.",
-    "locale": "pt-BR",
-    "brand": { "name": "Meu Curso", "highlight": "Curso" }
+    "id": "my-course",
+    "title": "My Interactive Course",
+    "description": "Each idea is an animated diagram you walk through step by step.",
+    "locale": "en",
+    "brand": { "name": "My Course", "highlight": "Course" }
   },
   "metricDefs": {
-    "tokens": { "label": "Tokens / pedido", "icon": "hash", "format": "number", "good": 3000, "warn": 8000 },
-    "accuracy": { "label": "Respostas corretas", "icon": "circle-check", "format": "percent", "higher": true, "good": 90, "warn": 70 }
+    "tokens": { "label": "Tokens / request", "icon": "hash", "format": "number", "good": 3000, "warn": 8000 },
+    "accuracy": { "label": "Correct answers", "icon": "circle-check", "format": "percent", "higher": true, "good": 90, "warn": 70 }
   },
   "glossary": {
-    "tool call": "Quando o modelo, em vez de responder, pede para a aplicação executar uma função e devolver o resultado."
+    "tool call": "When the model, instead of answering, asks the application to run a function and return the result."
   },
   "modules": [
-    { "id": "agentes", "title": "Agentes de IA", "color": "violet", "lessons": ["agente-ferramentas"] }
+    { "id": "agents", "title": "AI agents", "color": "violet", "lessons": ["tool-using-agent"] }
   ],
   "lessons": [
     {
-      "id": "agente-ferramentas",
-      "title": "Um agente que usa ferramentas",
-      "summary": "Por que o modelo sozinho erra preços — e como o loop de ferramentas resolve.",
+      "id": "tool-using-agent",
+      "title": "An agent that uses tools",
+      "summary": "Why the model alone gets prices wrong, and how the tool loop fixes it.",
       "minutes": 6,
       "level": "beginner",
       "metrics": ["latency", "tokens", "accuracy"],
       "legend": ["req", "res", "event"],
       "goals": [
-        { "text": "Por que o modelo inventa dados", "step": 0 },
-        { "text": "O que é uma tool call", "step": 1 },
-        { "text": "O loop pensar → agir → observar", "step": 2 },
-        { "text": "O custo de cada volta do loop", "step": 3 }
+        { "text": "Why the model makes up data", "step": 0 },
+        { "text": "What a tool call is", "step": 1 },
+        { "text": "The think → act → observe loop", "step": 2 },
+        { "text": "The cost of each loop turn", "step": 3 }
       ],
       "defs": {
         "entities": {
-          "user": { "type": "device", "label": "cliente" },
-          "app": { "type": "block", "color": "blue", "glyph": "workflow", "label": ["Orquestrador"] },
+          "user": { "type": "device", "label": "customer" },
+          "app": { "type": "block", "color": "blue", "glyph": "workflow", "label": ["Orchestrator"] },
           "llm": { "type": "block", "s": 3.6, "color": "gray", "glyph": "brain", "label": ["LLM"] },
-          "catalog": { "type": "db", "label": "catálogo" },
-          "ship": { "type": "block", "s": 3.4, "h": 38, "color": "green", "glyph": "truck", "look": "external", "label": ["Frete"], "sub": "API" }
+          "catalog": { "type": "db", "label": "catalog" },
+          "ship": { "type": "block", "s": 3.4, "h": 38, "color": "green", "glyph": "truck", "look": "external", "label": ["Shipping"], "sub": "API" }
         },
         "links": {
-          "ask": { "from": "user", "to": "app", "label": "quanto custa?" },
+          "ask": { "from": "user", "to": "app", "label": "how much?" },
           "think": { "from": "app", "to": "llm", "heads": "both" },
           "db": { "from": "app", "to": "catalog", "label": "get_price()", "heads": "both" },
           "fr": { "from": "app", "to": "ship", "label": "quote()", "heads": "both" }
@@ -48,31 +48,31 @@
       },
       "steps": [
         {
-          "short": "Sozinho",
+          "short": "Alone",
           "chapter": "problem",
-          "title": "O modelo responde de memória",
+          "title": "The model answers from memory",
           "body": [
-            "O cliente pergunta o preço de um produto. O orquestrador repassa a pergunta ao LLM, que responde com confiança — e com um preço que <b>não existe</b>.",
-            "O modelo só sabe o que viu no treino. Preço, estoque e frete mudam todo dia."
+            "The customer asks the price of a product. The orchestrator passes the question to the LLM, which answers with confidence, and with a price that <b>doesn't exist</b>.",
+            "The model only knows what it saw in training. Price, stock and shipping change every day."
           ],
-          "callout": { "kind": "warn", "text": "Um LLM sem acesso aos seus dados vai preencher a lacuna com algo plausível." },
+          "callout": { "kind": "warn", "text": "An LLM without access to your data will fill the gap with something plausible." },
           "metrics": { "latency": 1800, "tokens": 900, "accuracy": 41 },
           "scene": {
-            "entities": { "user": "user", "app": "app", "llm": { "use": "llm", "tags": [{ "text": "R$ 199 (inventado)", "tone": "red", "icon": "alert" }] } },
+            "entities": { "user": "user", "app": "app", "llm": { "use": "llm", "tags": [{ "text": "$199 (made up)", "tone": "red", "icon": "alert" }] } },
             "links": { "ask": "ask", "think": "think" },
             "flows": [{ "route": ["ask", "think"], "bounce": true, "hold": 0.8, "rate": 0.9 }]
           }
         },
         {
-          "short": "Ferramentas",
+          "short": "Tools",
           "chapter": "technique",
-          "title": "Dê ferramentas ao modelo",
+          "title": "Give the model tools",
           "body": [
-            "Descrevemos funções para o modelo: <code>get_price(sku)</code> e <code>quote(cep)</code>. Em vez de responder, ele devolve uma <span class=\"term\">tool call</span> pedindo que a aplicação execute uma delas.",
-            "O orquestrador executa, pega o resultado real e devolve ao modelo."
+            "We describe functions to the model: <code>get_price(sku)</code> and <code>quote(zip)</code>. Instead of answering, it returns a <span class=\"term\">tool call</span> asking the application to run one of them.",
+            "The orchestrator runs it, takes the real result and hands it back to the model."
           ],
-          "callout": { "kind": "insight", "text": "O modelo decide o que fazer; a sua aplicação é quem faz. Você controla o acesso." },
-          "changes": ["+ Catálogo (get_price)", "+ API de frete (quote)"],
+          "callout": { "kind": "insight", "text": "The model decides what to do; your application does it. You control access." },
+          "changes": ["+ Catalog (get_price)", "+ Shipping API (quote)"],
           "metrics": { "accuracy": 97, "tokens": 2400, "latency": 3100 },
           "scene": {
             "entities": { "llm": { "tags": [{ "text": "tool_call: get_price", "tone": "violet", "icon": "code" }] }, "catalog": "catalog", "ship": "ship" },
@@ -81,18 +81,18 @@
           }
         },
         {
-          "short": "O loop",
+          "short": "The loop",
           "chapter": "technique",
-          "title": "Pensar, agir, observar — e repetir",
+          "title": "Think, act, observe, and repeat",
           "body": [
-            "Uma pergunta pode precisar de várias ferramentas: primeiro o preço, depois o frete. O orquestrador fica num <b>loop</b>: chama o modelo, executa o que ele pedir, devolve o resultado, até o modelo dizer que terminou.",
-            "Observe a mensagem indo e voltando entre orquestrador, modelo e ferramentas."
+            "One question may need several tools: first the price, then the shipping. The orchestrator stays in a <b>loop</b>: it calls the model, runs what it asks for, returns the result, until the model says it is done.",
+            "Watch the message going back and forth between orchestrator, model and tools."
           ],
-          "callout": { "kind": "tip", "text": "Limite o número de voltas (ex.: 8) para um modelo confuso não entrar em loop infinito." },
-          "changes": ["~ Loop até a resposta final", "~ Duas ferramentas por pedido"],
+          "callout": { "kind": "tip", "text": "Cap the number of turns (e.g. 8) so a confused model can't loop forever." },
+          "changes": ["~ Loop until the final answer", "~ Two tools per request"],
           "metrics": { "latency": 4200, "tokens": 4100 },
           "scene": {
-            "entities": { "llm": { "tags": [{ "text": "volta 2 de 3", "tone": "violet", "icon": "repeat" }] } },
+            "entities": { "llm": { "tags": [{ "text": "turn 2 of 3", "tone": "violet", "icon": "repeat" }] } },
             "flows": [
               { "route": ["ask"], "bounce": true, "hold": 3.2, "rate": 0.5 },
               { "routes": [{ "path": ["think"] }, { "path": ["db"], "kind": "event" }, { "path": ["think"] }, { "path": ["fr"], "kind": "event" }], "bounce": true, "rate": 1.6 }
@@ -100,31 +100,31 @@
           }
         },
         {
-          "short": "Custo",
+          "short": "Cost",
           "chapter": "tradeoff",
-          "title": "Cada volta custa tempo e tokens",
+          "title": "Each turn costs time and tokens",
           "body": [
-            "Cada volta reenvia a conversa inteira ao modelo. Três voltas significam três chamadas e quase cinco vezes os tokens da resposta direta.",
-            "A latência também soma: o cliente espera mais de 4 segundos."
+            "Each turn resends the whole conversation to the model. Three turns mean three calls and almost five times the tokens of the direct answer.",
+            "Latency adds up too: the customer waits more than 4 seconds."
           ],
-          "callout": { "kind": "insight", "text": "Ferramentas trocam custo e latência por respostas corretas. Quase sempre vale — mas meça." },
+          "callout": { "kind": "insight", "text": "Tools trade cost and latency for correct answers. Almost always worth it, but measure." },
           "scene": {
             "entities": {
-              "card": { "type": "panel", "title": "Custo por pedido", "icon": "wallet", "lines": ["sem ferramentas    900 tok · 1,8 s", "com 3 voltas      4100 tok · 4,2 s", "= acerto 41% → 97%"] }
+              "card": { "type": "panel", "title": "Cost per request", "icon": "wallet", "lines": ["no tools       900 tok · 1.8 s", "with 3 turns  4100 tok · 4.2 s", "= accuracy 41% → 97%"] }
             }
           }
         },
         {
-          "short": "Resumo",
+          "short": "Recap",
           "chapter": "recap",
-          "title": "O desenho de um agente",
+          "title": "The shape of an agent",
           "body": [
-            "Modelo decide, aplicação executa, resultados voltam para o modelo — em loop, com limite de voltas.",
-            "O mesmo desenho serve para qualquer agente: busca, agenda, pagamentos, deploy."
+            "The model decides, the application executes, results go back to the model, in a loop with a turn limit.",
+            "The same design fits any agent: search, scheduling, payments, deploys."
           ],
           "scene": {
             "entities": {
-              "card": { "type": "panel", "title": "Checklist", "icon": "list-checks", "lines": ["= ferramentas com schema claro", "= a aplicação executa, não o modelo", "= limite de voltas e timeout", "# meça tokens e latência por pedido"] }
+              "card": { "type": "panel", "title": "Checklist", "icon": "list-checks", "lines": ["= tools with a clear schema", "= the application executes, not the model", "= turn limit and timeout", "# measure tokens and latency per request"] }
             }
           }
         }

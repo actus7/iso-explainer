@@ -1,56 +1,56 @@
-# Roteiro: como uma lição ensina
+# Script: how a lesson teaches
 
-A forma de lição que funciona: **um problema concreto que dói → uma peça de cada vez → o custo de cada peça → o desenho completo**. O leitor deve conseguir prever o próximo passo pelo anterior.
+The lesson shape that works: **a concrete problem that hurts → one piece at a time → the cost of each piece → the complete design**. The reader should be able to predict the next step from the previous one.
 
-## Arco padrão (6–12 passos)
+## Standard arc (6–12 steps)
 
-| # | Capítulo | O que acontece na cena | O texto faz |
+| # | Chapter | What happens in the scene | What the text does |
 |---|---|---|---|
-| 1 | `problem` / `setup` | O sistema mínimo funcionando (2–4 entidades) | Apresenta o cenário e o número que importa |
-| 2 | `problem` | O mesmo sistema sob pressão: `heat`, `cpu` alto, pacotes `slow`, `fail`, multidão maior | Mostra o sintoma, sem dar a solução |
-| 3–n | `technique` | **Uma** peça nova por passo (entra caindo e com destaque) | Explica a ideia e por que resolve |
-| … | `tradeoff` | O custo da peça: algo cai (`dead`), fica caro, fica desatualizado; `panel` com números | Torna o trade-off explícito |
-| … | `case` / `problem` | Um caso real que quebra a solução anterior | Motiva a próxima técnica |
-| n−1 | `solution` | A arquitetura que resolve tudo | Amarra |
-| n | `recap` | Cena final + `panel` resumo | Lista o que ficou; uma frase de transferência ("o mesmo desenho serve para…") |
+| 1 | `problem` / `setup` | The minimal working system (2–4 entities) | Introduces the scenario and the number that matters |
+| 2 | `problem` | The same system under pressure: `heat`, high `cpu`, `slow` packets, `fail`, a bigger crowd | Shows the symptom, without giving the solution |
+| 3–n | `technique` | **One** new piece per step (it drops in with a highlight) | Explains the idea and why it solves the problem |
+| … | `tradeoff` | The cost of the piece: something goes down (`dead`), gets expensive, goes stale; `panel` with numbers | Makes the trade-off explicit |
+| … | `case` / `problem` | A real case that breaks the previous solution | Motivates the next technique |
+| n−1 | `solution` | The architecture that solves everything | Ties it together |
+| n | `recap` | Final scene + summary `panel` | Lists what is left; one transfer sentence ("the same design works for…") |
 
-Variações: **antes/depois** (refatoração, migração — passos alternam estado antigo e novo), **incidente** (linha do tempo: tudo ok → falha → detecção → mitigação → correção → postmortem), **tour de fluxo** (cada passo avança o "cursor" do processo: só os links já percorridos ficam ativos, o resto `off`), **comparação** (mesma cena, duas estratégias em passos lado a lado, HUD mostra a diferença).
+Variations: **before/after** (refactoring, migration: steps alternate the old and new state), **incident** (timeline: all fine → failure → detection → mitigation → fix → postmortem), **flow tour** (each step advances the process "cursor": only the links already traveled stay active, the rest are `off`), **comparison** (same scene, two strategies in side-by-side steps, the HUD shows the difference).
 
-## Escrevendo cada passo
+## Writing each step
 
-- **Título** = a afirmação do passo, não o nome do componente. "Responda rápido, processe depois" > "Fila".
-- **Parágrafo 1** = o que mudou e por quê. **Parágrafo 2** = o que observar na cena ("Observe os pacotes…") ou a consequência.
-- Frases curtas, voz ativa, segunda pessoa quando ajudar. Termos novos em `<span class="term">` na primeira aparição (com definição no `glossary`). Comandos, rotas, nomes técnicos em `<code>`. Um número-chave em `<b>`.
-- **Callout**: `insight` (o princípio geral, a frase que a pessoa vai lembrar), `tip` (prática recomendada, heurística), `warn` (pegadinha, risco), `next` (gancho para o próximo passo/lição). No máximo um por passo; pule quando não acrescentar nada.
-- **changes**: 1–3 linhas, cada uma uma mudança verificável na cena ou no HUD (`~ Latência 1400 → 180 ms`).
-- **short**: um substantivo ou verbo curto ("Pico", "Cache", "DLQ", "Idempotência").
+- **Title** = the claim of the step, not the component name. "Answer fast, process later" > "Queue".
+- **Paragraph 1** = what changed and why. **Paragraph 2** = what to watch in the scene ("Notice the packets…") or the consequence.
+- Short sentences, active voice, second person when it helps. New terms in `<span class="term">` on first appearance (with a definition in `glossary`). Commands, routes and technical names in `<code>`. One key number in `<b>`.
+- **Callout**: `insight` (the general principle, the sentence the person will remember), `tip` (recommended practice, heuristic), `warn` (gotcha, risk), `next` (hook to the next step/lesson). At most one per step; skip it when it adds nothing.
+- **changes**: 1–3 lines, each a verifiable change in the scene or HUD (`~ Latency 1400 → 180 ms`).
+- **short**: a short noun or verb ("Spike", "Cache", "DLQ", "Idempotency").
 
-## Métricas que contam a história
+## Metrics that tell the story
 
-Escolha 3–5 que **mudam** ao longo da lição e cujo movimento é a lição:
-- performance: latência (p50/p99), vazão; confiabilidade: erros, perdidas, duplicadas, disponibilidade; custo: US$/mês, nº de servidores; filas: profundidade, idade da mensagem mais antiga; dados: taxa de acerto do cache, atraso da réplica.
-- Use `null` (—) antes de a métrica existir na história (ex.: taxa de acerto antes do cache).
-- Defina `good`/`warn` para que a cor do chip conte a história junto com o número.
-- Valores plausíveis e coerentes entre si (latência total = soma das partes; custo cresce com máquinas). Se citar um número no texto, ele deve bater com o HUD.
+Pick 3–5 that **change** during the lesson and whose movement is the lesson:
+- performance: latency (p50/p99), throughput; reliability: errors, lost, duplicated, availability; cost: USD/month, number of servers; queues: depth, age of the oldest message; data: cache hit rate, replica lag.
+- Use `null` (—) before the metric exists in the story (e.g. hit rate before the cache).
+- Set `good`/`warn` so the chip color tells the story along with the number.
+- Plausible values that agree with each other (total latency = sum of the parts; cost grows with machines). If you cite a number in the text, it must match the HUD.
 
-## Metas (`goals`)
+## Goals (`goals`)
 
-4–5 itens no formato "o que a pessoa vai saber", cada um apontando para o passo (0-based) em que é ensinado. Eles vão sendo marcados enquanto a pessoa avança — servem de mapa e de recompensa.
+4–5 items in the form "what the person will know", each pointing to the (0-based) step where it is taught. They get checked off as the person advances, so they work as a map and a reward.
 
-## Anti-padrões
+## Anti-patterns
 
-- Passo que adiciona 3 componentes de uma vez (o leitor não sabe para onde olhar).
-- Cena que não muda entre dois passos (então o texto devia estar num passo só).
-- Texto que descreve o diagrama em vez de explicar o porquê.
-- Fluxos sem significado (pacotes andando onde nada está sendo ensinado) — tráfego deve mostrar a mecânica do passo.
-- Métricas decorativas que nunca mudam.
-- Jargão sem `term`/glossário; siglas sem expandir na primeira vez.
-- Começar pela solução ("Hoje vamos aprender Kafka") em vez do problema que ela resolve.
+- A step that adds 3 components at once (the reader does not know where to look).
+- A scene that does not change between two steps (then the text should be in a single step).
+- Text that describes the diagram instead of explaining the why.
+- Meaningless flows (packets moving where nothing is being taught): traffic should show the mechanics of the step.
+- Decorative metrics that never change.
+- Jargon without `term`/glossary; acronyms not expanded on first use.
+- Starting with the solution ("Today we will learn Kafka") instead of the problem it solves.
 
-## Do repositório para a lição (quando o material é código)
+## From repository to lesson (when the material is code)
 
-1. Identifique o caminho principal (entrada → processamento → armazenamento → saída) lendo rotas/handlers, filas, clientes de banco, chamadas externas, `docker-compose`/IaC.
-2. Escolha a pergunta da lição (ex.: "o que acontece quando chega um pedido?").
-3. Mapeie cada componente real para uma entidade e cada chamada para um link; mantenha nomes reais nos rótulos.
-4. Roteirize a jornada de uma requisição/mensagem como passos; use `case` para falhas que o código trata (retries, timeouts, DLQ).
-5. Não desenhe o que não está no código; marque suposições no texto ("supondo 3 réplicas").
+1. Identify the main path (input → processing → storage → output) by reading routes/handlers, queues, database clients, external calls, `docker-compose`/IaC.
+2. Choose the lesson question (e.g. "what happens when an order arrives?").
+3. Map each real component to an entity and each call to a link; keep real names in the labels.
+4. Script the journey of a request/message as steps; use `case` for failures the code handles (retries, timeouts, DLQ).
+5. Do not draw what is not in the code; mark assumptions in the text ("assuming 3 replicas").

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>iso-explainer · diagramas isométricos animados para agentes de IA</title>
+<meta name="description" content="Skill para agentes de IA: diagramas isométricos animados passo a passo para cursos, tours de arquitetura e a história das decisões de um projeto. Um JSON vira um único HTML offline." />
+<link rel="canonical" href="https://actus7.github.io/iso-explainer/pt-BR/" />
+<link rel="alternate" hreflang="en" href="https://actus7.github.io/iso-explainer/" />
+<meta name="theme-color" content="#f4ebe0" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#211e1a" media="(prefers-color-scheme: dark)" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="iso-explainer" />
+<meta property="og:title" content="iso-explainer · diagramas isométricos animados" />
+<meta property="og:description" content="Uma skill para agentes de IA: sistemas, arquiteturas e decisões viram aulas isométricas animadas, passo a passo, em um único HTML." />
+<meta property="og:url" content="https://actus7.github.io/iso-explainer/pt-BR/" />
+<meta property="og:image" content="https://actus7.github.io/iso-explainer/img/og.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Tour isométrico animado da arquitetura de uma plataforma de pedidos" />
+<meta property="og:locale" content="pt_BR" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 29 10v12l-13 7-13-7V10z' fill='%23cfe3b2' stroke='%231d1b18' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M3 10l13 7 13-7M16 17v12' fill='none' stroke='%231d1b18' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  /* VOICE: technical notebook · IDEA: the skill's own paper-and-ink stage · PICTURE: the demos as framed plates
+     COLOUR/TYPE: warm paper #f4ebe0, ink #1d1b18, pastel accents; JetBrains Mono · LAYOUT: title strip, plates, how it works, install */
+  :root { --paper: #f4ebe0; --sheet: #f9f2e8; --ink: #1d1b18; --ink-2: #34302b; --muted: #635d55; --line: #ddd3c5; --green: #cfe3b2; --sand: #f6e6c9; --violet: #e7ddf5; --blue: #dbe8f7; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #211e1a; --sheet: #28241f; --ink: #efe6d6; --ink-2: #ddd3c2; --muted: #a3998b; --line: #4f473d; --green: #3f4c2b; --sand: #4a3d2a; --violet: #3e3152; --blue: #263a52; color-scheme: dark; } }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: clamp(28px, 5vw, 64px) max(4vw, 16px); }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; }
+  h1 { margin: 0; font-size: clamp(32px, 5vw, 50px); line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
+  h1 span { background: linear-gradient(transparent 58%, rgba(178,212,145,.85) 58%); }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { display: inline-block; padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 9px; background: var(--sheet); box-shadow: 2px 2px 0 var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+  .btn.primary { background: var(--green); }
+  .lead { max-width: 68ch; margin: 16px 0 0; color: var(--ink-2); }
+  h2.section { margin: 48px 0 0; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+  .plate { display: flex; flex-direction: column; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--sheet); box-shadow: 2px 3px 0 var(--ink); overflow: hidden; text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
+  .plate:hover { transform: translate(-1px, -2px); box-shadow: 3px 5px 0 var(--ink); }
+  .plate img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 30%; border-bottom: 1px solid var(--line); }
+  .plate div { padding: 14px 16px 16px; }
+  .tag { display: inline-block; padding: 1px 9px; border: 1.2px solid var(--ink); border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+  .t1 { background: var(--blue); } .t2 { background: var(--sand); } .t3 { background: var(--violet); } .t4 { background: var(--green); }
+  .plate h3 { margin: 10px 0 4px; font-size: 18px; line-height: 1.25; }
+  .plate p { margin: 0; color: var(--muted); font-size: 13px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); padding: 16px 18px; color: var(--muted); font-size: 13px; }
+  .steps li::before { content: counter(s, decimal-leading-zero); display: block; color: var(--ink); font-weight: 800; }
+  .steps b { color: var(--ink); }
+  .install { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .box { border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); padding: 16px 18px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+  pre { margin: 0; padding: 12px 14px; border: 1.3px solid var(--ink); border-radius: 8px; background: var(--paper); overflow-x: auto; font-size: 13.5px; }
+  .box p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  a { color: inherit; }
+  a:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 860px) { .grid, .install, .steps { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .plate { transition: none; } .plate:hover { transform: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>iso-<span>explainer</span></h1>
+    <nav aria-label="Projeto">
+      <a class="btn primary" href="https://github.com/actus7/iso-explainer">GitHub</a>
+      <a class="btn" href="https://www.npmjs.com/package/iso-explainer">npm</a>
+      <a class="btn" href="https://github.com/actus7/iso-explainer/releases/latest">Release</a>
+      <a class="btn" href="../" hreflang="en" lang="en">English</a>
+    </nav>
+  </header>
+  <p class="lead">Uma skill para agentes de IA que transforma sistemas, arquiteturas e a história de um projeto em diagramas isométricos animados, passo a passo — de um JSON para um único HTML que funciona offline. Cada caixa é um objeto que faz o seu papel: a cancela do gateway sobe, a esteira da fila anda, a prensa do worker desce.</p>
+
+  <h2 class="section">Demos</h2>
+  <section class="grid" aria-label="Demos">
+    <a class="plate" href="curso.html"><img src="../img/curso.webp" width="960" height="600" alt="Aula interativa: escalando uma API com cache na frente do banco"><div><span class="tag t1">Curso</span><h3>Engenharia na Prática</h3><p>Escala, cache, réplicas, filas, idempotência e DLQ, uma peça por vez.</p></div></a>
+    <a class="plate" href="arquitetura.html"><img src="../img/arquitetura.webp" width="960" height="600" alt="Tour da arquitetura de uma plataforma de pedidos"><div><span class="tag t2">Documentação</span><h3>Plataforma de Pedidos</h3><p>Tour da arquitetura com foco por fluxo. Clique nas caixas com lupa para ver por dentro.</p></div></a>
+    <a class="plate" href="historia.html"><img src="../img/historia.webp" width="960" height="600" alt="Linha do tempo das decisões de arquitetura com registro de decisão" loading="lazy"><div><span class="tag t3">História</span><h3>Como chegamos aqui</h3><p>Cada decisão com contexto, alternativas descartadas, consequências e fontes.</p></div></a>
+    <a class="plate" href="catalogo.html"><img src="../img/catalogo.webp" width="960" height="600" alt="Catálogo dos 24 objetos animados: gateway, fila, worker, controller, repositório e outros" loading="lazy"><div><span class="tag t4">Looks</span><h3>24 objetos, 24 papéis</h3><p>Do gateway ao controller: cada caixa mostra o que faz, e o agente pode escrever os seus.</p></div></a>
+  </section>
+
+  <h2 class="section">Como funciona</h2>
+  <ol class="steps">
+    <li><b>Você pede ao agente.</b> “Faça um tour da arquitetura deste repositório” ou “uma aula de 8 passos sobre filas”. Ele lê o código antes de desenhar.</li>
+    <li><b>O agente escreve um JSON tipado.</b> Entidades, links, fluxos de pacotes e o texto de cada passo; o validador aponta erros e problemas de geometria.</li>
+    <li><b>Um compilador gera um HTML.</b> Motor, fontes e ícones embutidos, auditado por screenshots em celular, tablet e desktop, nos dois temas.</li>
+  </ol>
+
+  <h2 class="section">Instalar</h2>
+  <section class="install">
+    <div class="box"><h3>Claude Code</h3><pre>npx iso-explainer install</pre><p>Ou, para Codex, Cursor, OpenCode, Gemini CLI e outros: <code>npx skills add actus7/iso-explainer -g</code></p></div>
+    <div class="box"><h3>claude.ai</h3><pre>Personalizar → Skills → + → Enviar skill</pre><p>Use o <a href="https://github.com/actus7/iso-explainer/releases/latest">iso-explainer.zip da última release</a>.</p></div>
+  </section>
+
+  <footer>MIT · <a href="https://github.com/actus7/iso-explainer">github.com/actus7/iso-explainer</a> · exemplos fictícios · a skill é em inglês e escreve no idioma em que você conversa com o agente · <a href="https://github.com/actus7/iso-explainer/tree/main/i18n/pt-BR">documentação em português</a></footer>
+</main>
+</body>
+</html>

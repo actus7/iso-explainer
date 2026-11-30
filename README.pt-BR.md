@@ -1,12 +1,12 @@
 # iso-explainer
 
-> 🇺🇸 [Read in English](README.md)
+> 🇺🇸 [Read in English](README.md) · a skill é em inglês; tradução da documentação e exemplos em português em [`i18n/pt-BR/`](i18n/pt-BR/README.md)
 
 **Skill para agentes de IA que transforma sistemas, arquiteturas e a história de um projeto em diagramas isométricos animados, passo a passo.** Cada caixa é uma pequena máquina que faz o seu papel: a cancela do gateway sobe a cada requisição, a esteira da fila leva as mensagens, a prensa do worker desce a cada job.
 
 O agente escreve um JSON tipado; um compilador gera **um único `index.html`** autocontido, que funciona offline e pode ser publicado em qualquer lugar.
 
-![Tour de arquitetura](docs/img/arquitetura.png)
+![Tour de arquitetura](docs/img/architecture.png)
 
 ## Instalar
 
@@ -35,24 +35,28 @@ Requer Node.js ≥ 18 para os scripts. Para a conferência visual (`snapshot`), 
 
 | Modo | Para quê | Demo |
 |---|---|---|
-| **Curso** | ensinar um conceito: problema → técnica → solução → trade-off | [Engenharia na Prática](https://actus7.github.io/iso-explainer/curso.html) |
-| **Documentação** (`mode: "docs"`) | mostrar como um sistema existente funciona, fluxo por fluxo, com foco no trecho de cada passo | [Plataforma de Pedidos: arquitetura](https://actus7.github.io/iso-explainer/arquitetura.html) |
-| **História** (`mode: "story"`) | contar por que o sistema é assim: cada decisão com contexto, alternativas descartadas, consequências e fontes (ADRs, RFCs, PRs, sessões de agentes) | [Plataforma de Pedidos: a história](https://actus7.github.io/iso-explainer/historia.html) |
+| **Curso** | ensinar um conceito: problema → técnica → solução → trade-off | [Engenharia na Prática](https://actus7.github.io/iso-explainer/pt-BR/curso.html) |
+| **Documentação** (`mode: "docs"`) | mostrar como um sistema existente funciona, fluxo por fluxo, com foco no trecho de cada passo | [Plataforma de Pedidos: arquitetura](https://actus7.github.io/iso-explainer/pt-BR/arquitetura.html) |
+| **História** (`mode: "story"`) | contar por que o sistema é assim: cada decisão com contexto, alternativas descartadas, consequências e fontes (ADRs, RFCs, PRs, sessões de agentes) | [Plataforma de Pedidos: a história](https://actus7.github.io/iso-explainer/pt-BR/historia.html) |
 
 ## Caixas que mostram o que fazem
 
 Os blocos são desenhados como **objetos cujo funcionamento é o papel do componente**, no estilo da skill [anatomy](https://github.com/wheresryan22/anatomy) (cujo kit, MIT, vem embutido): muitas peças pequenas e precisas, sombreamento em quatro tons, uma peça acesa que se move, movimento calmo guiado pela cena. São 24 looks. Infraestrutura: `gateway`, `queue`, `server`, `balancer`, `worker`, `database`, `cache`, `external`, `dlq`, `scheduler`, `llm`, `webhook`, `storage`, `search`, `auth`, `monitor`, `stream`, `config`. Dentro de um serviço: `controller`, `service`, `repository`, `validator`, `middleware`, `adapter` — abrir uma API mostra um balcão que carimba e uma bancada de engrenagens, não cubos. A caixa escolhe pelo ícone ou por `"look"`; `"look": "box"` mantém o cubo clássico.
 
-Se nenhum serve, **o agente escreve o próprio look** para o curso: um `.mjs` pequeno, sem imports, que recebe o kit de desenho (`"looks": ["./looks/impressora.mjs"]`). O `validate` carrega e desenha o look antes do build, e o build o embute — a página continua um arquivo único, offline. **[▶ Catálogo](https://actus7.github.io/iso-explainer/catalogo.html)**
+Se nenhum serve, **o agente escreve o próprio look** para o curso: um `.mjs` pequeno, sem imports, que recebe o kit de desenho (`"looks": ["./looks/impressora.mjs"]`). O `validate` carrega e desenha o look antes do build, e o build o embute — a página continua um arquivo único, offline. **[▶ Catálogo](https://actus7.github.io/iso-explainer/pt-BR/catalogo.html)**
 
-![O catálogo de looks](docs/img/catalogo.png)
+![O catálogo de looks](docs/img/catalog.png)
 
 Em qualquer modo, uma caixa pode ter **`inside`**: uma lupa aparece nela e, ao clicar, a câmera mergulha e abre a visão interna. Pode ser um mini-diagrama com passos próprios ou uma **figura de mecanismo** construída como objeto real (o token bucket é um tubo de fichas com dispensador e catraca), feita com `assets/figure/figure.mjs`. A figura segue o tema sem recarregar, `Esc` fecha de dentro dela, e `#/lição/passo/caixa` abre a visão direto.
 
 <p>
-<img src="docs/img/curso.png" width="49%" alt="Modo curso"> <img src="docs/img/historia.png" width="49%" alt="Modo história com registro de decisão">
+<img src="docs/img/course.png" width="49%" alt="Modo curso"> <img src="docs/img/story.png" width="49%" alt="Modo história com registro de decisão">
 </p>
-<p><img src="docs/img/inside.png" width="98%" alt="Visão interna de um componente"></p>
+<p><img src="docs/img/inside-view.png" width="98%" alt="Visão interna de um componente"></p>
+
+## Idioma
+
+A skill é escrita em inglês, mas o explainer sai **no idioma em que você conversa com o agente**: títulos, texto dos passos, rótulos, nomes das métricas e o glossário, com `meta.locale` correspondente. Peça outro idioma, ou o idioma da documentação do projeto, e ele segue o pedido. A interface da página (botões, linha do tempo, registros de decisão) já vem em português, inglês e espanhol; para outros idiomas, o agente traduz essas palavras em `meta.strings`.
 
 ## Como pedir ao agente
 

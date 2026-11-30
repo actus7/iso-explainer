@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Frame-time profile of the step 1 → 2 transition (and 2 s at rest) for an example, at 1× and 4× CPU.
-//   node scripts/browser-profile.mjs [example.json ...]   (default: catalogo-looks and arquitetura-pedidos)
+//   node scripts/browser-profile.mjs [example.json ...]   (default: looks-catalog and orders-architecture)
 // Prints the median over 3 runs of p50/p95 frame interval and frames over 33 ms. Compare runs on the same machine.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchChromium } from '../skills/iso-explainer/scripts/lib/browser.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'iso-explainer');
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['catalogo-looks.course.json', 'arquitetura-pedidos.docs.json'];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['looks-catalog.course.json', 'orders-architecture.docs.json'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isx-prof-'));
 const { browser, error } = await launchChromium();
 if (!browser) { console.error(error); process.exit(2); }
