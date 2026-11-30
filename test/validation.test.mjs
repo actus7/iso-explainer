@@ -75,3 +75,28 @@ test('a block the engine would draw as a plain cube warns; look "box" or a look-
   assert.deepEqual(warns((c) => { ents(c).ship.look = 'box'; }), []);
   assert.deepEqual(warns((c) => { delete ents(c).ship.look; ents(c).ship.glyph = 'credit-card'; }), []); // glyph → external
 });
+
+test('build writes .iso-explainer/<id>/index.html by default and asks about versioning until the folder is ignored', () => {
+  const proj = fs.mkdtempSync(path.join(tmp, 'proj-'));
+  const git = (...a) => spawnSync('git', a, { cwd: proj, encoding: 'utf8' });
+  if (git('init', '-q').status !== 0) return; // no git on this machine: the note is git-only
+  const build = (...a) => spawnSync(process.execPath, [CLI, 'build', ...a], { cwd: proj, encoding: 'utf8' });
+  const NOTE = /note: \.iso-explainer\/ is neither in \.gitignore nor versioned/;
+  // a course already in its folder builds beside itself
+  fs.mkdirSync(path.join(proj, '.iso-explainer', 'agentes'), { recursive: true });
+  fs.copyFileSync(STARTER, path.join(proj, '.iso-explainer', 'agentes', 'course.json'));
+  let r = build(path.join('.iso-explainer', 'agentes', 'course.json'));
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(proj, '.iso-explainer', 'agentes', 'index.html')));
+  assert.match(r.stdout, NOTE);
+  // a course anywhere else builds into .iso-explainer/<meta.id>/
+  fs.copyFileSync(STARTER, path.join(proj, 'c.json'));
+  fs.writeFileSync(path.join(proj, '.gitignore'), '.iso-explainer/\n');
+  r = build('c.json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(proj, '.iso-explainer', starter().meta.id, 'index.html')));
+  assert.doesNotMatch(r.stdout, NOTE);
+  // -o still wins
+  r = build('c.json', '-o', 'out/x.html');
+  assert.ok(fs.existsSync(path.join(proj, 'out', 'x.html')));
+});

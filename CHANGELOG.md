@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 — 2026-11-30
+
+Every explainer gets its own folder, and the agent asks before it lands in git.
+
+- **One folder per explainer: `.iso-explainer/<id>/`** at the project root holds `course.json`, `index.html` and `shots/`. `build` writes there by default: beside the course when it already sits in `.iso-explainer/<id>/`, otherwise in `./.iso-explainer/<meta.id>/` (`-o` still wins). `snapshot` writes `shots/` beside the page unless `--out` is given. Two courses no longer overwrite each other's `dist/index.html`.
+- `build` prints a note while `.iso-explainer/` is neither ignored nor tracked by git, and `SKILL.md` tells the agent to ask the user once whether to version it: no adds `.iso-explainer/` to `.gitignore`, yes keeps it and ignores only `shots/`.
+
 ## 1.4.0 — 2026-11-30
 
 The delivery audit is about 5× faster, and `validate` asks for the objects the skill already required.

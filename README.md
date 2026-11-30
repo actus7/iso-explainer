@@ -74,15 +74,29 @@ of the 2025 architecture decisions, citing ADRs, PRs and sessions.
 Use iso-explainer to build a lesson on why we need queues, in 8 steps.
 ```
 
+## Where the files go
+
+Each explainer gets its own folder at the project root, so nothing collides:
+
+```
+.iso-explainer/
+  checkout/
+    course.json    the source your agent writes
+    index.html     the page (build writes it here by default)
+    shots/         screenshots and report.json from the layout audit
+```
+
+`.iso-explainer/` stays out of git unless you want it versioned. The first time it is neither ignored nor tracked, the agent asks you: if you say no, it adds `.iso-explainer/` to `.gitignore`; if you say yes, you commit it and only `shots/` is ignored.
+
 ## CLI
 
 The skill's scripts also run standalone, with nothing installed:
 
 ```bash
 npx iso-explainer validate course.json                  # errors with JSON paths + geometry and text checks
-npx iso-explainer build course.json -o dist/index.html  # --fonts inline|google|none
-npx iso-explainer snapshot dist/index.html --viewport all --theme both   # per-step screenshots + layout audit
-npx iso-explainer harvest ./my-repo --out dossier       # ADRs, RFCs, git, agent sessions → redacted dossier
+npx iso-explainer build .iso-explainer/<id>/course.json   # → .iso-explainer/<id>/index.html (-o to override; --fonts inline|google|none)
+npx iso-explainer snapshot .iso-explainer/<id>/index.html --viewport all --theme both   # screenshots + layout audit → .iso-explainer/<id>/shots/
+npx iso-explainer harvest ./my-repo --out .iso-explainer/<id>/dossier   # ADRs, RFCs, git, agent sessions → redacted dossier
 ```
 
 Start from [`starter.course.json`](skills/iso-explainer/assets/templates/starter.course.json). The full schema is in [`references/schema.md`](skills/iso-explainer/references/schema.md).

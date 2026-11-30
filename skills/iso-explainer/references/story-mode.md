@@ -6,7 +6,7 @@ Ative com `"meta": { "mode": "story" }`. Exemplo: `examples/historia-pedidos.sto
 
 ## Fluxo de trabalho
 
-1. **Colete o material**: `node SKILL_DIR/scripts/harvest.mjs <repo> --out dossier` (opções abaixo). Leia `dossier.md` inteiro.
+1. **Colete o material**: `node SKILL_DIR/scripts/harvest.mjs <repo> --out .iso-explainer/<id>/dossier` (opções abaixo). Leia `dossier.md` inteiro.
 2. **Leia o que o dossiê aponta**: abra os ADRs/RFCs citados, os commits de infra (`git show <hash> --stat`), o código atual. O dossiê é índice e evidência, não verdade.
 3. **Monte a linha do tempo** em eras (capítulos = `lessons`): MVP, primeira crise, escala, confiabilidade, migração X… 3–6 passos por capítulo.
 4. **Para cada virada**, escreva o passo: o que doía (`incident`/`motivation`), o que se decidiu (`decision` com o registro), o que mudou (`consequence`). A cena muda junto: entra a peça nova, sai a antiga, `ghost` para o que foi cogitado e descartado.
@@ -17,7 +17,7 @@ Ative com `"meta": { "mode": "story" }`. Exemplo: `examples/historia-pedidos.sto
 ## O coletor (`scripts/harvest.mjs`)
 
 ```bash
-node scripts/harvest.mjs ../meu-projeto --out story/dossier                      # tudo, sessões auto-detectadas
+node scripts/harvest.mjs ../meu-projeto --out .iso-explainer/historia/dossier                     # tudo, sessões auto-detectadas
 node scripts/harvest.mjs ../meu-projeto --since 2025-01-01 --until 2025-12-31
 node scripts/harvest.mjs ../meu-projeto --sessions none                          # só docs + git
 node scripts/harvest.mjs ../meu-projeto --sessions ~/exports/chats,~/notas       # pastas extras (.jsonl/.json/.md)

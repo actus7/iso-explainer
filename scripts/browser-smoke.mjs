@@ -106,9 +106,10 @@ const BAD = { meta: { title: 'bad' }, metricDefs: { lat: { label: 'Latency', for
   { title: 'a', short: 'a', metrics: { lat: 10 }, scene: { entities: { a: { x: 0, y: 0, look: 'box', label: 'API', tags: ['a long pill here', 'another pill'] }, b: { x: 2, y: 1, look: 'box', label: 'DB', tags: ['one more long pill'] } }, links: { ab: { from: 'a', to: 'b', label: 'a long link label' } }, flows: [{ route: 'ab' }] } },
   { title: 'b', short: 'b', metrics: { lat: 9000 }, scene: { entities: { c: { x: -1, y: 1, look: 'box', label: 'C', tags: ['yet another'] } } } }] }] };
 function audit(file, ...flags) {
-  const html = path.join(tmp, `${path.basename(file)}.audit.html`), out = path.join(tmp, `${path.basename(file)}-shots`);
+  // no --out: the report must land in shots/ beside the page (the .iso-explainer/<id>/ layout)
+  const html = path.join(tmp, `audit-${path.basename(file)}`, 'index.html'), out = path.join(path.dirname(html), 'shots');
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build.mjs'), file, '-o', html, '--force'], { stdio: 'pipe' });
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'snapshot.mjs'), html, '--out', out, '--fast', ...flags], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'snapshot.mjs'), html, '--fast', ...flags], { encoding: 'utf8' });
   return { status: r.status, stdout: r.stdout, report: JSON.parse(fs.readFileSync(path.join(out, 'report.json'), 'utf8')) };
 }
 function auditChecks() {

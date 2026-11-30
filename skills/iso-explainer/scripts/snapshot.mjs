@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Visual QA: screenshot every step of a built course and audit the layout.
-//   node scripts/snapshot.mjs dist/index.html [--out shots] [--lesson id] [--step n]
+//   node scripts/snapshot.mjs .iso-explainer/<id>/index.html [--out dir, default: shots/ beside the page] [--lesson id] [--step n]
 //        [--viewport desktop|tablet|mobile|all] [--theme light|dark|both] [--wait 2700] [--insides] [--fast]
 // --insides also opens every drill-down (once per inside per lesson) and shoots it.
 // --fast shoots settled scenes without waiting for traffic: quick checks while authoring (deliver with the default).
@@ -19,7 +19,7 @@ const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] :
 const BOOL = new Set(['--insides', '--lenient', '--fast']); // flags without a value
 const file = args.find((a, i) => !a.startsWith('-') && !(args[i - 1]?.startsWith('-') && !BOOL.has(args[i - 1])));
 if (!file) { console.error('usage: node scripts/snapshot.mjs <built.html> [--out dir] [--lesson id] [--step n] [--viewport desktop|tablet|mobile|all] [--theme light|dark|both] [--insides] [--lenient] [--fast] [--wait ms]'); process.exit(2); }
-const out = path.resolve(opt('--out', 'shots'));
+const out = path.resolve(opt('--out') ?? path.join(path.dirname(path.resolve(file)), 'shots')); // default: shots/ beside the page
 const wait = +opt('--wait', 2700);
 const fast = args.includes('--fast'); // settled scenes only, no traffic wait: for quick checks while authoring
 const trafficWait = Math.max(600, wait - 2000);

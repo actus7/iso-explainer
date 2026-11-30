@@ -20,9 +20,9 @@ Usage:
   npx iso-explainer install --dir <path> install into <path>/iso-explainer (any agent's skills folder)
                             --force      overwrite an existing install
   npx iso-explainer validate course.json
-  npx iso-explainer build course.json -o dist/index.html
-  npx iso-explainer snapshot dist/index.html --out shots --viewport all --theme both
-  npx iso-explainer harvest <repo> --out dossier
+  npx iso-explainer build .iso-explainer/<id>/course.json      → .iso-explainer/<id>/index.html
+  npx iso-explainer snapshot .iso-explainer/<id>/index.html --viewport all --theme both   → shots/ beside it
+  npx iso-explainer harvest <repo> --out .iso-explainer/<id>/dossier
 
 Other agents (Codex, Cursor, Gemini CLI…): npx skills add actus7/iso-explainer
 `;

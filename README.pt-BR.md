@@ -70,6 +70,20 @@ das decisões de arquitetura de 2025, citando ADRs, PRs e sessões.
 Use iso-explainer para criar uma aula sobre por que precisamos de filas, com 8 passos.
 ```
 
+## Onde ficam os arquivos
+
+Cada explainer ganha a sua pasta na raiz do projeto, então nada colide:
+
+```
+.iso-explainer/
+  checkout/
+    course.json    a fonte que o agente escreve
+    index.html     a página (o build grava aqui por padrão)
+    shots/         capturas e report.json da auditoria de layout
+```
+
+`.iso-explainer/` fica fora do git, a menos que você queira versionar. Na primeira vez em que a pasta não está nem ignorada nem versionada, o agente pergunta: se você disser não, ele acrescenta `.iso-explainer/` ao `.gitignore`; se disser sim, você commita a pasta e só `shots/` fica ignorada.
+
 ## O que vem na skill
 
 ```

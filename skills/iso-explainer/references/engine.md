@@ -52,7 +52,7 @@ export default { meta: {...}, modules: [...], lessons: [{ ..., steps: [{ ..., sc
 
 O build gera um HTML único, sem requisições externas (com `--fonts inline`, padrão).
 - **Vercel**: pasta com `index.html` → `npx vercel deploy --prod` (ou arraste a pasta no painel). Para cache longo, nada a configurar.
-- **Netlify**: arraste a pasta `dist/` em app.netlify.com/drop.
+- **Netlify**: arraste para app.netlify.com/drop uma pasta só com o `index.html` (não a `.iso-explainer/<id>/` inteira, que leva `course.json` e `shots/`).
 - **GitHub Pages**: commit de `index.html` em `docs/` ou na branch `gh-pages`.
 - **Artifact / anexo**: o arquivo já é autocontido; abra direto do disco.
 - `--fonts google` gera um HTML ~110 KB menor que baixa a fonte do Google Fonts; `--fonts none` usa a monoespaçada do sistema.

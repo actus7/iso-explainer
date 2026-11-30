@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Compile a course (JSON or .mjs default export) into ONE self-contained HTML file.
-//   node scripts/build.mjs course.json [-o dist/index.html] [--fonts inline|google|none] [--force]
+//   node scripts/build.mjs course.json [-o out.html] [--fonts inline|google|none] [--force]
+// Default output: the explainer's own folder, .iso-explainer/<id>/index.html (see defaultOut).
 // Exit code 1 on validation errors (unless --force). Warnings are printed but never block.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checkCourse } from './lib/resolve.mjs';
 
@@ -15,13 +17,23 @@ const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : d; };
 const input = args.find((a, i) => !a.startsWith('-') && !['-o', '--fonts'].includes(args[i - 1]));
 if (!input) { console.error('usage: node scripts/build.mjs <course.json|course.mjs> [-o out.html] [--fonts inline|google|none] [--force]'); process.exit(2); }
-const outFile = path.resolve(opt('-o', path.join(path.dirname(input), 'dist', 'index.html')));
 const fontMode = opt('--fonts', 'inline');
 
 const { course, errors, warnings, customLooks = [] } = await checkCourse(input);
 for (const w of warnings) console.warn(`warn  ${w}`);
 for (const e of errors) console.error(`error ${e}`);
 if (errors.length && !args.includes('--force')) { console.error(`\n✗ ${errors.length} error(s). Fix them (or pass --force).`); process.exit(1); }
+
+// Every explainer lives in its own folder: .iso-explainer/<id>/{course.json, index.html, shots/}. A course
+// already in such a folder builds beside itself; any other course builds into ./.iso-explainer/<meta.id>/.
+const DIR = '.iso-explainer';
+function defaultOut() {
+  const dir = path.dirname(path.resolve(input));
+  if (path.basename(path.dirname(dir)) === DIR) return path.join(dir, 'index.html');
+  const id = String(course.meta?.id || 'course').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'course';
+  return path.resolve(DIR, id, 'index.html');
+}
+const outFile = path.resolve(opt('-o') ?? defaultOut());
 
 // ── bundle runtime: each file becomes an IIFE "module"; imports become destructuring ──
 function bundle(files) {
@@ -87,3 +99,15 @@ fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, html);
 const n = Object.values(course.lessons).reduce((a, l) => a + l.steps.length, 0);
 console.log(`✓ ${path.relative(process.cwd(), outFile)} · ${Object.keys(course.lessons).length} lesson(s), ${n} steps · ${(html.length / 1024).toFixed(0)} KB${warnings.length ? ` · ${warnings.length} warning(s)` : ''}`);
+
+// .iso-explainer/ stays out of git unless the user wants it versioned. While it is neither ignored nor
+// tracked, say so: the agent asks the user once (SKILL.md, step 7). Outside a git repo, nothing to ask.
+const parts = outFile.split(path.sep), at = parts.lastIndexOf(DIR);
+if (at > 0) {
+  const root = parts.slice(0, at + 1).join(path.sep);
+  const git = (...a) => spawnSync('git', a, { cwd: path.dirname(root), encoding: 'utf8' });
+  const ignored = git('check-ignore', '-q', root), tracked = git('ls-files', '--', root);
+  if (ignored.status === 1 && tracked.status === 0 && !tracked.stdout.trim()) {
+    console.log(`note: ${DIR}/ is neither in .gitignore nor versioned. Ask the user whether to version it. No: add "${DIR}/" to .gitignore. Yes: commit it and ignore "${DIR}/*/shots/" (audit screenshots).`);
+  }
+}
