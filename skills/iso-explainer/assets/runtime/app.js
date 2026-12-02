@@ -606,6 +606,7 @@ function openInside(id, ent, nested = false) {
 function showInside(data, trail) {
   const box = $('#inspect'), body = $('#inspect-body');
   box.hidden = false; requestAnimationFrame(() => box.classList.add('is-on'));
+  stage.suspended = true; // the dialog covers the main stage: no need to animate it underneath
   $('#inspect-of').textContent = trail.join(' / ');
   $('#inspect-title').textContent = data.title || trail.at(-1);
   body.className = `inspect__body inspect__body--${data.kind}`;
@@ -679,6 +680,7 @@ function closeInside(instant = false) {
   clearTimeout(insideOpenTimer); insideOpenTimer = null;
   if (!inspect && !pending) return;
   inspect?.stage?.destroy(); inspect = null;
+  stage.suspended = false;
   const box = $('#inspect'); box.classList.remove('is-on');
   const done = () => { if (!inspect) { box.hidden = true; $('#inspect-body').innerHTML = ''; } };
   instant ? done() : setTimeout(done, 240);

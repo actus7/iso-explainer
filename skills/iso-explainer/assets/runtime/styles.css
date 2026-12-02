@@ -190,6 +190,7 @@ kbd { font-family: var(--font); font-size: 10.5px; font-weight: 600; color: var(
 .link-label { pointer-events: none; }
 .link.is-dim { opacity: .22 !important; } .link-label.is-dim { opacity: .3 !important; }
 .ent, .layer-over > g { transition: opacity .45s ease; }
+.is-anim .ent, .is-anim .layer-over > g { transition: none; } /* the JS tween drives opacity frame by frame */
 .pkt { transition: opacity .25s; }
 .pkt circle, .pkt rect { fill: #f3b47f; stroke: var(--ink); stroke-width: 1.5px; }
 .pkt--req.pkt--back circle, .pkt--slow.pkt--back circle, .pkt--mine.pkt--back circle, .pkt--push circle, .pkt--ping.pkt--back circle, .pkt--res circle { fill: #9fd28f; }

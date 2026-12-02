@@ -214,6 +214,7 @@ kbd { font-family: var(--font); font-size: 10.5px; font-weight: 600; color: var(
 .link-label { pointer-events: none; }
 .link.is-dim { opacity: .22 !important; } .link-label.is-dim { opacity: .3 !important; }
 .ent, .layer-over > g { transition: opacity .45s ease; }
+.is-anim .ent, .is-anim .layer-over > g { transition: none; } /* the JS tween drives opacity frame by frame */
 .pkt { transition: opacity .25s; }
 .pkt circle, .pkt rect { fill: #f3b47f; stroke: var(--ink); stroke-width: 1.5px; }
 .pkt--req.pkt--back circle, .pkt--slow.pkt--back circle, .pkt--mine.pkt--back circle, .pkt--push circle, .pkt--ping.pkt--back circle, .pkt--res circle { fill: #9fd28f; }
@@ -2665,6 +2666,10 @@ const boxOf = (pts, pad = [0, 0, 0, 0]) => {
 };
 const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 const hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+// Length along a link's polyline: packets and the draw-in dash use it instead of getTotalLength /
+// getPointAtLength, which force a style/layout pass in the middle of every frame.
+const polyLen = (pts = []) => { let n = 0; for (let i = 0; i < pts.length - 1; i++) n += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); return n; };
+const pointAtLen = (pts, len, d) => pointAt(pts, len ? clamp01(d / len) : 0);
 function pointAt(pts, t) {
   const seg = []; let total = 0;
   for (let i = 0; i < pts.length - 1; i++) { const L = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(L); total += L; }
@@ -2792,18 +2797,22 @@ const DEFAULTS = {
 // A block drawn as a look: the object stands on a plinth in the block's colour; state overlays
 // (heat, dead, dim) and pills work as for plain blocks; the label moves to a plate below.
 const lookCache = new Map();
+const LOOK_SIZE = new Set(['s', 'd', 'w', 'r']);
 const lookKey = (name, e) => `${name}|${e.d ?? e.s ?? e.r * 2}|${e.w ?? e.s ?? e.r * 2}|${e.color}|${e.items ?? ''}`;
 function renderLook(e, name, se) {
   const L = LOOKS[name], d = e.d ?? e.s ?? e.r * 2, w = e.w ?? e.s ?? e.r * 2, key = lookKey(name, e);
+  if (lookCache.size > 300) lookCache.clear(); // ponytail: wholesale reset, an LRU if courses ever need more
   if (!lookCache.has(key)) lookCache.set(key, L.build(e, lookP([0, 0]), PALETTE[e.color] || PALETTE.blue));
   const built = lookCache.get(key), st = se ? (se.look?.name === name ? se.look : (se.look = { name, s: L.state() })) : { s: L.state() };
   const hx = d / 2, hy = w / 2, topPx = built.env.top * PX_PER_Z, lift = e.lift;
   const g = prism({ x0: e.x - hx, x1: e.x + hx, y0: e.y - hy, y1: e.y + hy, h: topPx, radius: 9 });
   const [ox, oy] = iso(e.x, e.y, 0);
   const layers = built.layers.map((l) => (typeof l === 'string' ? l : `<g data-live="${l.live}">${l.draw(st.s, e)}</g>`)).join('');
+  // live layers move on their own (stepLooks): leave them out of the key that decides a full redraw
+  const still = built.layers.map((l) => (typeof l === 'string' ? l : `<g data-live="${l.live}"/>`)).join('');
   const fade = 1 - e.dead * 0.5 - e.dim * 0.35;
   const X = iso(e.x, e.y, 0)[0];
-  const body = `<g opacity="${r2(e.opacity)}">
+  const wrap = (layers) => `<g opacity="${r2(e.opacity)}">
     ${shadowOf(g, topPx * 0.5, lift, 0.14)}
     <g transform="translate(0 ${r2(-lift)})">
       ${e.heat > 0.01 ? `<g class="pulse"><path d="${g.sil}" fill="#f0552f" opacity="${r2(e.heat * 0.55)}" filter="url(#glow)"/></g>` : ''}
@@ -2813,7 +2822,7 @@ function renderLook(e, name, se) {
       ${e.dim > 0.01 ? `<path d="${g.sil}" fill="#f4ebe0" opacity="${r2(e.dim * 0.5)}"/>` : ''}
       ${e.dead > 0.01 ? `<g opacity="${r2(e.dead)}" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"><path d="M${r2(X - 9)},${r2(g.ty - 10)} L${r2(X + 9)},${r2(g.ty + 8)} M${r2(X + 9)},${r2(g.ty - 10)} L${r2(X - 9)},${r2(g.ty + 8)}"/></g>` : ''}
     </g></g>`;
-  return { body, live: !!L.tick, ...plated(e, g, X, lift, name === 'database' ? { ...e, cpu: -1 } : e) }; // the database shows its level in the glass gauge
+  return { body: wrap(layers), key: L.tick ? wrap(still) : undefined, live: !!L.tick, ...plated(e, g, X, lift, name === 'database' ? { ...e, cpu: -1 } : e) }; // the database shows its level in the glass gauge
 }
 
 // Name plate under the object (looks, blocks wearing art): bold name in a pill, the sub line as quiet
@@ -3188,10 +3197,11 @@ class Stage {
     this.svg.innerHTML = `<defs class="defs-theme">${themed(defsSVG(this.gridPatternId))}</defs>
       <defs><radialGradient id="${fadeId}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#fff" stop-opacity=".92"/><stop offset=".78" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <mask id="${maskId}" maskUnits="userSpaceOnUse" x="-6000" y="-6000" width="12000" height="12000"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#${fadeId})"/></mask></defs>
-      <rect class="stage-grid" x="-6000" y="-6000" width="12000" height="12000" fill="url(#${this.gridPatternId})" mask="url(#${maskId})"/>
-      <g class="layer-floor"></g><g class="layer-links"></g><g class="layer-packets"></g><g class="layer-ents"></g><g class="layer-over"></g><g class="layer-hud"></g>`;
+      <g class="world"><rect class="stage-grid" x="-6000" y="-6000" width="12000" height="12000" fill="url(#${this.gridPatternId})" mask="url(#${maskId})"/>
+      <g class="layer-floor"></g><g class="layer-links"></g><g class="layer-packets"></g><g class="layer-ents"></g><g class="layer-over"></g></g><g class="layer-hud"></g>`;
     host.appendChild(this.svg);
     const q = (s) => this.svg.querySelector(s);
+    this.world = q('.world');
     this.L = { floor: q('.layer-floor'), links: q('.layer-links'), packets: q('.layer-packets'), ents: q('.layer-ents'), over: q('.layer-over'), hud: q('.layer-hud') };
     this.fadeGrad = q(`#${fadeId}`);
     this.defs = q('.defs-theme');
@@ -3214,10 +3224,18 @@ class Stage {
       if (other && !['zone', 'queue', 'panel'].includes(other.cur.type)) this.onPlainClick?.(other.id, other.cur);
     });
     this.svg.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' && ev.key !== ' ') return; const e = pick(ev); if (e) { ev.preventDefault(); ev.stopPropagation(); this.onInspect?.(e.id, e.cur); } });
-    const loop = (t) => { if (this.dead) return; this.tick(t); requestAnimationFrame(loop); };
+    // off-screen (scrolled away, or covered by an inside view: app.js sets suspended) the stage idles
+    this.io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([en]) => { this.offscreen = !en.isIntersecting; }) : null;
+    this.io?.observe(this.svg);
+    const loop = (t) => {
+      if (this.dead) return;
+      if ((this.offscreen || this.suspended) && !this.anim) this.last = t; else this.tick(t);
+      this.svg.classList.toggle('is-anim', !!this.anim);
+      requestAnimationFrame(loop);
+    };
     requestAnimationFrame(loop);
   }
-  destroy() { this.dead = true; this.ro.disconnect(); this.clear(); this.svg.remove(); }
+  destroy() { this.dead = true; this.ro.disconnect(); this.io?.disconnect(); this.clear(); this.svg.remove(); }
   // Zoom the camera into one entity (used before opening its inside view).
   focusOn(id, k = 2.4) {
     const e = this.ents.get(id); if (!e?.bounds) return;
@@ -3329,6 +3347,7 @@ class Stage {
   }
   measure() {
     const W = this.host.clientWidth; if (!W) return false;
+    this.pxW = W; // setCam runs every tween frame: reading clientWidth there forces a layout after each redraw
     this.hudScale = Math.min(1.12, Math.max(0.86, W / 780));
     const show = W >= 520;
     if (show !== this.showCards) { this.showCards = show; this.onCards?.(show); return true; }
@@ -3349,16 +3368,24 @@ class Stage {
     if (k >= 1) { this.blend = null; return t; }
     return { x: lerp(b.from.x, t.x, k), y: lerp(b.from.y, t.y, k), w: lerp(b.from.w, t.w, k), h: lerp(b.from.h, t.h, k) };
   }
-  setCam(c) {
+  // moving: a tween frame. The viewBox stays where the move began and the world group carries the
+  // camera as a transform; rewriting the viewBox every frame re-lays out the whole drawing (about 3x the
+  // style and layout cost). Any other call commits the camera to the viewBox.
+  setCam(c, moving = false) {
     this.cam = c;
-    const d = this.displayCam(c);
-    const pixelWidth = Math.max(1, this.host.clientWidth);
+    const d = this.displayCam(c), v = this.vb, cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+    this.fadeGrad.setAttribute('cx', r2(cx)); this.fadeGrad.setAttribute('cy', r2(cy)); this.fadeGrad.setAttribute('r', r2(d.w * 0.56));
+    this.fadeGrad.setAttribute('gradientTransform', `translate(${r2(cx)} ${r2(cy)}) scale(1 0.6) translate(${r2(-cx)} ${r2(-cy)})`);
+    if (moving && v) {
+      const k = v.w / d.w, tx = v.x + v.w / 2 - cx * k, ty = v.y + v.h / 2 - cy * k;
+      this.world.setAttribute('transform', `matrix(${k.toFixed(5)} 0 0 ${k.toFixed(5)} ${r2(tx)} ${r2(ty)})`);
+      return;
+    }
+    this.vb = d; this.world.removeAttribute('transform');
+    const pixelWidth = Math.max(1, this.pxW || this.host.clientWidth);
     this.svg.classList.toggle('is-magnified', pixelWidth > d.w);
     this.svg.setAttribute('viewBox', `${r2(d.x)} ${r2(d.y)} ${r2(d.w)} ${r2(d.h)}`);
     this.L.hud.setAttribute('transform', `translate(${r2(d.x)} ${r2(d.y)}) scale(${(d.w / pixelWidth).toFixed(5)})`);
-    const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
-    this.fadeGrad.setAttribute('cx', r2(cx)); this.fadeGrad.setAttribute('cy', r2(cy)); this.fadeGrad.setAttribute('r', r2(d.w * 0.56));
-    this.fadeGrad.setAttribute('gradientTransform', `translate(${r2(cx)} ${r2(cy)}) scale(1 0.6) translate(${r2(-cx)} ${r2(-cy)})`);
   }
   refit() {
     if (!this.scene) return;
@@ -3368,7 +3395,7 @@ class Stage {
     for (const s of list) { prev = this.planFor(s, prev); this.plans.set(s, prev); }
     const p = this.plan(this.scene);
     if (changed) { this.goTo(this.scene, { instant: true }); return; }
-    if (this.anim) this.anim.cam.to = p.cam; else this.setCam(p.cam);
+    if (this.anim) Object.assign(this.anim.cam, { to: p.cam, done: false }); else this.setCam(p.cam);
     for (const e of this.ents.values()) {
       if (e.cur.type !== 'panel' || !p.dock) continue;
       const d = { sx: p.dock.x, sy: p.dock.y, corner: p.dock.corner };
@@ -3556,15 +3583,25 @@ class Stage {
       e.overEl.innerHTML = `<g transform="translate(${r2(e.cur.sx || 0)} ${r2((e.cur.sy || 0) - (e.cur.lift || 0))}) scale(${r2(this.hudScale)})">${themed(p.over)}</g>`;
       e.poly = null; return;
     }
-    const r = RENDER[e.cur.type](e.cur, e);
+    // dim/heat tweens touch every entity at once: draw their overlays in 0.1 steps so most frames
+    // reuse the last body string (the group opacity below stays continuous)
+    const q = (v) => Math.round(v * 10) / 10, c = e.cur;
+    const r = RENDER[c.type](c.dim || c.heat ? { ...c, dim: q(c.dim || 0), heat: q(c.heat || 0) } : c, e);
     let over = r.over;
     const insp = !!e.cur.inside && !!r.poly;
     if (insp) { // magnifier badge on the right-top corner of the outline
       const tip = r.poly.reduce((a, p) => (p[0] > a[0] + 0.5 || (Math.abs(p[0] - a[0]) <= 0.5 && p[1] < a[1]) ? p : a), r.poly[0]);
       over += `<g class="inspect-badge" opacity="${r2(e.cur.opacity ?? 1)}" transform="translate(${r2(tip[0] - 2)} ${r2(tip[1] - 6)})"><circle class="inspect-badge__ring" r="11" fill="none" stroke="#5fae57" stroke-width="1"/><circle r="10" fill="#dcefd2" stroke="#66835c" stroke-width=".9"/>${iconSVG('zoom-in', 0, 0, 12, { stroke: 1.45, color: INK })}</g>`;
     }
-    e.el.innerHTML = themed(r.body); e.overEl.innerHTML = themed(over); e.poly = r.poly; e.bounds = r.bounds;
-    e.liveEls = r.live ? Object.fromEntries([...e.el.querySelectorAll('[data-live]')].map((n) => [n.dataset.live, n])) : null;
+    // skip identical writes: a tween often re-renders an unchanged body (label swaps, the last frame)
+    const dark = isDark();
+    const key = r.key ?? r.body;
+    if (key !== e.bodySrc || dark !== e.bodyDark) {
+      e.el.innerHTML = themed(r.body); e.bodySrc = key; e.bodyDark = dark;
+      e.liveEls = r.live ? Object.fromEntries([...e.el.querySelectorAll('[data-live]')].map((n) => [n.dataset.live, n])) : null;
+    }
+    if (over !== e.overSrc || dark !== e.overDark) { e.overEl.innerHTML = themed(over); e.overSrc = over; e.overDark = dark; }
+    e.poly = r.poly; e.bounds = r.bounds;
     if (insp !== !!e.insp) {
       e.insp = insp;
       for (const n of [e.el, e.overEl]) { n.classList.toggle('is-inspectable', insp); if (insp) { n.setAttribute('tabindex', '0'); n.setAttribute('role', 'button'); } else { n.removeAttribute('tabindex'); n.removeAttribute('role'); } }
@@ -3609,11 +3646,11 @@ class Stage {
       // geometry only changes when the endpoints move: skip the DOM write and the (layout-forcing) length query otherwise
       const d = roundLine(pts, 9);
       l.pts = pts;
-      if (d !== l.d) { l.d = d; l.el.setAttribute('d', d); l.len = l.el.getTotalLength(); }
+      if (d !== l.d) { l.d = d; l.el.setAttribute('d', d); l.len = polyLen(pts); }
       const style = s.style || 'solid', marker = style === 'off' ? 'url(#arrow-muted)' : style === 'cut' ? 'url(#arrow-red)' : 'url(#arrow)';
       const heads = l.draw > 0.97 && style !== 'beat';
-      l.el.setAttribute('marker-end', heads && s.heads !== 'none' ? marker : '');
-      l.el.setAttribute('marker-start', heads && s.heads === 'both' ? marker : '');
+      const mk = `${heads && s.heads !== 'none' ? marker : ''}|${heads && s.heads === 'both' ? marker : ''}`;
+      if (mk !== l.mk) { const [me, ms] = mk.split('|'); l.el.setAttribute('marker-end', me); l.el.setAttribute('marker-start', ms); l.mk = mk; }
       if (l.draw < 1 && style === 'solid') { l.el.style.strokeDasharray = `${r2(l.len)} ${r2(l.len)}`; l.el.style.strokeDashoffset = r2(l.len * (1 - l.draw)); l.el.style.opacity = 1; }
       else { l.el.style.strokeDasharray = ''; l.el.style.strokeDashoffset = ''; l.el.style.opacity = r2(l.opacity * (style === 'solid' ? 1 : clamp01(l.draw * 1.4))); }
       if (s.label) {
@@ -3674,12 +3711,12 @@ class Stage {
       const l = this.links.get(p.route[p.seg]);
       if (!l) { p.el.remove(); continue; }
       p.d += PKT_SPEED * p.speed * (KIND_SPEED[p.kind] || 1) * dt;
-      const len = l.len || l.el.getTotalLength(), style = l.spec.style || 'solid', heads = style === 'beat' ? 'none' : l.spec.heads;
+      const len = l.len || polyLen(l.pts), style = l.spec.style || 'solid', heads = style === 'beat' ? 'none' : l.spec.heads;
       let a = heads === 'both' ? 16 : 0, b = len - (heads === 'none' ? 0 : 16);
       if (b - a < 10) { a = 0; b = len; }
       const span = b - a;
       if (p.d >= span) {
-        const end = l.el.getPointAtLength(p.back ? a : b);
+        const end = pointAtLen(l.pts, len, p.back ? a : b);
         if (!p.back && Math.random() < (l.spec.fail || 0)) { this.burst(end.x, end.y, 'fail'); this.ping(l.spec.to, p.kind, true); p.el.remove(); continue; }
         if (!p.back) this.ping(l.spec.to, p.kind, false);
         if (!p.back && p.seg < p.route.length - 1) { p.seg++; p.d = 0; p.dwell = 0.16; p.el.style.opacity = 0; keep.push(p); continue; }
@@ -3687,7 +3724,7 @@ class Stage {
         if (p.back && p.seg > 0) { p.seg--; p.d = 0; p.dwell = 0.16; p.el.style.opacity = 0; keep.push(p); continue; }
         this.burst(end.x, end.y, 'ok'); p.el.remove(); continue;
       }
-      const pt = l.el.getPointAtLength(p.back ? b - p.d : a + p.d);
+      const pt = pointAtLen(l.pts, len, p.back ? b - p.d : a + p.d);
       p.el.setAttribute('transform', `translate(${r2(pt.x)} ${r2(pt.y)})`);
       keep.push(p);
     }
@@ -3716,7 +3753,8 @@ class Stage {
     const dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
     if (this.anim) {
       const c = this.anim.cam, k = EASE.inOut(clamp01((t - this.anim.start - c.delay) / c.dur));
-      this.setCam({ x: lerp(c.from.x, c.to.x, k), y: lerp(c.from.y, c.to.y, k), w: lerp(c.from.w, c.to.w, k), h: lerp(c.from.h, c.to.h, k) });
+      if (k < 1) this.setCam({ x: lerp(c.from.x, c.to.x, k), y: lerp(c.from.y, c.to.y, k), w: lerp(c.from.w, c.to.w, k), h: lerp(c.from.h, c.to.h, k) }, true);
+      else if (!c.done) { c.done = true; this.setCam(c.to); } // the move is over: commit it to the viewBox once
       let moved = false;
       for (const [id, e] of [...this.ents]) {
         const tw = e.tween; if (!tw) continue;
@@ -3725,9 +3763,11 @@ class Stage {
         tw.started = true;
         const p = clamp01(raw), s = tw.ease(p), cur = tw.remove || p >= 0.5 ? { ...tw.to } : { ...tw.from };
         if (!tw.remove && p < 0.5) cur.cpu = tw.from.cpu;
+        const look = tw.look ?? (tw.look = !!(lookOf(tw.to) || lookOf(tw.from)));
         for (const key in tw.to) {
           const a = tw.from[key], b = tw.to[key];
           if (typeof a !== 'number' || typeof b !== 'number' || (key === 'cpu' && (a < 0 || b < 0))) continue;
+          if (look && LOOK_SIZE.has(key)) continue; // a look is built per size: a fractional size per frame would rebuild it every frame
           cur[key] = lerp(a, b, key === 'lift' && tw.liftEase ? tw.liftEase(p) : (key === 'count' || key === 'n') && tw.countEase ? tw.countEase(p) : s);
         }
         const out = 1 - clamp01(p / 0.42), inn = clamp01((p - 0.55) / 0.4);
@@ -3752,7 +3792,7 @@ class Stage {
       if (t >= this.anim.end) { const a = this.anim; this.anim = null; this.updateLinks(true); this.settle(a); }
     }
     if (this.blend && !this.anim) this.setCam(this.cam);
-    if (!this.paused) { this.stepPackets(dt); this.stepLooks(dt); }
+    if (!this.paused) { this.stepPackets(dt); if (!this.anim) this.stepLooks(dt); } // ambient motion waits out the transition: the eye follows the move, and each frame stays cheaper
   }
 }
 
@@ -4366,6 +4406,7 @@ function openInside(id, ent, nested = false) {
 function showInside(data, trail) {
   const box = $('#inspect'), body = $('#inspect-body');
   box.hidden = false; requestAnimationFrame(() => box.classList.add('is-on'));
+  stage.suspended = true; // the dialog covers the main stage: no need to animate it underneath
   $('#inspect-of').textContent = trail.join(' / ');
   $('#inspect-title').textContent = data.title || trail.at(-1);
   body.className = `inspect__body inspect__body--${data.kind}`;
@@ -4439,6 +4480,7 @@ function closeInside(instant = false) {
   clearTimeout(insideOpenTimer); insideOpenTimer = null;
   if (!inspect && !pending) return;
   inspect?.stage?.destroy(); inspect = null;
+  stage.suspended = false;
   const box = $('#inspect'); box.classList.remove('is-on');
   const done = () => { if (!inspect) { box.hidden = true; $('#inspect-body').innerHTML = ''; } };
   instant ? done() : setTimeout(done, 240);
