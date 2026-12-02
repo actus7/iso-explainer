@@ -26,6 +26,15 @@ export const fromColRow = (col, row) => [col + row, col - row];
 // Affine maps for drawing flat 2D artwork onto planes (origin at iso(x,y,z)).
 const mapRightFace = (x, y, z) => { const [a, b] = iso(x, y, z); return `matrix(1 -0.5 0 1 ${a} ${b})`; }; // plane x=const: u→+y, v→down
 const mapTop = (x, y, z) => { const [a, b] = iso(x, y, z); return `matrix(1 -0.5 1 0.5 ${a} ${b})`; }; // floor: u→+y, v→+x
+// Course artwork (course.art, cleaned by scripts/lib/art.mjs): name → { vb: [x, y, w, h], svg }. app.js fills it.
+export const ART = {};
+// The art fitted, aspect kept, inside the block's front face (plane x = x1, from y0 to y1, z from 0 to h).
+function artOnFace(e, x1, y0, hy) {
+  const a = ART[e.art];
+  if (!a || !a.svg) return '';
+  const W = 28 * hy, H = e.h, pad = Math.max(5, Math.min(W, H) * 0.14); // u = 1px along +y, v = 1px down
+  return `<g class="art" transform="${mapRightFace(x1, y0, e.h)}"><svg x="${r2(pad)}" y="${r2(pad)}" width="${r2(W - 2 * pad)}" height="${r2(H - 2 * pad)}" viewBox="${a.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${a.svg}</svg></g>`;
+}
 const mapTopX = (x, y, z) => { const [a, b] = iso(x, y, z); return `matrix(1 0.5 -1 0.5 ${a} ${b})`; }; // floor: u→+x, v→-y
 
 /* ───────────────────────── colours ───────────────────────── */
@@ -289,8 +298,13 @@ function renderLook(e, name, se) {
       ${e.dim > 0.01 ? `<path d="${g.sil}" fill="#f4ebe0" opacity="${r2(e.dim * 0.5)}"/>` : ''}
       ${e.dead > 0.01 ? `<g opacity="${r2(e.dead)}" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"><path d="M${r2(X - 9)},${r2(g.ty - 10)} L${r2(X + 9)},${r2(g.ty + 8)} M${r2(X + 9)},${r2(g.ty - 10)} L${r2(X - 9)},${r2(g.ty + 8)}"/></g>` : ''}
     </g></g>`;
+  return { body, live: !!L.tick, ...plated(e, g, X, lift, name === 'database' ? { ...e, cpu: -1 } : e) }; // the database shows its level in the glass gauge
+}
+
+// Name plate under the object (looks, blocks wearing art): bold name in a pill, the sub line as quiet
+// text beneath it, pills stacked above (or below); returns the overlay, hit polygon, boxes and bounds.
+function plated(e, g, X, lift, pe = e) {
   const labels = Array.isArray(e.label) ? e.label : e.label ? [e.label] : [];
-  // name plate under the plinth: bold name in a pill, the sub line as quiet text beneath it
   const name1 = labels.join(' '), ly = g.Bd[1] - lift + 15, subW = e.sub ? textWidth(e.sub, 9.5, 600) : 0;
   let over = '';
   const boxes = [boxOf(g.outline.map(([x, y]) => [x, y - lift]))];
@@ -300,13 +314,11 @@ function renderLook(e, name, se) {
     boxes.push([X - half, ly - PILL_H / 2, X + half, ly + PILL_H / 2 + (e.sub ? 16 : 2)]);
   }
   const below = e.pills === 'below', y0 = below ? ly + 34 : g.T[1] - lift - 17;
-  const pe = name === 'database' ? { ...e, cpu: -1 } : e; // the database shows its level in the glass gauge
   const stk = pillStack(pe, X, y0, below);
   over = over || stk.svg ? `<g opacity="${r2(e.opacity)}">${over}${stk.svg}</g>` : '';
-  const poly = g.outline.map(([x, y]) => [x, y - lift]);
   const bottom = (name1 ? (e.sub ? 46 : 32) : 14) + (below ? stk.n * 26 : 0);
   return {
-    body, over, poly, live: !!L.tick,
+    over, poly: g.outline.map(([x, y]) => [x, y - lift]),
     boxes: [...boxes, ...stackRects(pe, X, y0, below)],
     bounds: widen(boxOf(g.outline, [8, below ? 8 : 8 + Math.max(stk.n, 1) * 26, 8, bottom]), X, Math.max(stackHalfWidth(pe), name1 ? Math.max(pillWidth(name1, 11), subW) / 2 : 0)),
   };
@@ -319,7 +331,8 @@ function renderBlock(e, se) {
   const g = prism({ x0: e.x - hx, x1: e.x + hx, y0: e.y - hy, y1: e.y + hy, h: e.h, radius: e.radius ?? 9 });
   const lift = e.lift, ty = g.ty;
   const X = (iso(e.x - hx, e.y + hy, e.h)[0] + iso(e.x + hx, e.y - hy, e.h)[0]) / 2;
-  const labels = Array.isArray(e.label) ? e.label : e.label ? [e.label] : [];
+  const art = e.art && ART[e.art] ? artOnFace(e, e.x + hx, e.y - hy, hy) : ''; // art blocks name themselves on a plate below
+  const labels = art ? [] : Array.isArray(e.label) ? e.label : e.label ? [e.label] : [];
   const ly = ty + ((hx + hy) * 7 * 0.5 + e.h) * 0.4;
   let text = '';
   if (labels.length === 1 && !e.sub) text = svgText(X, ly + 4.5, labels[0], 13.5, 800);
@@ -328,7 +341,7 @@ function renderBlock(e, se) {
   else if (labels.length >= 2) text = svgText(X, ly - 3.5, labels[0], 13, 800) + svgText(X, ly + 12, labels[1], 13, 800);
   const k = e.s >= 6 ? 1.15 : e.s < 3.5 ? 0.8 : 1;
   const gy = labels.length ? ty - 1 : ty + 2;
-  const glyph = GLYPHS[e.glyph] ? GLYPHS[e.glyph](X, gy, k) : e.glyph ? iconSVG(e.glyph, X, gy, 24 * k, { stroke: 1.9 }) : '';
+  const glyph = art ? '' : GLYPHS[e.glyph] ? GLYPHS[e.glyph](X, gy, k) : e.glyph ? iconSVG(e.glyph, X, gy, 24 * k, { stroke: 1.9 }) : '';
   const fade = 1 - e.dead * 0.5 - e.dim * 0.35;
   const cross = e.dead > 0.01 ? `<g opacity="${r2(e.dead)}" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"><path d="M${r2(X - 9)},${r2(ty - 10)} L${r2(X + 9)},${r2(ty + 8)} M${r2(X + 9)},${r2(ty - 10)} L${r2(X - 9)},${r2(ty + 8)}"/></g>` : '';
   const body = `<g opacity="${r2(e.opacity)}">
@@ -336,12 +349,14 @@ function renderBlock(e, se) {
     <g transform="translate(0 ${r2(-lift)})">
       ${e.heat > 0.01 ? `<g class="pulse"><path d="${g.sil}" fill="#f0552f" opacity="${r2(e.heat * 0.7)}" filter="url(#glow)"/></g>` : ''}
       ${paintPrism(g, PALETTE[e.color] ? e.color : 'blue')}
+      ${art}
       ${e.heat > 0.01 ? `<path d="${g.sil}" fill="#f0552f" opacity="${r2(e.heat * 0.3)}"/>` : ''}
       ${e.dead > 0.01 ? `<path d="${g.sil}" fill="#b9b2a8" opacity="${r2(e.dead * 0.62)}"/><path d="${g.sil}" fill="none" stroke="${INK}" stroke-width="1.9" stroke-linejoin="round"/>` : ''}
       ${e.dim > 0.01 ? `<path d="${g.sil}" fill="#f4ebe0" opacity="${r2(e.dim * 0.45)}"/>` : ''}
       <g opacity="${r2(fade)}">${e.dead > 0.5 ? '' : glyph}<g opacity="${r2(e.labelFade ?? 1)}">${text}</g></g>
       ${cross}
     </g></g>`;
+  if (art) return { body, ...plated(e, g, X, lift) };
   const below = e.pills === 'below';
   const y0 = below ? g.Bd[1] - lift + 20 : g.T[1] - lift - 17;
   const st = pillStack(e, X, y0, below);

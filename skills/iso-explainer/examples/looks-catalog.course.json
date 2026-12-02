@@ -782,6 +782,18 @@
               "Receipt"
             ],
             "sub": "course look"
+          },
+          "brand": {
+            "type": "block",
+            "x": 20,
+            "y": 15,
+            "s": 4,
+            "color": "blue",
+            "art": "acme",
+            "label": [
+              "Acme Pay"
+            ],
+            "sub": "course art"
           }
         },
         "links": {
@@ -827,6 +839,10 @@
           "j": {
             "from": "ad",
             "to": "nf"
+          },
+          "k": {
+            "from": "ad",
+            "to": "brand"
           }
         }
       },
@@ -1034,11 +1050,77 @@
           }
         },
         {
+          "short": "Your art",
+          "chapter": "solution",
+          "title": "A third party wearing its own brand",
+          "body": [
+            "Some boxes are best told by their logo: the payment provider, the cloud vendor, the partner API. Give the block an <code>art</code>: an SVG file that the course declares and that is painted, in isometric projection, on the block's front face.",
+            "<code>validate</code> cleans the file first: scripts, event handlers, external links and embedded images are removed, ids get a namespace and brand colours stay put in the dark theme. Only have a PNG or JPG? Vectorize it first (references/looks.md, \"Art from an image\")."
+          ],
+          "callout": {
+            "kind": "tip",
+            "text": "Declare it in the course: \"art\": { \"acme\": \"./art/acme.svg\" }, and use \"art\": \"acme\" on a block without a look."
+          },
+          "changes": [
+            "+ Acme Pay (course art)"
+          ],
+          "scene": {
+            "entities": {
+              "brand": "brand"
+            },
+            "links": {
+              "k": "k"
+            },
+            "flows": [
+              {
+                "route": [
+                  "a",
+                  "b",
+                  "c"
+                ],
+                "rate": 1.1
+              },
+              {
+                "route": [
+                  "d"
+                ],
+                "kind": "msg",
+                "rate": 0.9
+              },
+              {
+                "route": [
+                  "e",
+                  "f"
+                ],
+                "kind": "msg",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "g",
+                  "h",
+                  "i",
+                  "j"
+                ],
+                "kind": "event",
+                "rate": 0.8
+              },
+              {
+                "route": [
+                  "k"
+                ],
+                "kind": "res",
+                "rate": 0.7
+              }
+            ]
+          }
+        },
+        {
           "short": "Recap",
           "chapter": "recap",
           "title": "Every box shows what it does",
           "body": [
-            "24 ready-made looks, chosen by <code>look</code> or by icon, plus course-written looks when the domain needs an object that doesn't exist. Use <code>\"look\": \"box\"</code> only for states and abstract concepts."
+            "24 ready-made looks, chosen by <code>look</code> or by icon, plus course-written looks when the domain needs an object that doesn't exist, and course art when a box is best told by its logo. Use <code>\"look\": \"box\"</code> only for states and abstract concepts."
           ],
           "scene": {}
         }
@@ -1047,5 +1129,8 @@
   ],
   "looks": [
     "./looks/printer.mjs"
-  ]
+  ],
+  "art": {
+    "acme": "./art/acme.svg"
+  }
 }

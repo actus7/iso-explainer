@@ -49,6 +49,8 @@ Blocks are drawn as **objects whose working is the component's job**, in the sty
 
 When none fits, **the agent writes its own look** for the course: a small `.mjs` file with no imports that receives the drawing kit (`"looks": ["./looks/printer.mjs"]`). `validate` loads and test-draws it before the build, and the build inlines it, so the page stays one offline file. **[▶ Catalogue](https://actus7.github.io/iso-explainer/catalog.html)**
 
+A third party best told by its brand can **wear its logo**: declare an SVG (`"art": { "acme": "./art/acme.svg" }`) and give the block `"art": "acme"`. The logo is painted in isometric projection on the block's front face and keeps its colours in the dark theme. `validate` rebuilds the file from an allow-list first, so scripts, handlers, embedded images and outside links never reach the page. Only have a PNG or JPG? Vectorize it first, with [Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) on a GPU, or Inkscape/potrace without one (`references/looks.md`).
+
 ![The looks catalogue](docs/img/catalog.png)
 
 In every mode, a box can have an **`inside`**: a magnifier appears on it and clicking dives the camera into an internal view. That view is either a mini diagram with its own steps or an interactive **mechanism figure** built as a real object (the token bucket is a coin tube with a dispenser and a turnstile), made with `assets/figure/figure.mjs`. Figures follow the host theme without reloading, `Esc` closes them from inside, and `#/lesson/step/box` links straight to an open view.

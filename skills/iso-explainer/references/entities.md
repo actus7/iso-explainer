@@ -27,6 +27,7 @@ An **object** that plays the component's role (barrier, belt, rack, press…) on
 | `radius` | 9 | corner rounding |
 | `look` | from `glyph` | `gateway queue server balancer worker database cache external dlq scheduler llm webhook storage search auth monitor stream config controller service repository validator middleware adapter`, a course look (`"looks"`) or `box` (classic cube) |
 | `items` | 3 | trays on the `queue` / letters in the `dlq` (0–6) |
+| `art` | — | name of a course `art` (SVG logo, see `looks.md`, "Course art"): painted on the front face, name on a plaque below; blocks without a `look` only |
 
 Color conventions: blue = services/apps; orange = edge/entry (balancer, gateway); yellow = cache/queue/broker; purple = workers/data; green = success/healthy/auxiliary storage; rose = external/third party/alert (DLQ); gray = slow external dependency (LLM, third-party API); teal = replica/secondary.
 

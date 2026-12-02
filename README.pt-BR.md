@@ -45,6 +45,8 @@ Os blocos são desenhados como **objetos cujo funcionamento é o papel do compon
 
 Se nenhum serve, **o agente escreve o próprio look** para o curso: um `.mjs` pequeno, sem imports, que recebe o kit de desenho (`"looks": ["./looks/impressora.mjs"]`). O `validate` carrega e desenha o look antes do build, e o build o embute — a página continua um arquivo único, offline. **[▶ Catálogo](https://actus7.github.io/iso-explainer/pt-BR/catalogo.html)**
 
+Um terceiro que se explica pela marca pode **vestir o próprio logo**: declare um SVG (`"art": { "acme": "./art/acme.svg" }`) e dê ao bloco `"art": "acme"`. O logo é pintado em projeção isométrica na face frontal do bloco e mantém as cores no tema escuro. O `validate` reconstrói o arquivo a partir de uma lista branca, então scripts, handlers, imagens embutidas e links externos nunca chegam à página. Só tem PNG ou JPG? Vetorize antes, com o [Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) numa GPU, ou Inkscape/potrace sem GPU (`references/looks.md`).
+
 ![O catálogo de looks](docs/img/catalog.png)
 
 Em qualquer modo, uma caixa pode ter **`inside`**: uma lupa aparece nela e, ao clicar, a câmera mergulha e abre a visão interna. Pode ser um mini-diagrama com passos próprios ou uma **figura de mecanismo** construída como objeto real (o token bucket é um tubo de fichas com dispensador e catraca), feita com `assets/figure/figure.mjs`. A figura segue o tema sem recarregar, `Esc` fecha de dentro dela, e `#/lição/passo/caixa` abre a visão direto.

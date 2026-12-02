@@ -96,6 +96,20 @@ async function smoke(file) {
       check(closed, `${name}: inside "${key}" did not close with Escape`);
     }
   }
+  // course art: the first step that shows a block wearing art must paint it, with size, on the stage
+  const artAt = await page.evaluate(() => {
+    for (const [l, L] of Object.entries(window.__COURSE__.lessons)) {
+      const i = L.steps.findIndex((s) => Object.values(s.scene.entities).some((e) => e.art && window.__COURSE__.art?.[e.art]));
+      if (i >= 0) return `#/${l}/${i + 1}`;
+    }
+    return null;
+  });
+  if (artAt) {
+    await page.evaluate((h) => { location.hash = h; }, artAt);
+    await settled();
+    const box = await page.evaluate(() => { const r = document.querySelector('#stage .art svg')?.getBoundingClientRect(); return r && r.width * r.height; });
+    check(box > 100, `${name}: ${artAt} shows a block with art but no art was painted`);
+  }
   for (const e of errors) failures.push(`${name}: ${e}`);
   await ctx.close();
   return { name, steps: n, insides: seen.size, traffic };

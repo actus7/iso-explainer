@@ -43,6 +43,7 @@ A `block` (or `db`) can be drawn as a **physical object whose operation is the c
 - Without `look`, the box chooses by `glyph` (tables above). Ambiguous glyphs (`zap`, `check`, `clock`…) **stay cubes**: use an explicit `look`.
 - **Every piece with a role gets an object**, including inside an `inside`: code layers (controller, service, repository…) use the looks in the second table. `"look": "box"` is only for **states** (waiting / active / completed) and abstract concepts that are not a piece of the system.
 - None of the 24 tells the truth about the piece (an invoice issuer, a picking robot, an RFID reader)? **Write a look for the course** (below) instead of falling back to the cube.
+- The box is a **third party best told by its brand** (payment provider, cloud vendor, partner API)? Give the block an **`art`**: an SVG logo painted on its front face (below).
 - `db` becomes `database` by default; `"look": "box"` goes back to the cylinder.
 - Everything else stays the same: `color`, `s`/`d`/`w`, `cpu`, `heat`, `dead`, `dim`, `lift`, `tags`, `pills`, `inside`.
 
@@ -91,6 +92,30 @@ Complete example: `examples/looks/printer.mjs` (used in the catalog). The 24 loo
 **`validate` loads and draws every look** (three sizes, pings and frames) and refuses with a JSON path: imports, a repeated name or one outside `a-z0-9-`, a `build` that throws, an invalid `env`, geometry with `NaN`, and SVG with a script, `on…=` or an embedded document. The `build` embeds the file in the HTML (it stays a single, offline file). The file is **executed code** in `validate`/`build` (Node) and on the page: write it yourself or use only looks from trusted sources, as you would with any project script. Then `snapshot` as usual: the look must be legible at real size.
 
 Drawing rules (the same as the catalog): paint from back (−x, −y, low) to front (+x, +y, high); visible faces are +x (front-right) and +y (front-left). Lowercase hex follows the dark theme; **UPPERCASE stays fixed** (rubber, chip, openings, screens). Many small parts, a single lit part, calm motion tied to `ping`/`cpu`. `tick` returns only the parts that changed (or `null`): redrawing everything every frame is heavy on phones.
+
+## Course art: a logo on the block
+
+Some boxes are best told by their brand. Declare SVG files in the course and give a plain block an `art`:
+
+```json
+{ "art": { "acme": "./art/acme.svg" }, "lessons": [ … { "type": "block", "art": "acme", "label": "Acme Pay", "color": "blue" } … ] }
+```
+
+- The art is painted **in isometric projection on the block's front face** (the +x face), fitted with its aspect ratio kept. The name goes to the plaque below, as with looks; the top stays clean.
+- Only on `block`, and only without a `look` (a look draws its own object): `art` already counts as saying what the box is, so it does not trigger the plain-cube warning.
+- Paths are relative to the course file. `validate` **rebuilds the file from an allow-list**: shapes, gradients, clips, masks, `use` and text survive; `<script>`, `on…=`, `<foreignObject>`, `<image>`, links, external `href`/`url()` and `data:` are removed (a warning lists what went). Class rules from `<style>` (Illustrator/Inkscape exports) become attributes; ids get an `art-<name>-` namespace; colours are upper-cased, so **brand colours stay fixed in the dark theme**.
+- The root needs a `viewBox` (or numeric `width`/`height`). Over 60 KB after cleaning warns, over 240 KB fails: the face is a few dozen pixels wide, simplify (`npx svgo --multipass`).
+- Use a flat mark (symbol, monogram) rather than a wordmark: small text on a face is unreadable. Prefer logos the user owns or may use; trademarks belong to their owners.
+
+### Art from an image (PNG/JPG → SVG)
+
+The build takes SVG only. When all you have is a raster logo, screenshot or photo, vectorize it first and keep the result next to the course:
+
+- **Unlimited-SVG** (Baidu, MIT code, `baidu/Unlimited-SVG` on Hugging Face): a 0.5B-active multimodal model that redraws any image as structured, editable SVG. Needs x86-64 Linux and an NVIDIA GPU with BF16. Run `infer_hf.py image.png` (Transformers) or serve it with vLLM (OpenAI-compatible endpoint, prompt `"<image> SVG:"`). Use a **low temperature (0–0.3) for logos, diagrams and UI**, 0.5–0.8 for photos. Its output can exceed 10k tokens: run it through `svgo` before declaring it.
+- Without a GPU: Inkscape (*Path → Trace Bitmap*), `potrace`, or `vtracer` produce a usable mark from a clean logo.
+- Always `validate` and `snapshot` the result: tracings can bring stray background rectangles (delete the full-size white `rect`) and a busy tracing reads as noise on a small face.
+
+A tracing can also serve as **reference for writing a look** (above): the agent reads the shapes and rebuilds the object with the kit, separating the parts that move. The traced SVG itself is never a look (it has no parts, `ping` or `tick`).
 
 ## Contributing a look to the catalog
 

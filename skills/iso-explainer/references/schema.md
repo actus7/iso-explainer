@@ -10,6 +10,7 @@ A course is a JSON file (or an `.mjs` with `export default {...}`, useful for ge
   "glossary": { "term": "definition" }, // tooltip on <span class="term">term</span>
   "insides": { "key": { ... } },   // internal views (see inside.md); entities use "inside": "key"
   "looks": ["./looks/x.mjs"],      // looks written for this course (see looks.md); entities use "look": "name"
+  "art": { "acme": "./art/acme.svg" }, // SVG artwork (logos) for block faces (see looks.md); blocks use "art": "acme"
   "defs": { "entities": {}, "links": {} }, // global templates (optional)
   "modules": [ ... ],
   "lessons": [ ... ]               // array of lessons (or an object { id: lesson })
@@ -154,5 +155,5 @@ Built-in items: `req res slow heavy mine write kill msg poison push empty ping r
 
 ## Validator errors and warnings
 
-Errors (block the build): nonexistent `defs` ids, link to an entity missing in the step, route with a nonexistent link, entity without a position, `goals.step` out of range, unknown type.
-Warnings: long `short`, long body, long link label, overlapping/touching entities, too many entities/pills, more than one `panel`, lesson too short/long, first step without a problem, last without a recap.
+Errors (block the build): nonexistent `defs` ids, link to an entity missing in the step, route with a nonexistent link, entity without a position, `goals.step` out of range, unknown type, unknown `art` name, an `art` file that is missing, not SVG, unclosed, without `viewBox` or over 240 KB after cleaning.
+Warnings: elements removed from an `art` file, `art` over 60 KB, `art` on a non-block or on a block with a `look`, long `short`, long body, long link label, overlapping/touching entities, too many entities/pills, more than one `panel`, lesson too short/long, first step without a problem, last without a recap.

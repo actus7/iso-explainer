@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0 — 2026-12-02
+
+Blocks can wear a brand: course art, SVG logos painted on the block's face.
+
+- **`"art": { "name": "./art/file.svg" }`** declares SVG artwork in the course; a block uses it with `"art": "name"`. The art is painted in isometric projection on the block's front face (aspect kept, inset from the rounded edges), the name moves to the plaque below as with looks, and `art` counts as saying what the box is (no plain-cube warning). Only on `block`, and only without a `look`.
+- **Untrusted SVG is rebuilt from an allow-list** (`scripts/lib/art.mjs`): shapes, gradients, clips, masks, `use` and text survive; `<script>`, `on…=`, `<foreignObject>`, `<image>`, links, external `href`/`url()` and `data:` are removed, with a warning listing what went. `<style>` class rules (Illustrator/Inkscape exports) become attributes, ids get an `art-<name>-` namespace, and colours are upper-cased so brand colours stay fixed in the dark theme. Errors with a JSON path for a bad name, a missing or non-SVG file, an unclosed file, a missing `viewBox`, nothing drawable, or more than 240 KB after cleaning; a warning above 60 KB.
+- **Art from an image**: `references/looks.md` explains how to vectorize a PNG/JPG first, with [Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) (GPU, low temperature for logos) or Inkscape/potrace/vtracer, and how a tracing can serve as reference for writing a look.
+- The looks catalogue gains a step, *Your art*, with a fictional payment provider (`examples/art/acme.svg`, written the way Illustrator exports).
+- Looks and art blocks share one name-plate renderer in the engine.
+- Tests: `test/art.test.mjs` (sanitizer, loader, validation, rendering); the browser smoke checks that a step with art actually paints it.
+
 ## 1.6.0 — 2026-11-30
 
 The skill speaks English, and every explainer comes out in the user's language.

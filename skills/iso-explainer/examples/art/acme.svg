@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Acme Pay: a fictional brand mark for the looks catalog, written the way Illustrator exports
+     (classes in <style>, a gradient, a title). validate cleans it into plain shapes. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 80">
+  <title>Acme Pay</title>
+  <defs>
+    <style>
+      .cls-1{fill:url(#acme-grad);}
+      .cls-2{fill:#fff;}
+      .cls-3{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;}
+    </style>
+    <linearGradient id="acme-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b6fd8"/>
+      <stop offset="1" stop-color="#6a3fc4"/>
+    </linearGradient>
+  </defs>
+  <rect class="cls-1" x="4" y="4" width="112" height="72" rx="16"/>
+  <path class="cls-3" d="M24 58 44 22 64 58M31 46h26"/>
+  <circle class="cls-2" cx="86" cy="40" r="15"/>
+  <path class="cls-3" d="M80 40l5 5 9-10" style="stroke:#3b6fd8"/>
+</svg>

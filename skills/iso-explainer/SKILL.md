@@ -39,7 +39,7 @@ Choose by the request: "explain/teach X" → course; "show/document/present our 
 0. **Story mode?** Run first `node SKILL_DIR/scripts/harvest.mjs <repo> --out .iso-explainer/<id>/dossier` and read `dossier.md` from there (see `references/story-mode.md`).
 1. **Understand the system and the goal of the lesson.** A lesson answers *one* question ("why do we need a queue?"). If the material is a repository, read the code before drawing. Never invent components.
 2. **Write the script before the JSON.** Course: 6–12 steps in the arc *problem → technique(s) → solution → trade-off → recap* (`references/storytelling.md`). Docs: complete overview → one focus step per flow/component → decisions (`references/architecture-mode.md`). Each step changes **one** visible thing.
-3. **Objects and depth.** Give **every** piece that has a role, including those inside an `inside` such as controller, service and repository, the `look` that tells the truth about it (or the `glyph` that selects it). If none of the 24 fits, **write a look for the course** instead of leaving the cube; `"look": "box"` is only for states and abstract concepts (`references/looks.md`). In docs/story, **every main box** gets an `inside`; in a course, the pieces whose mechanism is the subject. Internal system → native view; mechanism/algorithm → a figure built with `assets/figure/figure.mjs` (`references/inside.md`, `references/figure-craft.md`).
+3. **Objects and depth.** Give **every** piece that has a role, including those inside an `inside` such as controller, service and repository, the `look` that tells the truth about it (or the `glyph` that selects it). If none of the 24 fits, **write a look for the course** instead of leaving the cube; A third party best told by its brand (payment provider, cloud vendor) can wear its **logo as `art`** instead: an SVG declared in `"art"` and painted on the block's face (a PNG/JPG is vectorized first). `"look": "box"` is only for states and abstract concepts (`references/looks.md`). In docs/story, **every main box** gets an `inside`; in a course, the pieces whose mechanism is the subject. Internal system → native view; mechanism/algorithm → a figure built with `assets/figure/figure.mjs` (`references/inside.md`, `references/figure-craft.md`).
 4. **Layout: omit `x`/`y`.** Entities without a position are placed by the automatic layout (except `queue`, which needs `x`/`y`, and `zone`/`crowd`/`panel`, which have their own geometry): columns in `links` flow order, leaves beside their component, room for labels. This is the default and the safest path. Declare all of the lesson's entities in `defs` (the *final* scene) and derive the steps by showing/hiding pieces, so nothing changes place. Pin coordinates only when the position *is* the explanation (zones, regions, before/after), using the recipes in `references/layout.md`. Steps that dim the rest (`dim`) make the camera zoom in on what stayed in focus.
 5. **Write the course** in `.iso-explainer/<id>/course.json` at the project root, with `meta.id` = `<id>` (lowercase and hyphens). Each explainer has its own folder: source, `index.html` and `shots/` stay together and nothing collides. Start from `assets/templates/starter.course.json` (or from `examples/engineering-in-practice.course.json`, which shows everything). Use `defs` + inheritance between steps to keep the JSON short. Full schema in `references/schema.md`; entities in `references/entities.md`. Follow the **Language** rule below.
 6. **Validate:** `node SKILL_DIR/scripts/validate.mjs .iso-explainer/<id>/course.json`. Fix all errors **and all geometry warnings** (overlapping objects, link too short for its label) **and generic-cube warnings** (`blocks drawn as a plain cube`: give it the right `look`, or `"look": "box"` if it is a state/concept). The simplest fix is almost always to delete `x`/`y` from the entities involved.
@@ -70,7 +70,7 @@ Choose by the request: "explain/teach X" → course; "show/document/present our 
 | `references/entities.md` | When choosing/configuring entities, colors, glyphs (Lucide icons), states and sizes. |
 | `references/layout.md` | When positioning: coordinate system, recipes (pipeline, fan-out, layers, zones), link and label routing, camera. |
 | `references/storytelling.md` | When scripting a course: lesson arc, chapters, step patterns, how to write, how to choose metrics, anti-patterns. |
-| `references/looks.md` | When choosing the object for each box: catalog of the 24 looks, inference from the glyph, what animates, layout, writing a look for the course. |
+| `references/looks.md` | When choosing the object for each box: catalog of the 24 looks, inference from the glyph, what animates, layout, writing a look for the course, course art (SVG logos on block faces, vectorizing a PNG/JPG). |
 | `references/inside.md` | When giving a box depth: native `inside` (internal steps) or figure (`figure.mjs`), host ↔ figure contract, direct route. |
 | `references/figure-craft.md` | When building a figure or a look: "the object is the explanation", parts list, paint order, finishing, kit recipes. |
 | `references/story-mode.md` | When telling a project's evolution/decisions: `mode: "story"`, `harvest.mjs` collector, decision record, sources, how to narrate. |
@@ -91,6 +91,7 @@ scripts/lib/resolve.mjs  expansion of defs/inheritance/coordinates (used by vali
 scripts/lib/layout.mjs   automatic layout of entities without x/y
 scripts/lib/geometry.mjs geometry checks (validate and build)
 scripts/lib/custom-looks.mjs loads, checks and draws the course's looks
+scripts/lib/art.mjs          cleans the course's SVG art (allow-list) for block faces
 scripts/lib/browser.mjs  locates Playwright + Chromium/Chrome/Edge (snapshot)
 assets/runtime/          engine (engine.js), shell (app.js), looks (looks.js, looks-more.js, looks-core.js), anatomy kit (kit.js, MIT),
                          styles.css, icons.js, template.html
@@ -100,6 +101,6 @@ assets/templates/starter.course.json   minimal starting point
 examples/engineering-in-practice.course.json   complete course with 2 lessons (system design + workflow)
 examples/orders-architecture.docs.json         architecture tour in docs mode (focus, failures, decisions)
 examples/orders-story.story.json               the story of the same system in story mode (ADRs, sources, dates)
-examples/looks-catalog.course.json             the 24 looks with traffic + a course look (examples/looks/printer.mjs)
+examples/looks-catalog.course.json             the 24 looks with traffic + a course look (examples/looks/printer.mjs) + course art (examples/art/acme.svg)
 examples/figures/token-bucket.build.mjs        mechanism figure (token tube) → token-bucket.html, used as `inside`
 ```

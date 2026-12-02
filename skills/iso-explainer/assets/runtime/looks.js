@@ -505,6 +505,6 @@ export const GLYPH_LOOK = {
 };
 export const lookOf = (e) => {
   if (e.type !== 'block' && e.type !== 'db') return null;
-  const name = e.look ?? (e.type === 'db' ? 'database' : GLYPH_LOOK[e.glyph]);
+  const name = e.look ?? (e.type === 'db' ? 'database' : e.art ? null : GLYPH_LOOK[e.glyph]); // art: a plain block wearing it
   return name && name !== 'box' && LOOKS[name] ? name : null;
 };

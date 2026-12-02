@@ -12,6 +12,7 @@ import { LOOKS, GLYPH_LOOK } from '../../assets/runtime/looks.js';
 import { autoLayout } from './layout.mjs';
 import { checkGeometry } from './geometry.mjs';
 import { loadCustomLooks } from './custom-looks.mjs';
+import { loadArt } from './art.mjs';
 
 // Course-level defs merged with a lesson's (or inside's) own, as copies: auto layout writes positions
 // into them, and one lesson's layout must not leak into another's.
@@ -31,8 +32,10 @@ export async function checkCourse(file) {
   try {
     const baseDir = path.dirname(path.resolve(file));
     const custom = await loadCustomLooks(src.looks, baseDir); // the course's own looks, test-drawn here
+    const art = loadArt(src.art, baseDir); // the course's SVG artwork, cleaned here and shipped as data
     const r = resolveCourse(src, { baseDir, lookNames: [...LOOK_NAMES, ...Object.keys(custom.looks)], glyphLooks: { ...GLYPH_LOOK, ...custom.glyphs } });
-    return { ...r, errors: [...custom.errors, ...r.errors], warnings: [...r.warnings, ...checkGeometry(r.course)], customLooks: custom.sources };
+    r.course.art = art.art;
+    return { ...r, errors: [...custom.errors, ...art.errors, ...r.errors], warnings: [...art.warnings, ...r.warnings, ...checkGeometry(r.course)], customLooks: custom.sources };
   } catch (e) {
     return { course: {}, errors: [`course: cannot be resolved (${e.message}) — check the shapes in references/schema.md`], warnings: [] };
   }
@@ -62,12 +65,13 @@ function centerOf(e) {
 
 export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_NAMES, glyphLooks = GLYPH_LOOK } = {}) {
   const errors = [], warnings = [];
+  const artNames = isObj(src.art) ? Object.keys(src.art) : [];
   const err = (p, m) => errors.push(`${p}: ${m}`), warn = (p, m) => warnings.push(`${p}: ${m}`);
   // Blocks the engine would draw as a plain cube: no `look`, and a glyph that implies none (same rule as
   // lookOf in looks.js). `look: "box"` is the explicit opt-out for states and abstract concepts.
   const warnPlain = (P, steps) => {
     const ids = new Set();
-    for (const st of steps) for (const [id, e] of Object.entries(st.scene.entities)) if (e.type === 'block' && e.look == null && !glyphLooks[e.glyph]) ids.add(id);
+    for (const st of steps) for (const [id, e] of Object.entries(st.scene.entities)) if (e.type === 'block' && e.look == null && !e.art && !glyphLooks[e.glyph]) ids.add(id);
     if (ids.size) warn(P, `blocks drawn as a plain cube: ${[...ids].join(', ')} — give each the \`look\` (or \`glyph\`) that says what it is, or \`"look": "box"\` for states and abstract concepts (references/looks.md)`);
   };
   const course = clone(src);
@@ -165,6 +169,11 @@ export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_N
           if (e.look != null) {
             if (e.type !== 'block' && e.type !== 'db') { warn(EP, `look is only used on block and db (ignored on ${e.type})`); delete e.look; }
             else if (!lookNames.includes(e.look)) { err(EP, `unknown look "${e.look}" (use ${lookNames.join(', ')}, or write your own: references/looks.md)`); continue; }
+          }
+          if (e.art != null) { // artwork painted on the block's front face (scripts/lib/art.mjs)
+            if (e.type !== 'block') { warn(EP, `art is only drawn on blocks (ignored on ${e.type})`); delete e.art; }
+            else if (!artNames.includes(e.art)) { err(EP, `unknown art "${e.art}" — declare it in the course's "art": { "${e.art}": "./art/${e.art}.svg" }`); delete e.art; }
+            else if (e.look != null && e.look !== 'box') warn(EP, `art is drawn on plain blocks only — the look "${e.look}" draws its own object; drop \`look\` to show the art`);
           }
           if (e.type === 'block' && typeof e.label === 'string') e.label = e.label.split('\n');
           if (e.type === 'block') { // text is drawn on the block face: keep it inside

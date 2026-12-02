@@ -1,6 +1,6 @@
 // iso-explainer · app.js — the course shell around the Stage.
 // Reads the compiled course from window.__COURSE__ (produced by scripts/build.mjs).
-import { Stage, iconHTML, renderPanel, themed, withDefaults } from './engine.js';
+import { Stage, iconHTML, renderPanel, themed, withDefaults, ART } from './engine.js';
 
 /* ───────────── strings ───────────── */
 const STRINGS = {
@@ -81,6 +81,7 @@ const RECORD_STRINGS = {
   es: { context: 'Contexto', decision: 'Decisión', alternatives: 'Alternativas consideradas', consequences: 'Consecuencias', sources: 'Fuentes', accepted: 'aceptada', proposed: 'propuesta', superseded: 'reemplazada', rejected: 'rechazada', deprecated: 'obsoleta', motivation: 'Motivación', alternative: 'Alternativa', consequence: 'Consecuencia', incident: 'Incidente', migration: 'Migración', milestone: 'Hito', learning: 'Aprendizaje' },
 };
 const C = window.__COURSE__;
+Object.assign(ART, C.art || {}); // course artwork drawn on block faces
 const META = C.meta || {};
 const LOCALE = META.locale || 'en';
 const STORY = META.mode === 'story';
