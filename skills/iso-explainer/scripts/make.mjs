@@ -62,7 +62,7 @@ function fixRound(targets, stage) {
     nextRung.set(t.key, r.rung + 1);
     report.fixes.push({ round: report.rounds, stage, code: t.code, ids: t.ids, fix: r.did });
     applied.push(report.fixes.at(-1));
-    say(`  fix   ${t.code} ${t.ids.join(',')}: ${r.did}`);
+    say(`  fix   ${t.code} ${t.ids.join(',')}${t.scope.lesson || t.scope.inside ? ` (${t.scope.inside ? 'inside ' : ''}${t.scope.inside || t.scope.lesson})` : ''}: ${r.did}`);
     n++;
   }
   if (n) { save(); undo = { before, applied }; }

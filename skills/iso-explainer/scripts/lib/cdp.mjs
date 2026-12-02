@@ -37,6 +37,7 @@ export function findChrome() {
 const KEYS = { Escape: 27, ArrowRight: 39, ArrowLeft: 37, Enter: 13, ' ': 32, r: 82 };
 const call = (fn, arg) => `(${typeof fn === 'function' ? fn.toString() : `() => (${fn})`})(${arg === undefined ? '' : JSON.stringify(arg)})`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SEND_TIMEOUT = 60000; // one protocol call; page waits have their own timeouts
 
 class Connection {
   constructor(ws) {
@@ -48,10 +49,17 @@ class Connection {
         if (m.error) reject(new Error(m.error.message)); else resolve(m.result);
       } else if (m.method) for (const h of this.handlers.get(`${m.sessionId || ''}|${m.method}`) || []) h(m.params);
     });
+    // Chrome gone mid-audit: fail every pending call instead of waiting forever
+    ws.addEventListener('close', () => { for (const { reject } of this.pending.values()) reject(new Error('the browser closed the DevTools connection')); this.pending.clear(); this.closed = true; });
   }
   send(method, params = {}, sessionId) {
+    if (this.closed) return Promise.reject(new Error('the browser closed the DevTools connection'));
     const id = ++this.id;
-    return new Promise((resolve, reject) => { this.pending.set(id, { resolve, reject }); this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => { this.pending.delete(id); reject(new Error(`DevTools ${method} timed out after ${SEND_TIMEOUT / 1000} s`)); }, SEND_TIMEOUT);
+      this.pending.set(id, { resolve: (v) => { clearTimeout(t); resolve(v); }, reject: (e) => { clearTimeout(t); reject(e); } });
+      this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
   }
   on(sessionId, method, h) { const k = `${sessionId || ''}|${method}`; this.handlers.set(k, [...(this.handlers.get(k) || []), h]); }
 }

@@ -17,7 +17,7 @@ npx iso-explainer install            # ~/.claude/skills/iso-explainer (todos os 
 npx iso-explainer install --project  # ./.claude/skills/iso-explainer (versionada com o repo)
 ```
 
-Para atualizar, rode de novo com `--force`. Os scripts também rodam sem instalar: `npx iso-explainer validate|build|snapshot|harvest …`.
+Para atualizar, rode de novo com `--force`. Os scripts também rodam sem instalar: `npx iso-explainer make|validate|build|snapshot|harvest …`.
 
 **Codex, Cursor, OpenCode, Gemini CLI e outros agentes compatíveis** (via [skills CLI](https://github.com/vercel-labs/skills)):
 
@@ -29,7 +29,7 @@ npx skills add actus7/iso-explainer -g
 
 **Manual**: copie `skills/iso-explainer/` para a pasta de skills do seu agente (ex.: `~/.claude/skills/iso-explainer`).
 
-Requer Node.js ≥ 18 para os scripts. Para a conferência visual (`snapshot`), o pacote Playwright (`npm i -D playwright`) e um Chromium: o do Playwright (`npx playwright install chromium`) ou um Chrome/Edge instalado.
+Requer Node.js ≥ 18.17. A auditoria visual usa o Playwright quando o encontra (local, `PLAYWRIGHT_PATH` ou instalação global), com o Chromium dele ou um Chrome/Edge instalado; sem Playwright, ela controla um Chrome/Edge instalado via DevTools (Node ≥ 22) e, sem navegador nenhum, ainda faz uma auditoria estática do layout.
 
 ## Três modos
 
@@ -96,9 +96,10 @@ Cada explainer ganha a sua pasta na raiz do projeto, então nada colide:
 skills/iso-explainer/
   SKILL.md                  fluxo de trabalho e regras de qualidade para o agente
   references/               esquema, entidades, layout, fluxos, roteiro, docs, história, inside, design system, motor
+  scripts/make.mjs          um comando até a página limpa: corrige layout/rótulos sozinho e devolve o conteúdo em make-report.json
   scripts/validate.mjs      valida o curso (erros com caminho JSON, geometria, textos)
   scripts/build.mjs         curso → index.html único
-  scripts/snapshot.mjs      screenshots por passo (+ cada visão interna) e auditoria de layout (Playwright + Chromium/Chrome/Edge)
+  scripts/snapshot.mjs      screenshots por passo (+ cada visão interna) e auditoria de layout (Playwright → Chrome/Edge via DevTools → estática)
   scripts/harvest.mjs       dossiê cronológico de ADRs, RFCs, git e sessões do Claude Code/Codex (segredos mascarados)
   assets/runtime/           motor isométrico, shell, os 24 looks, o kit do anatomy (MIT), estilos, ícones
   assets/figure/            construtor de páginas de figura de mecanismo

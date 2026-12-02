@@ -60,3 +60,15 @@ test('validate --json adds findings next to the old string lists', () => {
   assert.equal(out.findings.length, out.errors.length + out.warnings.length);
   for (const x of out.findings) assert.deepEqual(Object.keys(x), ['level', 'code', 'path', 'ids', 'msg']);
 });
+
+test('a long name on a block with a look or art is not label-long: it sits on a plate below', async () => {
+  const { checkCourse } = await import('../skills/iso-explainer/scripts/lib/resolve.mjs');
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'isx-plate-')), 'c.json');
+  const step = (glyph, look) => ({ title: 't', short: 's', scene: { entities: { a: { type: 'block', glyph, look, label: 'Orchestrator of all the tools' } } } });
+  fs.writeFileSync(f, JSON.stringify({ meta: { title: 'c' }, lessons: [{ id: 'x', title: 'X', steps: [step('workflow'), step('zap'), step('workflow', 'box')] }] }));
+  const { warnings } = await checkCourse(f);
+  const long = warnings.filter((w) => /label line/.test(w));
+  // a look puts the name on a plate; no look and "box" (a plain block) write it on the face
+  assert.deepEqual(long.map((w) => /steps\[(\d)\]/.exec(w)[1]), ['1', '2'], long.join('\n'));
+});

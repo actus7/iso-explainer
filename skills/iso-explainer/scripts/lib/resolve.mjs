@@ -176,7 +176,9 @@ export function resolveCourse(src, { baseDir = process.cwd(), lookNames = LOOK_N
             else if (e.look != null && e.look !== 'box') warn(EP, `art is drawn on plain blocks only — the look "${e.look}" draws its own object; drop \`look\` to show the art`);
           }
           if (e.type === 'block' && typeof e.label === 'string') e.label = e.label.split('\n');
-          if (e.type === 'block') { // text is drawn on the block face: keep it inside
+          // text is drawn on the block face: keep it inside. Looks and art move the name to a plate below, which fits it
+          const plate = e.art || [e.look ?? glyphLooks[e.glyph]].some((n) => n && n !== 'box' && lookNames.includes(n)); // as lookOf in looks.js
+          if (e.type === 'block' && !plate) {
             const size = Math.min(e.s ?? 4, e.d ?? e.s ?? 4, e.w ?? e.s ?? 4), maxL = Math.floor(size * 3.3), maxS = Math.floor(size * 4.2);
             for (const line of e.label || []) if (String(line).length > maxL) warn(EP, `label line "${line}" is ${String(line).length} chars; a block of size ${size} fits ~${maxL} — shorten, split in 2 lines, or raise s`);
             if (e.sub && String(e.sub).length > maxS) warn(EP, `sub "${e.sub}" is ${String(e.sub).length} chars; fits ~${maxS} on this block`);

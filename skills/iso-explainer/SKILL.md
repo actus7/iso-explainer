@@ -34,7 +34,7 @@ Choose by the request: "explain/teach X" → course; "show/document/present our 
 
 ## Workflow
 
-`SKILL_DIR` = the folder of this file. The scripts need Node ≥ 18.
+`SKILL_DIR` = the folder of this file. The scripts need Node ≥ 18.17 (the Chrome/Edge fallback of the audit, Node ≥ 22).
 
 0. **Story mode?** Run first `node SKILL_DIR/scripts/harvest.mjs <repo> --out .iso-explainer/<id>/dossier` and read `dossier.md` from there (see `references/story-mode.md`).
 1. **Understand the system and the goal of the lesson.** A lesson answers *one* question ("why do we need a queue?"). If the material is a repository, read the code before drawing. Never invent components.
@@ -42,10 +42,16 @@ Choose by the request: "explain/teach X" → course; "show/document/present our 
 3. **Objects and depth.** Give **every** piece that has a role, including those inside an `inside` such as controller, service and repository, the `look` that tells the truth about it (or the `glyph` that selects it). If none of the 24 fits, **write a look for the course** instead of leaving the cube; A third party best told by its brand (payment provider, cloud vendor) can wear its **logo as `art`** instead: an SVG declared in `"art"` and painted on the block's face (a PNG/JPG is vectorized first). `"look": "box"` is only for states and abstract concepts (`references/looks.md`). In docs/story, **every main box** gets an `inside`; in a course, the pieces whose mechanism is the subject. Internal system → native view; mechanism/algorithm → a figure built with `assets/figure/figure.mjs` (`references/inside.md`, `references/figure-craft.md`).
 4. **Layout: omit `x`/`y`.** Entities without a position are placed by the automatic layout (except `queue`, which needs `x`/`y`, and `zone`/`crowd`/`panel`, which have their own geometry): columns in `links` flow order, leaves beside their component, room for labels. This is the default and the safest path. Declare all of the lesson's entities in `defs` (the *final* scene) and derive the steps by showing/hiding pieces, so nothing changes place. Pin coordinates only when the position *is* the explanation (zones, regions, before/after), using the recipes in `references/layout.md`. Steps that dim the rest (`dim`) make the camera zoom in on what stayed in focus.
 5. **Write the course** in `.iso-explainer/<id>/course.json` at the project root, with `meta.id` = `<id>` (lowercase and hyphens). Each explainer has its own folder: source, `index.html` and `shots/` stay together and nothing collides. Start from `assets/templates/starter.course.json` (or from `examples/engineering-in-practice.course.json`, which shows everything). Use `defs` + inheritance between steps to keep the JSON short. Full schema in `references/schema.md`; entities in `references/entities.md`. Follow the **Language** rule below.
-6. **Validate:** `node SKILL_DIR/scripts/validate.mjs .iso-explainer/<id>/course.json`. Fix all errors **and all geometry warnings** (overlapping objects, link too short for its label) **and generic-cube warnings** (`blocks drawn as a plain cube`: give it the right `look`, or `"look": "box"` if it is a state/concept). The simplest fix is almost always to delete `x`/`y` from the entities involved.
-7. **Build:** `node SKILL_DIR/scripts/build.mjs .iso-explainer/<id>/course.json` writes `.iso-explainer/<id>/index.html` (no `-o`; use `-o` only if the user asks for another location). If the build prints `note: .iso-explainer/ is neither in .gitignore nor versioned`, **ask the user once** whether they want to version the folder. No (the default): add `.iso-explainer/` to `.gitignore`. Yes: leave the commit to them and add `.iso-explainer/*/shots/` to `.gitignore` (audit screenshots).
-8. **Audit until clean** (mandatory when Playwright is available): `node SKILL_DIR/scripts/snapshot.mjs .iso-explainer/<id>/index.html --viewport all --theme both --insides` (screenshots go to `.iso-explainer/<id>/shots/`). While writing, `--fast` (stabilized scenes, no waiting for traffic) and `--step N` give quick feedback; the delivery audit runs without `--fast`. The script exits with code 1 while any capture did not reach the requested step/view, or there is a console error or layout problem: overlapping labels (`overlap`), a label over another object (`covers`), a label outside the stage (`clipped`) or under the HUD (`hud`), and a button that does not receive clicks (`blocked`). Fix and repeat 6–8 until the last line is `✓ no console errors, no layout issues`. Also open a few PNGs: the audit does not judge whether the scene *explains*. It needs the Playwright package (`npm i -D playwright`) and a Chromium: Playwright's (`npx playwright install chromium`), an installed Chrome/Edge, or `CHROME_PATH`; `--lenient` is only for exploring. Without Playwright, tell the user and walk through the steps by hand.
-9. **Deliver** `.iso-explainer/<id>/index.html` (tell the user the path) (or publish it) only after a clean audit. Deploy: `references/engine.md#deploy`.
+6. **Make it clean:** `node SKILL_DIR/scripts/make.mjs .iso-explainer/<id>/course.json` validates, fixes presentation on its own, builds `.iso-explainer/<id>/index.html` and audits it (fast, then every viewport × both themes × the insides) in a loop until clean. Its fixes touch only presentation: they drop `x`/`y` so the layout places overlapping entities, put pills below, move link labels along the line (`labelAt`), wrap a long name written on a block face in two lines, and list a lesson missing from its module. They never touch your text, entities, links or steps. The original is kept as `course.before-make.json`; every change is listed in `make-report.json`.
+7. **Read `.iso-explainer/<id>/make-report.json`** and act on `status`:
+   - `ok`: deliver. Also open a few PNGs in `shots/`: the audit checks layout, not whether the scene *explains*.
+   - `needs-content`: only you can resolve each item in `needsContent` (`path`, `msg`, `hint`). Typical items: a plain cube that needs its `look`, a docs/story component without `inside`, an error in the course. Fix them, then run `make` again.
+   - `blocked`: a build error, console error or capture failure, with the evidence in `needsContent`. Fix the cause and run again.
+   - `advice` lists optional improvements, such as a `short` over 14 characters; `--strict` turns them into blockers.
+   - **Git:** when `git.decision` is `ask`, the `.iso-explainer/` folder is neither ignored nor versioned. **Ask the user once** whether to version it, then rerun with `--git ignore` (the default answer: `.iso-explainer/` goes into `.gitignore`) or `--git version` (only `.iso-explainer/*/shots/` is ignored; leave the commit to them). Ask the user only about git, publishing and third-party brands.
+   - **Browser:** the audit uses, in order, local Playwright, `PLAYWRIGHT_PATH`, a global Playwright, then an installed Chrome/Edge over DevTools (Node ≥ 22, or `CHROME_PATH`). If none is available it runs a static audit without screenshots, `audit.method` is `static`, and the report says so in `caveat`. In that case tell the user, and walk through the steps by hand.
+   - The steps also run on their own while you write: `validate.mjs`; `build.mjs`; `snapshot.mjs --fast --step N` for a quick look, `--viewport all --theme both --insides` for the full audit. `validate.mjs --json` and the snapshot's `report.json` carry the same codes `make` uses (`overlap`, `label-gap`, `covers`, `clipped`, `hud`, `blocked`, …).
+8. **Deliver** `.iso-explainer/<id>/index.html` (tell the user the path) (or publish it) only when `make` says `ok`. Deploy: `references/engine.md#deploy`.
 
 ## Quality rules (what separates a good lesson from any diagram)
 
@@ -83,16 +89,18 @@ Choose by the request: "explain/teach X" → course; "show/document/present our 
 
 ```
 SKILL.md
-scripts/validate.mjs     validates the course (errors with JSON path + geometry checks)
+scripts/make.mjs         validate → fix presentation → build → audit until clean; writes make-report.json
+scripts/validate.mjs     validates the course (errors with JSON path + geometry checks; --json adds coded findings)
 scripts/build.mjs        course → single HTML  (--fonts inline|google|none, --force)
-scripts/snapshot.mjs     per-step screenshots (+ --insides) and layout audit (Playwright or Chrome/Edge)
+scripts/snapshot.mjs     per-step screenshots (+ --insides) and layout audit; always writes report.json
 scripts/harvest.mjs      chronological dossier of ADRs/RFCs/git/agent sessions (secrets masked)
 scripts/lib/resolve.mjs  expansion of defs/inheritance/coordinates (used by validate and build)
 scripts/lib/layout.mjs   automatic layout of entities without x/y
 scripts/lib/geometry.mjs geometry checks (validate and build)
 scripts/lib/custom-looks.mjs loads, checks and draws the course's looks
 scripts/lib/art.mjs          cleans the course's SVG art (allow-list) for block faces
-scripts/lib/browser.mjs  locates Playwright + Chromium/Chrome/Edge (snapshot)
+scripts/lib/browser.mjs  browser ladder: Playwright (local, PLAYWRIGHT_PATH, global) → Chrome/Edge over DevTools (lib/cdp.mjs) → static audit (lib/static-audit.mjs)
+scripts/lib/autofix.mjs  fix ladders used by make; lib/findings.mjs: codes for validate findings
 assets/runtime/          engine (engine.js), shell (app.js), looks (looks.js, looks-more.js, looks-core.js), anatomy kit (kit.js, MIT),
                          styles.css, icons.js, template.html
 assets/figure/figure.mjs figure page for `inside` (compact card, host theme, loop, controls)

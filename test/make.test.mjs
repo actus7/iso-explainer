@@ -26,7 +26,7 @@ function project(name, mutate) {
 const make = (p, ...a) => spawnSync(process.execPath, [CLI, 'make', p.file, '--no-audit', ...a], { cwd: p.root, encoding: 'utf8' });
 const reportOf = (p) => JSON.parse(fs.readFileSync(path.join(p.dir, 'make-report.json'), 'utf8'));
 
-test('make fixes overlaps and long labels, keeps the text, builds, and keeps a backup', () => {
+test('make fixes overlaps, keeps the text, builds, and keeps a backup', () => {
   const p = project('fix', (c, L) => {
     const d = L.defs.entities;
     Object.assign(d.app, { x: 0, y: 0 }); Object.assign(d.llm, { x: 1, y: 1 }); Object.assign(d.catalog, { x: 2.5, y: -1.5 });
@@ -38,18 +38,31 @@ test('make fixes overlaps and long labels, keeps the text, builds, and keeps a b
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(rep.status, 'ok');
   assert.ok(rep.fixes.some((f) => f.code === 'overlap' && /removed x\/y/.test(f.fix)));
-  assert.ok(rep.fixes.some((f) => f.code === 'label-long'));
+  assert.ok(!rep.fixes.some((f) => f.code === 'label-long'), 'app wears a look: its name sits on a plate that fits it');
   assert.ok(rep.advice.some((a) => a.code === 'short-long'), 'text is the author\'s: a long short is advice, not rewritten');
   assert.ok(fs.existsSync(path.join(p.dir, 'index.html')));
   assert.ok(fs.existsSync(path.join(p.dir, 'course.before-make.json')));
   const after = JSON.parse(fs.readFileSync(p.file, 'utf8')), L = after.lessons[0] || Object.values(after.lessons)[0];
   assert.equal(L.steps[1].short, 'Tools come to the rescue');
-  const label = L.steps[0].scene.entities.app.label;
-  assert.equal(label.length, 2);
-  assert.equal(label.join(' '), 'Orchestrator of all tools', 'wrapped, not rewritten');
+  assert.equal(L.steps[0].scene.entities.app.label, 'Orchestrator of all tools');
   assert.equal(L.defs.entities.app.x, undefined);
   const again = spawnSync(process.execPath, [CLI, 'validate', p.file, '--json'], { encoding: 'utf8' });
   assert.ok(!JSON.parse(again.stdout).findings.some((f) => ['overlap', 'label-gap', 'label-long'].includes(f.code)));
+});
+
+test('make wraps a long name written on a plain block face, and still hands the plain cube back', () => {
+  const p = project('wrap', (c, L) => {
+    Object.assign(L.defs.entities.app, { glyph: 'zap' }); // no look for zap: the name is drawn on the face
+    L.steps[0].scene.entities.app = { use: 'app', label: 'Orchestrator of all tools' };
+  });
+  make(p);
+  const rep = reportOf(p);
+  assert.ok(rep.fixes.some((f) => f.code === 'label-long'));
+  assert.ok(rep.needsContent.some((n) => n.code === 'plain-cube'));
+  const L = JSON.parse(fs.readFileSync(p.file, 'utf8')).lessons[0];
+  const label = (L || {}).steps[0].scene.entities.app.label;
+  assert.equal(label.length, 2);
+  assert.equal(label.join(' '), 'Orchestrator of all tools', 'wrapped, not rewritten');
 });
 
 test('make hands content back: docs mode without inside is needs-content, with the ids and a hint', () => {

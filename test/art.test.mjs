@@ -90,3 +90,9 @@ test('a block wearing art paints it on the front face and names itself on a plat
   assert.doesNotMatch(missing.body, /class="art"/);
   delete ART.acme;
 });
+
+test('an out-of-range numeric entity in art text is replaced, not thrown', () => {
+  const r = sanitizeSvg('<svg viewBox="0 0 10 10"><text x="1" y="5">A&#x110000;B&#99999999;</text></svg>', 'art-x-');
+  assert.ok(!r.error, r.error);
+  assert.match(r.svg, /A�B�/);
+});

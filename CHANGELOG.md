@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.8.0 — 2026-12-02
+
+One command from course to a clean, audited page, an audit that never dead-ends, and lighter transitions.
+
+- **`npx iso-explainer make <course.json>`** loops through validate, presentation fixes, build and audit (a fast pass, then every viewport, both themes and the insides) until the page is clean. It writes `make-report.json` with `status` (`ok`, `needs-content` or `blocked`), every fix, what only the author can resolve (with the JSON path and a hint), and advice.
+  - Fixes are ladders per finding: drop `x`/`y` so the layout places overlapping entities, put pills below, slide link labels with `labelAt`, wrap a long name written on a block face, list a lesson missing from its module.
+  - Text, entities, links and steps are never changed. A round that introduces errors is undone, and the original is kept as `course.before-make.json`.
+  - `--git ignore|version|ask` records the `.gitignore` decision instead of stopping to ask; `--strict` turns advice into blockers; `--no-fix` only diagnoses.
+- **Structured findings:**
+  - `validate --json` adds `findings` with stable codes (`overlap`, `label-gap`, `plain-cube`, `no-inside`, `label-long`, …).
+  - Every issue in the snapshot's `report.json` carries `code`, `ids`, `links`, `lesson`, `step`, `viewport` and `theme`, and says which `method` ran.
+- **The audit always runs:** local Playwright → `PLAYWRIGHT_PATH` → a global Playwright (also nested inside other global packages) → an installed Chrome/Edge driven over DevTools (Node ≥ 22, no Playwright needed) → a static layout audit in Node, with no screenshots. `report.json` is always written. `ISX_BROWSER=cdp|static` forces a rung.
+- **Transitions:**
+  - The camera moves the drawing by `transform` during a transition and commits to the `viewBox` once at the end.
+  - Identical redraws are skipped, and live look parts no longer force a full redraw.
+  - Link and packet geometry is computed in JS (no forced layout).
+  - The stage idles off screen and under an open inside view.
+  - Measured against 1.7.0 (4 CPU slowdown, phone viewport, DPR 2, interleaved runs): transition p95 −11% to −33%, main-thread work per transition −7% to −12%, and −15% to −32% at normal CPU speed.
+- `label-long` no longer fires for blocks whose name sits on the plate below (a look or art): only names written on the block face are measured.
+- `npm run gallery` rebuilds `docs/`. `scripts/browser-profile.mjs` splits a transition into script, style, layout and paint, and profiles built pages for A/B runs.
+- SKILL.md workflow now runs `make` and reads its report. README: Node ≥ 18.17 and the browser ladder.
+
 ## 1.7.0 — 2026-12-02
 
 Blocks can wear a brand: course art, SVG logos painted on the block's face.

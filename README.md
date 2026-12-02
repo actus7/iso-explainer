@@ -33,7 +33,7 @@ npx skills add actus7/iso-explainer -g
 
 **Any folder**: `npx iso-explainer install --dir <skills-folder>`. Add `--force` to update an existing install.
 
-Requires Node.js ≥ 18. Visual QA (`snapshot`) also needs Playwright (`npm i -D playwright`) plus a Chromium: Playwright's own (`npx playwright install chromium`) or an installed Chrome/Edge.
+Requires Node.js ≥ 18.17. The visual audit uses Playwright when it finds it (local, `PLAYWRIGHT_PATH` or a global install) with its Chromium or an installed Chrome/Edge; without Playwright it drives an installed Chrome/Edge over DevTools (Node ≥ 22), and with no browser at all it still runs a static layout audit.
 
 ## Three modes
 
@@ -101,7 +101,8 @@ Each explainer gets its own folder at the project root, so nothing collides:
 The skill's scripts also run standalone, with nothing installed:
 
 ```bash
-npx iso-explainer validate course.json                  # errors with JSON paths + geometry and text checks
+npx iso-explainer make .iso-explainer/<id>/course.json    # validate → fix presentation → build → audit, until clean → make-report.json
+npx iso-explainer validate course.json                  # errors with JSON paths + geometry and text checks (--json: coded findings)
 npx iso-explainer build .iso-explainer/<id>/course.json   # → .iso-explainer/<id>/index.html (-o to override; --fonts inline|google|none)
 npx iso-explainer snapshot .iso-explainer/<id>/index.html --viewport all --theme both   # screenshots + layout audit → .iso-explainer/<id>/shots/
 npx iso-explainer harvest ./my-repo --out .iso-explainer/<id>/dossier   # ADRs, RFCs, git, agent sessions → redacted dossier
@@ -115,9 +116,10 @@ Start from [`starter.course.json`](skills/iso-explainer/assets/templates/starter
 skills/iso-explainer/
   SKILL.md                  workflow and quality rules for the agent
   references/               schema, entities, layout, flows, storytelling, docs, story, inside, design system, engine
+  scripts/make.mjs          one command to a clean page: fixes layout/labels on its own, hands content back in make-report.json
   scripts/validate.mjs      validates the course (JSON-path errors, geometry, text length)
   scripts/build.mjs         course → single index.html
-  scripts/snapshot.mjs      per-step screenshots (+ every inside view) and layout audit (Playwright + Chromium/Chrome/Edge)
+  scripts/snapshot.mjs      per-step screenshots (+ every inside view) and layout audit (Playwright → Chrome/Edge over DevTools → static)
   scripts/harvest.mjs       chronological dossier from ADRs, RFCs, git and Claude Code/Codex sessions (secrets masked)
   assets/runtime/           isometric engine, shell, the 24 looks, the anatomy kit (MIT), styles, icons
   assets/figure/            page builder for mechanism figures

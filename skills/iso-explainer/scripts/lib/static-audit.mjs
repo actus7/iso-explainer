@@ -5,7 +5,7 @@
 // the report says so (method "static"), and make.mjs delivers with a caveat.
 // ponytail: camera framing and link-label placement are not simulated; upgrade path is the CDP rung.
 import fs from 'node:fs';
-import { RENDER, withDefaults } from '../../assets/runtime/engine.js';
+import { RENDER, ART, withDefaults } from '../../assets/runtime/engine.js';
 
 export function courseFromHtml(file) {
   const html = fs.readFileSync(file, 'utf8'), start = html.indexOf('window.__COURSE__ = ');
@@ -44,6 +44,7 @@ function auditScene(scene, where) {
 // Same report shape as snapshot.mjs (no shots), method "static".
 export function staticAudit(htmlFile, { lesson, step } = {}) {
   const course = courseFromHtml(htmlFile);
+  Object.assign(ART, course.art || {}); // as app.js does: art blocks carry their name on a plate below
   const report = { method: 'static', shots: [], consoleErrors: [], issues: [], failures: [], skipped: 'browser' };
   for (const [lid, L] of Object.entries(course.lessons || {})) {
     if (lesson && lesson !== lid) continue;
