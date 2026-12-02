@@ -7,12 +7,13 @@
 // Writes PNGs + report.json. Exit 1 on a capture that never reached its step or inside view (report.failures),
 // console errors or any layout issue (overlap, covers, clipped, hud, blocked); --lenient fails only on
 // failures, console errors and blocked controls.
-// Needs Playwright + a Chromium (npm i -D playwright && npx playwright install chromium),
-// or an installed Chrome/Edge, or set CHROME_PATH.
+// Browser ladder (lib/browser.mjs): Playwright local → PLAYWRIGHT_PATH → global → Chrome/Edge over DevTools
+// (Node ≥ 22) → static audit in Node (no screenshots). report.json says which ran in `method`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchChromium } from './lib/browser.mjs';
+import { staticAudit } from './lib/static-audit.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
@@ -28,10 +29,17 @@ const vps = opt('--viewport', 'desktop') === 'all' ? Object.keys(VP) : [opt('--v
 const themes = opt('--theme', 'light') === 'both' ? ['light', 'dark'] : [opt('--theme', 'light')];
 fs.mkdirSync(out, { recursive: true });
 
-const { browser, error } = await launchChromium();
-if (!browser) { console.error(error); process.exit(2); }
+const { browser, method, error } = await launchChromium();
+if (!browser) { // last rung: geometry audit in Node, no screenshots (lib/static-audit.mjs)
+  console.error(`${error}\nfalling back to the static audit (entities only, no screenshots, no link labels/HUD/clicks)`);
+  const rep = staticAudit(file, { lesson: opt('--lesson'), step: opt('--step') });
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(rep, null, 2));
+  for (const i of rep.issues) console.log(`${i.lesson || i.inside} · step ${i.step}: ${i.kind}: ${i.msg}`);
+  console.log(rep.issues.length ? `\n✗ ${rep.issues.length} layout issue(s) (static audit) — fix them and run again` : '\n✓ no layout issues (static audit: install Playwright for the full audit)');
+  process.exit(rep.issues.length ? 1 : 0);
+}
 const url = pathToFileURL(path.resolve(file)).href;
-const report = { shots: [], consoleErrors: [], issues: [], failures: [] };
+const report = { method, shots: [], consoleErrors: [], issues: [], failures: [] };
 
 // In-page audit of one stage (the main one, or the mini stage of an open inside view):
 //   overlap  two labels/pills on top of each other
@@ -48,7 +56,7 @@ const audit = (inside) => {
   const items = [...svg.querySelectorAll('.layer-over > g, .layer-hud > g')]
     .flatMap((g) => [...g.querySelectorAll('.pill'), ...(g.closest('.layer-hud') ? [g] : [])])
     .filter(visible)
-    .map((n) => ({ r: n.getBoundingClientRect(), text: n.textContent.trim().slice(0, 40), owner: n.closest('g[data-id]')?.dataset.id || null, hudCard: !!n.closest('.layer-hud') }))
+    .map((n) => ({ r: n.getBoundingClientRect(), text: n.textContent.trim().slice(0, 40), owner: n.closest('g[data-id]')?.dataset.id || null, link: n.closest('g[data-link]')?.dataset.link || null, hudCard: !!n.closest('.layer-hud') }))
     .filter((x) => x.r.width > 2 && x.r.height > 2);
   // entity bodies: the drawn object (look or shape), shrunk so that soft shadows and outlines don't count
   const bodies = [...svg.querySelectorAll('.layer-ents > g[data-id]')].filter((g) => visible(g)).map((g) => {
@@ -60,17 +68,17 @@ const audit = (inside) => {
   const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const a = items[i], b = items[j], ov = inter(a.r, b.r);
-    if (ov > 40) issues.push({ level: 'warn', kind: 'overlap', msg: `"${a.text}" overlaps "${b.text}" (${Math.round(ov)} px²)${where}` });
+    if (ov > 40) issues.push({ level: 'warn', kind: 'overlap', ids: [a.owner, b.owner].filter(Boolean), links: [a.link, b.link].filter(Boolean), msg: `"${a.text}" overlaps "${b.text}" (${Math.round(ov)} px²)${where}` });
   }
   for (const x of items) for (const e of bodies) {
     if (e.id === x.owner) continue;
     const ov = inter(x.r, e.r);
-    if (ov > 60) issues.push({ level: 'warn', kind: 'covers', msg: `"${x.text}" covers entity "${e.id}" (${Math.round(ov)} px²) — move one of them or the link label (labelAt)${where}` });
+    if (ov > 60) issues.push({ level: 'warn', kind: 'covers', ids: [x.owner, e.id].filter(Boolean), links: x.link ? [x.link] : [], msg: `"${x.text}" covers entity "${e.id}" (${Math.round(ov)} px²) — move one of them or the link label (labelAt)${where}` });
   }
   const card = root.getBoundingClientRect();
   for (const x of items) {
-    if (x.r.left < card.left - 1 || x.r.right > card.right + 1 || x.r.top < card.top - 1 || x.r.bottom > card.bottom + 1) issues.push({ level: 'warn', kind: 'clipped', msg: `"${x.text}" sticks out of the stage${where}` });
-    if (!x.hudCard) for (const h of hud) if (inter(x.r, h) > 60) { issues.push({ level: 'warn', kind: 'hud', msg: `"${x.text}" is under the HUD/tools/legend${where}` }); break; }
+    if (x.r.left < card.left - 1 || x.r.right > card.right + 1 || x.r.top < card.top - 1 || x.r.bottom > card.bottom + 1) issues.push({ level: 'warn', kind: 'clipped', ids: x.owner ? [x.owner] : [], links: x.link ? [x.link] : [], msg: `"${x.text}" sticks out of the stage${where}` });
+    if (!x.hudCard) for (const h of hud) if (inter(x.r, h) > 60) { issues.push({ level: 'warn', kind: 'hud', ids: x.owner ? [x.owner] : [], links: x.link ? [x.link] : [], msg: `"${x.text}" is under the HUD/tools/legend${where}` }); break; }
   }
   return issues;
 };
@@ -141,7 +149,7 @@ async function shoot(vp, theme) {
       await settled(page);
       const name = `${lid}-${String(s).padStart(2, '0')}-${vp}-${theme}.png`;
       await page.screenshot({ path: path.join(out, name) });
-      const issues = [...await page.evaluate(audit, false), ...await blocked(page, false)].map((x) => ({ ...x, shot: name }));
+      const issues = [...await page.evaluate(audit, false), ...await blocked(page, false)].map((x) => ({ ...x, code: x.kind, lesson: lid, step: s, viewport: vp, theme, shot: name }));
       report.issues.push(...issues);
       report.shots.push(name);
       process.stdout.write(`${issues.length ? '!' : '·'}`);
@@ -157,7 +165,7 @@ async function shoot(vp, theme) {
           const iname = `${lid}-${String(s).padStart(2, '0')}-inside-${key}-${vp}-${theme}.png`;
           await page.screenshot({ path: path.join(out, iname) });
           report.shots.push(iname); insideShots++;
-          report.issues.push(...[...await page.evaluate(audit, true), ...await blocked(page, true)].map((x) => ({ ...x, shot: iname })));
+          report.issues.push(...[...await page.evaluate(audit, true), ...await blocked(page, true)].map((x) => ({ ...x, code: x.kind, lesson: lid, step: s, inside: key, viewport: vp, theme, shot: iname })));
           await page.keyboard.press('Escape');
           await page.waitForFunction(() => document.querySelector('#inspect').hidden, null, { timeout: T }).catch(() => fail({ ...where, inside: key }, 'inside view did not close with Escape'));
           process.stdout.write('◦');

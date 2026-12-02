@@ -3592,7 +3592,7 @@ class Stage {
     l.label.setAttribute('class', `link-label${l.spec.dim ? ' is-dim' : ''}`);
   }
   addLink(id, spec) {
-    const p = el('path', { class: `link link--${spec.style || 'solid'}${spec.dim ? ' is-dim' : ''}` }), g = el('g', { class: `link-label${spec.dim ? ' is-dim' : ''}` });
+    const p = el('path', { class: `link link--${spec.style || 'solid'}${spec.dim ? ' is-dim' : ''}` }), g = el('g', { class: `link-label${spec.dim ? ' is-dim' : ''}`, 'data-link': id });
     this.L.links.appendChild(p); this.L.over.appendChild(g);
     const l = { id, spec, el: p, label: g, draw: 1, opacity: 1, tween: null, len: 0 };
     this.links.set(id, l); return l;

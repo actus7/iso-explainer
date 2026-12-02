@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // iso-explainer CLI — install the skill, or run its scripts without installing.
 //   npx iso-explainer install [--project] [--dir <path>] [--force]
-//   npx iso-explainer build|validate|snapshot|harvest <args…>
+//   npx iso-explainer make|build|validate|snapshot|harvest <args…>
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const PKG = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.join(PKG, 'skills', 'iso-explainer');
-const COMMANDS = ['build', 'validate', 'snapshot', 'harvest'];
+const COMMANDS = ['make', 'build', 'validate', 'snapshot', 'harvest'];
 const { version } = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8'));
 
 const HELP = `iso-explainer ${version}
@@ -19,6 +19,7 @@ Usage:
   npx iso-explainer install --project    install into ./.claude/skills/iso-explainer (commit it with your repo)
   npx iso-explainer install --dir <path> install into <path>/iso-explainer (any agent's skills folder)
                             --force      overwrite an existing install
+  npx iso-explainer make .iso-explainer/<id>/course.json       validate → fix → build → audit until clean (make-report.json)
   npx iso-explainer validate course.json
   npx iso-explainer build .iso-explainer/<id>/course.json      → .iso-explainer/<id>/index.html
   npx iso-explainer snapshot .iso-explainer/<id>/index.html --viewport all --theme both   → shots/ beside it

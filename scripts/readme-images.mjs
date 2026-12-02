@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchChromium } from '../skills/iso-explainer/scripts/lib/browser.mjs';
 
-const { browser, error } = await launchChromium();
+const { browser, error } = await launchChromium({ allowCdp: false });
 if (!browser) { console.error(error); process.exit(2); }
 
 // [image, page, step (1-based, first lesson unless lesson given), options]

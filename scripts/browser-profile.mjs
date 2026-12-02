@@ -12,7 +12,7 @@ import { launchChromium } from '../skills/iso-explainer/scripts/lib/browser.mjs'
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'iso-explainer');
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ['looks-catalog.course.json', 'orders-architecture.docs.json'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isx-prof-'));
-const { browser, error } = await launchChromium();
+const { browser, error } = await launchChromium({ allowCdp: false });
 if (!browser) { console.error(error); process.exit(2); }
 
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? NaN; };
