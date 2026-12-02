@@ -105,7 +105,9 @@ npx iso-explainer make .iso-explainer/<id>/course.json    # validate → fix pre
 npx iso-explainer validate course.json                  # errors with JSON paths + geometry and text checks (--json: coded findings)
 npx iso-explainer build .iso-explainer/<id>/course.json   # → .iso-explainer/<id>/index.html (-o to override; --fonts inline|google|none)
 npx iso-explainer snapshot .iso-explainer/<id>/index.html --viewport all --theme both   # screenshots + layout audit → .iso-explainer/<id>/shots/
-npx iso-explainer harvest ./my-repo --out .iso-explainer/<id>/dossier   # ADRs, RFCs, git, agent sessions → redacted dossier
+npx iso-explainer harvest ./my-repo --out .iso-explainer/<id>/dossier   # ADRs, RFCs, git (agent sessions with --sessions auto) → redacted dossier
+npx iso-explainer harvest ./my-repo --mode docs --out .iso-explainer/<id>/structure   # manifests, compose, k8s → candidate components + course skeleton
+npx iso-explainer vectorize logo.png -o .iso-explainer/<id>/art/logo.svg   # PNG/JPG → clean SVG (Unlimited-SVG endpoint → vtracer → potrace)
 ```
 
 Start from [`starter.course.json`](skills/iso-explainer/assets/templates/starter.course.json). The full schema is in [`references/schema.md`](skills/iso-explainer/references/schema.md).
@@ -120,7 +122,8 @@ skills/iso-explainer/
   scripts/validate.mjs      validates the course (JSON-path errors, geometry, text length)
   scripts/build.mjs         course → single index.html
   scripts/snapshot.mjs      per-step screenshots (+ every inside view) and layout audit (Playwright → Chrome/Edge over DevTools → static)
-  scripts/harvest.mjs       chronological dossier from ADRs, RFCs, git and Claude Code/Codex sessions (secrets masked)
+  scripts/harvest.mjs       story: dossier from ADRs, RFCs, git and (opt-in) agent sessions, secrets masked; --mode docs: the repo's structure
+  scripts/vectorize.mjs     PNG/JPG → clean SVG for course art
   assets/runtime/           isometric engine, shell, the 24 looks, the anatomy kit (MIT), styles, icons
   assets/figure/            page builder for mechanism figures
   examples/                 a course, an architecture tour, a project story, the looks catalogue and a figure (English)

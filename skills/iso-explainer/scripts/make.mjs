@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { checkCourse } from './lib/resolve.mjs';
 import { toFindings } from './lib/findings.mjs';
 import { fixTarget, fixable, applyRung } from './lib/autofix.mjs';
+import { vectorize } from './vectorize.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -97,6 +98,20 @@ function gitDecision(html, note) {
   return { decision: gitPolicy, gitignore: path.relative(process.cwd(), gi), added: line };
 }
 
+// Course art given as an image: vectorize it (scripts/vectorize.mjs ladder) and point the course at the SVG.
+if (!noFix && src?.art && typeof src.art === 'object') {
+  for (const [name, p] of Object.entries(src.art)) {
+    if (typeof p !== 'string' || !/\.(png|jpe?g|webp)$/i.test(p)) continue;
+    // never over an SVG that is already there (the author's own drawing): the tracing gets its own name
+    const plain = p.replace(/\.[^.]+$/, '.svg'), svgRel = fs.existsSync(path.resolve(dir, plain)) ? p.replace(/\.[^.]+$/, '.traced.svg') : plain;
+    const r = await vectorize(path.resolve(dir, p), path.resolve(dir, svgRel));
+    if (r.error) { report.needsContent.push({ code: 'art', path: `art.${name}`, ids: [], msg: `${p} is an image and could not be vectorized: ${r.error}`, hint: 'provide the logo as SVG, or set ISX_VECTORIZE_URL / install vtracer' }); continue; }
+    src.art[name] = svgRel; save();
+    report.fixes.push({ round: 0, stage: 'art', code: 'art', ids: [], fix: `vectorized ${p} → ${svgRel} (${r.method}${r.dropped.length ? `; removed ${r.dropped.join(', ')}` : ''})` });
+    say(`  fix   art ${name}: ${p} → ${svgRel} (${r.method})`);
+  }
+}
+
 let full = false, retried = false, findings = [];
 for (report.rounds = 1; report.rounds <= rounds; report.rounds++) {
   say(`round ${report.rounds}`);
@@ -135,7 +150,9 @@ for (report.rounds = 1; report.rounds <= rounds; report.rounds++) {
   report.needsContent.push(...[...new Map(rep.issues.map((i) => [`${i.code}|${i.msg}`, i])).values()].map((i) => ({ code: i.code, path: [i.lesson, i.step, i.inside].filter((x) => x != null).join(' · '), ids: [...(i.ids || []), ...(i.links || [])], msg: i.msg, shot: i.shot })));
   break;
 }
-if (report.rounds > rounds) { report.rounds = rounds; if (report.status === 'ok') { report.status = 'needs-content'; report.needsContent.push({ code: 'rounds', msg: `not clean after ${rounds} rounds; see fixes and rerun, or fix by hand` }); } }
+if (report.rounds > rounds) {
+  const chk = await checkCourse(abs); findings = toFindings(chk.errors, chk.warnings); // the last round fixed things: report the course as it is now
+  report.rounds = rounds; if (report.status === 'ok') { report.status = 'needs-content'; report.needsContent.push({ code: 'rounds', msg: `not clean after ${rounds} rounds; see fixes and rerun, or fix by hand` }); } }
 
 // What is left in the validator: errors and must-fix warnings go to the author; the rest is advice.
 for (const f of findings) {

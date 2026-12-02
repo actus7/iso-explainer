@@ -18,7 +18,12 @@ jobs:
       - run: npm test
       - run: npm pack --dry-run
   browser:
-    runs-on: ubuntu-latest
+    # screenshots, the layout audit and make end to end, on both platforms
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,4 +31,30 @@ jobs:
           node-version: 22
       - run: npm i --no-save playwright
       - run: npx playwright install --with-deps chromium
+        if: runner.os == 'Linux'
+      - run: npx playwright install chromium
+        if: runner.os == 'Windows'
       - run: npm run test:browser
+      - name: Audit over DevTools with the system Chrome (no Playwright)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ISX_BROWSER=cdp node bin/iso-explainer.mjs snapshot docs/course.html --fast --out "$RUNNER_TEMP/cdp-shots"
+          node -e "const r=require(process.env.RUNNER_TEMP+'/cdp-shots/report.json'); if (r.method!=='cdp' || !r.shots.length) { console.error(r); process.exit(1) } console.log('cdp audit:', r.shots.length, 'shots')"
+  profile:
+    # frame times drift with the runner: a warning to read, never a gate
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Transition profile (informational)
+        shell: bash
+        run: |
+          node scripts/browser-profile.mjs | tee profile.txt
+          { echo '### Transition profile (4× CPU, phone viewport)'; echo '```'; grep '4×' profile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if grep '4×' profile.txt | grep -qE 'p95 ([4-9][0-9]|[0-9]{3})\.'; then echo "::warning::transition p95 above 40 ms at 4x CPU (see the job summary)"; fi

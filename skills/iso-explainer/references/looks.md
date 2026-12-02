@@ -109,7 +109,14 @@ Some boxes are best told by their brand. Declare SVG files in the course and giv
 
 ### Art from an image (PNG/JPG → SVG)
 
-The build takes SVG only. When all you have is a raster logo, screenshot or photo, vectorize it first and keep the result next to the course:
+The build takes SVG only. When all you have is a raster logo, screenshot or photo, vectorize it first and keep the result next to the course. `node SKILL_DIR/scripts/vectorize.mjs logo.png -o .iso-explainer/<id>/art/logo.svg` tries each method below in turn and writes the SVG already cleaned by the art sanitizer:
+
+1. an OpenAI-compatible endpoint serving Unlimited-SVG, when `ISX_VECTORIZE_URL` is set (`…/v1/chat/completions`; `ISX_VECTORIZE_MODEL` and `ISX_VECTORIZE_KEY` are optional), at temperature 0.2;
+2. `vtracer` on the PATH;
+3. `potrace` with ImageMagick `magick`;
+4. otherwise it exits 2 and says what to install.
+
+`make` does the same on its own when `"art"` points at a `.png`/`.jpg`/`.webp`: it vectorizes the image and points the course at the `.svg`. When no method works, it lists the art in `needsContent`. The image is sent only to the endpoint you configured.
 
 - **Unlimited-SVG** (Baidu, MIT code, `baidu/Unlimited-SVG` on Hugging Face): a 0.5B-active multimodal model that redraws any image as structured, editable SVG. Needs x86-64 Linux and an NVIDIA GPU with BF16. Run `infer_hf.py image.png` (Transformers) or serve it with vLLM (OpenAI-compatible endpoint, prompt `"<image> SVG:"`). Use a **low temperature (0–0.3) for logos, diagrams and UI**, 0.5–0.8 for photos. Its output can exceed 10k tokens: run it through `svgo` before declaring it.
 - Without a GPU: Inkscape (*Path → Trace Bitmap*), `potrace`, or `vtracer` produce a usable mark from a clean logo.

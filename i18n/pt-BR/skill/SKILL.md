@@ -34,18 +34,27 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 
 ## Fluxo de trabalho
 
-`SKILL_DIR` = a pasta deste arquivo. Os scripts precisam de Node ≥ 18.
+`SKILL_DIR` = a pasta deste arquivo. Os scripts precisam de Node ≥ 18.17 (o fallback da auditoria via Chrome/Edge, Node ≥ 22).
 
-0. **Modo história?** Rode primeiro `node SKILL_DIR/scripts/harvest.mjs <repo> --out .iso-explainer/<id>/dossier` e leia `dossier.md` de lá (ver `references/story-mode.md`).
+0. **Colete primeiro.**
+   - **Modo docs sobre um repositório:** `node SKILL_DIR/scripts/harvest.mjs <repo> --mode docs --out .iso-explainer/<id>/structure`, depois leia `structure.md`. Ele lista os componentes, links e looks candidatos, com um esqueleto de curso em `structure.course.json`. Confirme cada candidato no código.
+   - **Modo história:** `node SKILL_DIR/scripts/harvest.mjs <repo> --out .iso-explainer/<id>/dossier`, depois leia `dossier.md` (`references/story-mode.md`). Sessões de agentes só são lidas com `--sessions auto`: pergunte ao usuário antes.
+   - Código de saída 3 significa que nada foi encontrado.
 1. **Entenda o sistema e o objetivo da aula.** Uma lição responde *uma* pergunta ("por que precisamos de fila?"). Se o material for um repositório, leia o código antes de desenhar — nunca invente componentes.
 2. **Escreva o roteiro antes do JSON.** Curso: 6–12 passos no arco *problema → técnica(s) → solução → trade-off → resumo* (`references/storytelling.md`). Docs: visão geral completa → um passo de foco por fluxo/componente → decisões (`references/architecture-mode.md`). Cada passo muda **uma** coisa visível.
 3. **Objetos e profundidade.** Dê a **toda** peça com papel — inclusive as de dentro de um `inside`, como controller, service e repository — o `look` que diz a verdade sobre ela (ou o `glyph` que o escolhe). Se nenhum dos 24 serve, **escreva um look para o curso** em vez de deixar o cubo; `"look": "box"` só para estados e conceitos abstratos (`references/looks.md`). Em docs/história, **toda caixa principal** ganha `inside`; em curso, as peças cujo mecanismo é o assunto. Sistema interno → visão nativa; mecanismo/algoritmo → figura construída com `assets/figure/figure.mjs` (`references/inside.md`, `references/figure-craft.md`).
 4. **Layout: omita `x`/`y`.** Entidades sem posição são colocadas pelo layout automático (exceto `queue`, que precisa de `x`/`y`, e `zone`/`crowd`/`panel`, que têm geometria própria) (colunas na ordem do fluxo dos `links`, folhas ao lado do seu componente, espaço para rótulos) — é o caminho padrão e o mais seguro. Declare todas as entidades da lição em `defs` (a cena *final*) e derive os passos mostrando/ocultando peças, assim nada muda de lugar. Só fixe coordenadas quando a posição *é* a explicação (zonas, regiões, antes/depois), usando as receitas de `references/layout.md`. Passos que esmaecem o resto (`dim`) fazem a câmera aproximar do que ficou em foco.
 5. **Escreva o curso** em `.iso-explainer/<id>/course.json` na raiz do projeto, com `meta.id` = `<id>` (minúsculas e hífens). Cada explainer tem a sua pasta: fonte, `index.html` e `shots/` ficam juntos e nada colide. Comece de `assets/templates/starter.course.json` (ou de `examples/engenharia-na-pratica.course.json`, que mostra tudo). Use `defs` + herança entre passos para manter o JSON curto. Esquema completo em `references/schema.md`; entidades em `references/entities.md`.
-6. **Valide:** `node SKILL_DIR/scripts/validate.mjs .iso-explainer/<id>/course.json` — corrija todos os erros **e todos os avisos de geometria** (objetos sobrepostos, link curto demais para o rótulo) **e de cubo genérico** (`blocks drawn as a plain cube`: dê o `look` certo, ou `"look": "box"` se for estado/conceito). A correção mais simples quase sempre é apagar `x`/`y` das entidades envolvidas.
-7. **Compile:** `node SKILL_DIR/scripts/build.mjs .iso-explainer/<id>/course.json` grava `.iso-explainer/<id>/index.html` (sem `-o`; use `-o` só se o usuário pedir outro lugar). Se o build imprimir `note: .iso-explainer/ is neither in .gitignore nor versioned`, **pergunte ao usuário uma vez** se quer versionar a pasta. Não (o padrão): acrescente `.iso-explainer/` ao `.gitignore`. Sim: deixe para ele commitar e acrescente `.iso-explainer/*/shots/` ao `.gitignore` (capturas da auditoria).
-8. **Audite até zerar** (obrigatório quando houver Playwright): `node SKILL_DIR/scripts/snapshot.mjs .iso-explainer/<id>/index.html --viewport all --theme both --insides` (as capturas vão para `.iso-explainer/<id>/shots/`). Enquanto escreve, `--fast` (cenas estabilizadas, sem esperar tráfego) e `--step N` dão retorno rápido; a auditoria de entrega é sem `--fast`. O script sai com código 1 enquanto houver captura que não chegou ao passo/visão pedidos, erro de console ou problema de layout: rótulos sobrepostos (`overlap`), rótulo sobre outro objeto (`covers`), rótulo fora do palco (`clipped`) ou sob o HUD (`hud`), e botão que não recebe clique (`blocked`). Corrija e repita 6–8 até a última linha ser `✓ no console errors, no layout issues`. Abra também alguns PNGs: a auditoria não julga se a cena *explica*. Precisa do pacote Playwright (`npm i -D playwright`) e de um Chromium: o do Playwright (`npx playwright install chromium`), o Chrome/Edge instalado ou `CHROME_PATH`; `--lenient` só serve para explorar. Sem Playwright, diga isso ao usuário e percorra os passos à mão.
-9. **Entregue** o `.iso-explainer/<id>/index.html` (diga o caminho ao usuário) (ou publique) só depois da auditoria limpa. Deploy: `references/engine.md#deploy`.
+6. **Deixe limpo com o make:** `node SKILL_DIR/scripts/make.mjs .iso-explainer/<id>/course.json` valida, corrige a apresentação sozinho, gera `.iso-explainer/<id>/index.html` e audita (rápido, depois todas as telas × os dois temas × os insides) em loop até ficar limpo. As correções mexem só na apresentação: tiram `x`/`y` para o layout posicionar entidades sobrepostas, põem as pílulas embaixo, deslizam rótulos de link (`labelAt`), quebram em duas linhas um nome longo escrito na face do bloco, listam uma lição que faltava no módulo e vetorizam arte em PNG/JPG. Nunca tocam em textos, entidades, links ou passos. O original fica em `course.before-make.json`; cada mudança vai para `make-report.json`.
+7. **Leia `.iso-explainer/<id>/make-report.json`** e aja pelo `status`:
+   - `ok`: entregue. Abra também alguns PNGs em `shots/`: a auditoria confere o layout, não se a cena *explica*.
+   - `needs-content`: só você resolve cada item de `needsContent` (`path`, `msg`, `hint`). Itens típicos: um cubo liso que precisa do `look`, um componente de docs/história sem `inside`, um erro no curso. Corrija e rode o `make` de novo.
+   - `blocked`: erro de build, de console ou captura que não estabilizou, com a evidência em `needsContent`. Corrija a causa e rode de novo.
+   - `advice` lista melhorias opcionais, como um `short` com mais de 14 caracteres; `--strict` as torna obrigatórias.
+   - **Git:** quando `git.decision` é `ask`, a pasta `.iso-explainer/` não está nem ignorada nem versionada. **Pergunte ao usuário uma vez** se quer versioná-la e rode de novo com `--git ignore` (a resposta padrão: `.iso-explainer/` vai para o `.gitignore`) ou `--git version` (só `.iso-explainer/*/shots/` é ignorado; o commit fica com ele). Pergunte ao usuário só sobre git, publicação e marcas de terceiros.
+   - **Navegador:** a auditoria usa, nesta ordem, o Playwright local, o `PLAYWRIGHT_PATH`, um Playwright global e depois um Chrome/Edge instalado via DevTools (Node ≥ 22, ou `CHROME_PATH`). Sem nenhum deles, faz uma auditoria estática sem capturas, `audit.method` fica `static` e o relatório avisa em `caveat`. Nesse caso, avise o usuário e percorra os passos à mão.
+   - Os passos também rodam soltos enquanto você escreve: `validate.mjs`; `build.mjs`; `snapshot.mjs --fast --step N` para uma olhada rápida, `--viewport all --theme both --insides` para a auditoria completa.
+8. **Entregue** o `.iso-explainer/<id>/index.html` (diga o caminho ao usuário) (ou publique) só quando o `make` disser `ok`. Deploy: `references/engine.md#deploy`.
 
 ## Regras de qualidade (o que separa uma aula boa de um diagrama qualquer)
 
@@ -82,15 +91,17 @@ Escolha pelo pedido: "explicar/ensinar X" → curso; "mostrar/documentar/apresen
 
 ```
 SKILL.md
-scripts/validate.mjs     valida o curso (erros com caminho JSON + checagens de geometria)
+scripts/make.mjs         valida → corrige a apresentação → gera → audita até limpar; grava make-report.json
+scripts/validate.mjs     valida o curso (erros com caminho JSON + checagens de geometria; --json com códigos)
 scripts/build.mjs        curso → HTML único  (--fonts inline|google|none, --force)
-scripts/snapshot.mjs     screenshots por passo (+ --insides) e auditoria de layout (Playwright ou Chrome/Edge)
-scripts/harvest.mjs      dossiê cronológico de ADRs/RFCs/git/sessões de agentes (segredos mascarados)
+scripts/snapshot.mjs     screenshots por passo (+ --insides) e auditoria de layout; sempre grava report.json
+scripts/harvest.mjs      história: dossiê de ADRs/RFCs/git/sessões (opcional), segredos mascarados; --mode docs: estrutura + esqueleto
+scripts/vectorize.mjs    PNG/JPG → SVG limpo para a arte: endpoint Unlimited-SVG → vtracer → potrace
 scripts/lib/resolve.mjs  expansão de defs/herança/coordenadas (usado por validate e build)
 scripts/lib/layout.mjs   layout automático das entidades sem x/y
 scripts/lib/geometry.mjs checagens de geometria (validate e build)
 scripts/lib/custom-looks.mjs carrega, confere e desenha os looks do curso
-scripts/lib/browser.mjs  localiza Playwright + Chromium/Chrome/Edge (snapshot)
+scripts/lib/browser.mjs  escada do navegador: Playwright (local, PLAYWRIGHT_PATH, global) → Chrome/Edge via DevTools → auditoria estática
 assets/runtime/          motor (engine.js), shell (app.js), looks (looks.js, looks-more.js, looks-core.js), kit do anatomy (kit.js, MIT),
                          styles.css, icons.js, template.html
 assets/figure/figure.mjs página de figura para `inside` (cartão compacto, tema do host, loop, controles)

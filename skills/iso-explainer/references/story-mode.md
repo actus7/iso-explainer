@@ -17,11 +17,13 @@ Enable with `"meta": { "mode": "story" }`. Example: `examples/orders-story.story
 ## The harvester (`scripts/harvest.mjs`)
 
 ```bash
-node scripts/harvest.mjs ../my-project --out .iso-explainer/history/dossier                     # everything, sessions auto-detected
+node scripts/harvest.mjs ../my-project --out .iso-explainer/history/dossier     # decision records + git
 node scripts/harvest.mjs ../my-project --since 2025-01-01 --until 2025-12-31
-node scripts/harvest.mjs ../my-project --sessions none                          # docs + git only
+node scripts/harvest.mjs ../my-project --sessions auto                          # also the agent sessions found for this project
 node scripts/harvest.mjs ../my-project --sessions ~/exports/chats,~/notes       # extra folders (.jsonl/.json/.md)
 ```
+
+Agent sessions are **opt-in**: they can hold private conversations, so ask the user before passing `--sessions auto` or a folder. Exit code **3** means the dossier came out empty (no records, git or sessions in range): check the path and dates, or ask the user where the history lives.
 
 | Source | What it extracts |
 |---|---|
@@ -31,7 +33,7 @@ node scripts/harvest.mjs ../my-project --sessions ~/exports/chats,~/notes       
 | **Codex CLI** sessions (`~/.codex/sessions`, filtered by the project `cwd`) | same |
 | Any folder (`--sessions dir`) | `.jsonl`/`.json` of exported chats (Cursor, Gemini, ChatGPT…) and `.md` notes |
 
-Output: `dossier.md` (for reading; cut at `--max-chars`, default 60 000) and `dossier.json` (everything, structured). **Secrets are masked** (API keys, tokens, JWTs, passwords in URLs and in `password=`). Still, review before publishing: customer names, personal data and incident details may need to go.
+Output: `dossier.md` (for reading; cut at `--max-chars`, default 60 000) and `dossier.json` (everything, structured). **Secrets are masked** as `[secret]` (API keys including Stripe `sk_live_`/`rk_live_`/`whsec_`, GitHub/Slack/Google/AWS keys, JWTs, bearer tokens, passwords in URLs, and any `NAME=value` whose name holds secret/token/password/api key, such as `AWS_SECRET_ACCESS_KEY=`). Still, review before publishing: customer names, personal data and incident details may need to go.
 
 ## Step fields in story mode
 

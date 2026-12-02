@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.9.0 — 2026-12-02
+
+The skill reads a repository's structure for docs mode, turns PNG/JPG logos into course art, and the story harvester gets safer defaults.
+
+- **`harvest --mode docs`** (`scripts/lib/structure.mjs`) reads package manifests and workspaces (JS and Python), `docker-compose` (images, build contexts, `depends_on`, environment), Dockerfiles, Kubernetes manifests and `.env` examples.
+  - It proposes candidate components with a look: `database`, `cache`, `queue`, `search`, `storage`, `llm`, `external`, `gateway`, `worker`, `scheduler`, `balancer`, web front ends as the device the user holds. It also proposes the links between them, and every component and link lists the files behind it.
+  - A compose service and a client library for the same database meet in one box. An app that runs as several compose services (web + worker from one build) is drawn as those services.
+  - Writes `structure.md`, `structure.json` and `structure.course.json`, a docs skeleton (overview + one focus step per component) that validates, builds and audits clean. Texts and `inside` views are left to the agent.
+  - Exit 3 when nothing is recognised.
+- **`npx iso-explainer vectorize logo.png`** (`scripts/vectorize.mjs`) tries, in order: an OpenAI-compatible endpoint serving Unlimited-SVG (`ISX_VECTORIZE_URL`, temperature 0.2), then `vtracer`, then `potrace` with ImageMagick. Otherwise it exits 2 with what to install. The SVG always goes through the art sanitizer before it is written. **`make`** vectorizes `"art"` entries that point at PNG/JPG/WebP and switches the course to the `.svg`; when no method works, it lists the art for the author.
+- **Story harvest:**
+  - Agent sessions are now opt-in (`--sessions auto` or folders; the default is `none`).
+  - Placeholders are English (`[secret]`, `[password]`, `[private key removed]`).
+  - Stripe `sk_live_`/`rk_live_`/`whsec_` keys and any `NAME=value` whose name holds secret/token/password/api key (`AWS_SECRET_ACCESS_KEY=`) are masked.
+  - An empty dossier exits 3 with what to check.
+- `make` re-reads the course when it stops at the round limit, so the report matches the file.
+- CI: the browser job also runs on Windows, the DevTools audit rung is checked with the runner's Chrome, and a transition profile is published to the job summary as a warning, never a gate.
+- Measured and dropped: building only the icons a course uses would save 5–7% of the page, under the 10% bar set for it.
+- pt-BR: `i18n/pt-BR/skill/SKILL.md` follows the new workflow (`make`, `harvest --mode docs`, `vectorize`).
+
 ## 1.8.0 — 2026-12-02
 
 One command from course to a clean, audited page, an audit that never dead-ends, and lighter transitions.

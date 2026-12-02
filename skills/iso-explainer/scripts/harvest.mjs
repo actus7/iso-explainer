@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 // Collect the raw material of a project's story into one chronological, redacted dossier.
 //   node scripts/harvest.mjs <repo> [--out dossier] [--since 2025-01-01] [--until 2026-12-31]
-//        [--sessions auto|none|<dir>[,<dir>…]] [--max-chars 60000]
+//        [--sessions none|auto|<dir>[,<dir>…]] [--max-chars 60000]
+//   node scripts/harvest.mjs <repo> --mode docs [--out structure] [--id <id>] [--title <name>]
+// Docs mode reads the repo's structure instead (lib/structure.mjs): <out>.md (read this), <out>.json and
+// <out>.course.json, a docs-mode course skeleton to start from. Story mode (default) is described below.
+// Agent sessions are read only when asked (--sessions auto, or folders): they can hold private conversations.
+// Exit code 3 when nothing was found (empty dossier or structure), so the agent knows to look elsewhere.
 // Sources:
 //   • decision records: ADRs, RFCs, design docs (MADR / Nygard / free-form markdown), ARCHITECTURE, CHANGELOG, CLAUDE.md, AGENTS.md
 //   • git: tags, merges (PRs), commits that touch infra/deps/migrations, commits whose message signals a decision
@@ -11,26 +16,42 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { collectStructure, skeletonCourse, structureMarkdown } from './lib/structure.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const repo = path.resolve(args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) || '.');
-const out = path.resolve(opt('--out', 'dossier'));
+const mode = opt('--mode', 'story');
+if (!['story', 'docs'].includes(mode)) { console.error('--mode must be story or docs'); process.exit(2); }
+const out = path.resolve(opt('--out', mode === 'docs' ? 'structure' : 'dossier'));
 const since = opt('--since', null), until = opt('--until', null);
 const maxChars = +opt('--max-chars', 60000);
-const sessionsOpt = opt('--sessions', 'auto');
+const sessionsOpt = opt('--sessions', 'none');
 if (!fs.existsSync(repo)) { console.error(`repo not found: ${repo}`); process.exit(2); }
+fs.mkdirSync(path.dirname(out), { recursive: true });
+
+if (mode === 'docs') {
+  const st = collectStructure(repo), n = Object.keys(st.entities).length;
+  const id = opt('--id', path.basename(repo).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'system');
+  const shown = path.relative(process.cwd(), out);
+  fs.writeFileSync(`${out}.json`, JSON.stringify(st, null, 2));
+  fs.writeFileSync(`${out}.md`, structureMarkdown(st));
+  if (n) fs.writeFileSync(`${out}.course.json`, JSON.stringify(skeletonCourse(st, { id, title: opt('--title', path.basename(repo)) }), null, 2) + '\n');
+  console.log(n ? `✓ ${shown}.md · ${n} candidate component(s), ${Object.keys(st.links).length} link(s) from ${st.sources.length} file(s) · skeleton ${shown}.course.json`
+    : '✗ no components found (no service manifests, compose, Kubernetes or .env examples): read the code and write the course by hand');
+  process.exit(n ? 0 : 3);
+}
 
 /* ── helpers ── */
 const SECRET = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[chave privada removida]'],
-  [/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, '[segredo]'], [/\bsk-ant-[A-Za-z0-9_-]{10,}\b/g, '[segredo]'],
-  [/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, '[segredo]'], [/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[segredo]'],
-  [/\bAKIA[0-9A-Z]{16}\b/g, '[segredo]'], [/\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g, '[segredo]'], [/\bAIza[0-9A-Za-z_-]{30,}\b/g, '[segredo]'],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[private key removed]'],
+  [/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, '[secret]'], [/\b(sk|rk)_(live|test)_[A-Za-z0-9]{10,}\b/g, '[secret]'], [/\bwhsec_[A-Za-z0-9]{20,}\b/g, '[secret]'], [/\bsk-ant-[A-Za-z0-9_-]{10,}\b/g, '[secret]'],
+  [/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, '[secret]'], [/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[secret]'],
+  [/\bAKIA[0-9A-Z]{16}\b/g, '[secret]'], [/\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g, '[secret]'], [/\bAIza[0-9A-Za-z_-]{30,}\b/g, '[secret]'],
   [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[jwt]'],
-  [/\b(bearer)\s+[A-Za-z0-9._~+/-]{16,}=*/gi, '$1 [segredo]'],
-  [/\b([a-z][a-z0-9+.-]*:\/\/)([^:\s/@]+):([^@\s/]+)@/gi, '$1$2:[senha]@'],
-  [/\b((?:api[_-]?key|secret|token|password|passwd|senha|client[_-]?secret|access[_-]?key)\s*[:=]\s*)(["']?)[^\s"'`]{6,}\2/gi, '$1[segredo]'],
+  [/\b(bearer)\s+[A-Za-z0-9._~+/-]{16,}=*/gi, '$1 [secret]'],
+  [/\b([a-z][a-z0-9+.-]*:\/\/)([^:\s/@]+):([^@\s/]+)@/gi, '$1$2:[password]@'],
+  [/\b([A-Za-z0-9_]*(?:api[_-]?key|secret|token|password|passwd|senha|access[_-]?key)[A-Za-z0-9_]*["']?\s*[:=]\s*)(["']?)[^\s"'`]{6,}\2/gi, '$1[secret]'],
 ];
 const redact = (s) => SECRET.reduce((acc, [re, rep]) => acc.replace(re, rep), String(s ?? ''));
 const clip = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
@@ -238,3 +259,7 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(`${out}.md`, md);
 fs.writeFileSync(`${out}.json`, JSON.stringify({ repo, generated: new Date().toISOString(), timeline, records, git: gitData, sessions }, null, 2));
 console.log(`✓ ${path.relative(process.cwd(), out)}.md (${(md.length / 1024).toFixed(0)} KB) · ${records.length} docs · ${timeline.length} events · ${sessions.length} sessions${hasGit ? '' : ' · no git'}`);
+if (!records.length && !timeline.length && !sessions.length) {
+  console.error('✗ empty dossier: no decision records, git history or sessions in range. Check the repo path and --since/--until, pass --sessions auto or a folder of exports, or ask the user for the history.');
+  process.exit(3);
+}

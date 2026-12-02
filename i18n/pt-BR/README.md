@@ -10,7 +10,7 @@ Esta pasta guarda a versão em português da skill e dos exemplos:
 | [`skill/references/`](skill/references/) | as 12 referências traduzidas (esquema, entidades, layout, looks, modos docs e história…) |
 | [`examples/`](examples/) | os exemplos em português: o curso, o tour de arquitetura, a história e o catálogo de looks |
 
-A versão de referência é a em inglês, em [`skills/iso-explainer/`](../../skills/iso-explainer/). Os nomes dos exemplos mudaram na versão em inglês:
+O `skill/SKILL.md` acompanha o fluxo atual (`make`, `harvest --mode docs`, `vectorize`); as referências traduzidas estão congeladas na 1.6.0 (sem arte nos blocos nem os novos comandos). A versão de referência é a em inglês, em [`skills/iso-explainer/`](../../skills/iso-explainer/). Os nomes dos exemplos mudaram na versão em inglês:
 
 | pt-BR (aqui) | inglês (na skill) |
 |---|---|

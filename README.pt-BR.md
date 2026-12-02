@@ -17,7 +17,7 @@ npx iso-explainer install            # ~/.claude/skills/iso-explainer (todos os 
 npx iso-explainer install --project  # ./.claude/skills/iso-explainer (versionada com o repo)
 ```
 
-Para atualizar, rode de novo com `--force`. Os scripts também rodam sem instalar: `npx iso-explainer make|validate|build|snapshot|harvest …`.
+Para atualizar, rode de novo com `--force`. Os scripts também rodam sem instalar: `npx iso-explainer make|validate|build|snapshot|harvest|vectorize …`.
 
 **Codex, Cursor, OpenCode, Gemini CLI e outros agentes compatíveis** (via [skills CLI](https://github.com/vercel-labs/skills)):
 
@@ -100,7 +100,8 @@ skills/iso-explainer/
   scripts/validate.mjs      valida o curso (erros com caminho JSON, geometria, textos)
   scripts/build.mjs         curso → index.html único
   scripts/snapshot.mjs      screenshots por passo (+ cada visão interna) e auditoria de layout (Playwright → Chrome/Edge via DevTools → estática)
-  scripts/harvest.mjs       dossiê cronológico de ADRs, RFCs, git e sessões do Claude Code/Codex (segredos mascarados)
+  scripts/harvest.mjs       história: dossiê de ADRs, RFCs, git e (opcional) sessões de agentes, segredos mascarados; --mode docs: a estrutura do repo
+  scripts/vectorize.mjs     PNG/JPG → SVG limpo para a arte do curso
   assets/runtime/           motor isométrico, shell, os 24 looks, o kit do anatomy (MIT), estilos, ícones
   assets/figure/            construtor de páginas de figura de mecanismo
   examples/                 um curso, um tour de arquitetura, uma história, o catálogo de looks e uma figura

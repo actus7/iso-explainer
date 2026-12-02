@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // iso-explainer CLI — install the skill, or run its scripts without installing.
 //   npx iso-explainer install [--project] [--dir <path>] [--force]
-//   npx iso-explainer make|build|validate|snapshot|harvest <args…>
+//   npx iso-explainer make|build|validate|snapshot|harvest|vectorize <args…>
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const PKG = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.join(PKG, 'skills', 'iso-explainer');
-const COMMANDS = ['make', 'build', 'validate', 'snapshot', 'harvest'];
+const COMMANDS = ['make', 'build', 'validate', 'snapshot', 'harvest', 'vectorize'];
 const { version } = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8'));
 
 const HELP = `iso-explainer ${version}
@@ -23,7 +23,9 @@ Usage:
   npx iso-explainer validate course.json
   npx iso-explainer build .iso-explainer/<id>/course.json      → .iso-explainer/<id>/index.html
   npx iso-explainer snapshot .iso-explainer/<id>/index.html --viewport all --theme both   → shots/ beside it
-  npx iso-explainer harvest <repo> --out .iso-explainer/<id>/dossier
+  npx iso-explainer harvest <repo> --out .iso-explainer/<id>/dossier          story: decisions, git, sessions (opt-in)
+  npx iso-explainer harvest <repo> --mode docs --out .iso-explainer/<id>/structure   docs: components + course skeleton
+  npx iso-explainer vectorize logo.png -o .iso-explainer/<id>/art/logo.svg      PNG/JPG → clean SVG for course art
 
 Other agents (Codex, Cursor, Gemini CLI…): npx skills add actus7/iso-explainer
 `;

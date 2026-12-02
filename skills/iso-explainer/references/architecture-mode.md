@@ -70,6 +70,7 @@ Inside a view:
 
 ## Fidelity to the real system
 
+- Start from the structure: `node SKILL_DIR/scripts/harvest.mjs <repo> --mode docs --out .iso-explainer/<id>/structure` reads package manifests and workspaces, `docker-compose`, Dockerfiles, Kubernetes manifests and `.env` examples. It writes `structure.md` (read it), `structure.json`, and `structure.course.json`: a docs course skeleton with every candidate component, its look and its links, one overview step and one focus step per component. Everything in it is a **candidate**, listed with the files that suggest it. Confirm each component and link in the code, drop tooling, add what the files do not show (a queue configured in code, an external API called by URL), then copy the skeleton to `course.json` and write the texts and the `inside` of each component. Exit code 3: nothing recognisable was found; read the code by hand.
 - Read the code/infra before drawing: entrypoints, handlers, database/queue clients, external calls, `docker-compose`, Helm/Terraform, CI.
 - Use the **real names** (services, queues, tables, events, routes) in labels and `<code>`.
 - Numbers in the HUD: only if they come from measurement (dashboards, logs). Otherwise omit `metrics` or say in the `summary` that they are illustrative.
