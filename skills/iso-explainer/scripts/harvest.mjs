@@ -59,7 +59,7 @@ const day = (d) => { if (d == null || d === '') return null; const t = new Date(
 const inRange = (d) => !!d && (!since || d >= since) && (!until || d <= until);
 const git = (...a) => { try { return execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
 const hasGit = !!git('rev-parse', '--git-dir').trim();
-const rel = (f) => path.relative(repo, f);
+const rel = (f) => path.relative(repo, f).split(path.sep).join('/'); // same on Windows and Linux
 
 // Words that tend to mark a decision, a motivation or a turning point (pt + en).
 const SIGNAL = /\b(decid\w*|decis[aã]o|decision|optamos|escolhemos|vamos usar|trocar|troca(mos)?|migr\w+|substitu\w+|adot\w+|adopt\w*|replace\w*|switch\w*|instead of|em vez de|ao inv[eé]s|trade-?off|porque|because|motiv\w+|raz[aã]o|reason|problema|problem|incident\w*|outage|ca[ií]u|fora do ar|lento|slow|timeout|gargalo|bottleneck|falh\w+|fail\w*|bug|alternativ\w+|considered|descart\w+|rejeit\w+|reject\w*|ADR|RFC|arquitetura|architecture|refator\w*|refactor\w*|escal\w+|scal\w+|performance|lat[eê]ncia|latency|custo|cost|seguran[cç]a|security|breaking)\b/i;

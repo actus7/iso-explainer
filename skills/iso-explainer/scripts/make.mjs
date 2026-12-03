@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checkCourse } from './lib/resolve.mjs';
 import { toFindings } from './lib/findings.mjs';
-import { fixTarget, fixable, applyRung } from './lib/autofix.mjs';
+import { fixTarget, fixable, applyRung, capture, restore } from './lib/autofix.mjs';
 import { vectorize } from './vectorize.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -39,10 +39,15 @@ const HINT = {
   'story-sources': 'cite the source (ADR, PR, session…) or say it is inferred',
 };
 
+const MOBILE_CLIP = 'on a phone the camera stops at zoom 0.3 (smaller text is unreadable; readers pinch and pan): a scene this wide is cut at the edges. Fewer columns fix it: pin the layout in two rows, or show fewer entities in the step (references/layout.md)';
+
 const report = { status: 'ok', course: path.relative(process.cwd(), abs), html: null, rounds: 0, fixes: [], needsContent: [], advice: [], audit: { mode: null, method: null, shots: 0, issues: 0 }, git: null };
 const say = (s) => console.log(s);
 let src = isJson ? JSON.parse(fs.readFileSync(abs, 'utf8')) : null;
 const nextRung = new Map(), exhausted = new Set();
+const states = new Map(), fixesOf = new Map(); // per target: what it touched (to put back) and its fixes
+const scopeId = (t) => t.scope.inside || t.scope.lesson || '';
+let shortLinks = new Set(); // links whose line is shorter than their label (validate): moving the label can't help
 let backedUp = false, lastHtml = null, undo = null; // undo: the course before the last round of fixes
 
 const save = () => {
@@ -51,22 +56,38 @@ const save = () => {
 };
 // Applies the next rung of each target once (one rung per target per round). Returns how many applied.
 function fixRound(targets, stage) {
-  let n = 0;
+  let n = 0, restored = 0;
   const before = JSON.stringify(src), applied = [];
   const seen = new Set(), touched = new Set(); // one change per entity/link per round: re-check before climbing
   for (const t of targets) {
     if (seen.has(t.key) || exhausted.has(t.key) || t.ids.some((id) => touched.has(id))) continue;
     seen.add(t.key);
     t.ids.forEach((id) => touched.add(id));
+    let st = states.get(t.key);
+    if (!st) { st = { snap: capture(src, t), shifts: [] }; states.set(t.key, st); }
+    t.state = st;
     const r = applyRung(src, t, nextRung.get(t.key) ?? 0);
-    if (!r) { exhausted.add(t.key); continue; }
+    if (!r) {
+      exhausted.add(t.key);
+      if (t.code === 'label-gap') exhausted.add(`covers-link|${scopeId(t)}|${[...t.ids].sort().join(',')}`); // same link, same dead end
+      const tried = fixesOf.get(t.key) || [];
+      if (tried.length) { // nothing on the ladder worked: leave the course as it was before this target
+        restore(src, t, st);
+        for (const f of tried) f.reverted = true;
+        say(`  undo  ${t.code} ${t.ids.join(',')}: no rung fixed it, ${tried.length} change(s) put back`);
+        restored++;
+      }
+      continue;
+    }
     nextRung.set(t.key, r.rung + 1);
     report.fixes.push({ round: report.rounds, stage, code: t.code, ids: t.ids, fix: r.did });
     applied.push(report.fixes.at(-1));
+    fixesOf.set(t.key, [...(fixesOf.get(t.key) || []), report.fixes.at(-1)]);
     say(`  fix   ${t.code} ${t.ids.join(',')}${t.scope.lesson || t.scope.inside ? ` (${t.scope.inside ? 'inside ' : ''}${t.scope.inside || t.scope.lesson})` : ''}: ${r.did}`);
     n++;
   }
-  if (n) { save(); undo = { before, applied }; }
+  if (n) undo = { before, applied };
+  if (n || restored) save();
   return n;
 }
 
@@ -105,7 +126,7 @@ if (!noFix && src?.art && typeof src.art === 'object') {
     // never over an SVG that is already there (the author's own drawing): the tracing gets its own name
     const plain = p.replace(/\.[^.]+$/, '.svg'), svgRel = fs.existsSync(path.resolve(dir, plain)) ? p.replace(/\.[^.]+$/, '.traced.svg') : plain;
     const r = await vectorize(path.resolve(dir, p), path.resolve(dir, svgRel));
-    if (r.error) { report.needsContent.push({ code: 'art', path: `art.${name}`, ids: [], msg: `${p} is an image and could not be vectorized: ${r.error}`, hint: 'provide the logo as SVG, or set ISX_VECTORIZE_URL / install vtracer' }); continue; }
+    if (r.error) { report.needsContent.push({ code: 'art', path: `art.${name}`, ids: [], msg: `${p} is an image and could not be vectorized: ${r.error}`, hint: 'provide the logo as SVG, or set ISX_VECTORIZE_URL / install vtracer (cargo install vtracer --version 0.6.4)' }); continue; }
     src.art[name] = svgRel; save();
     report.fixes.push({ round: 0, stage: 'art', code: 'art', ids: [], fix: `vectorized ${p} → ${svgRel} (${r.method}${r.dropped.length ? `; removed ${r.dropped.join(', ')}` : ''})` });
     say(`  fix   art ${name}: ${p} → ${svgRel} (${r.method})`);
@@ -125,7 +146,9 @@ for (report.rounds = 1; report.rounds <= rounds; report.rounds++) {
   }
   undo = null;
   if (chk.errors.length) { report.status = 'needs-content'; break; }
-  if (!noFix && fixRound(findings.map(fixTarget).filter(fixable), 'validate')) continue;
+  const vTargets = findings.map(fixTarget);
+  shortLinks = new Set(vTargets.filter((t) => t.short).flatMap((t) => t.ids.map((id) => `${scopeId(t)}|${id}`)));
+  if (!noFix && fixRound(vTargets.filter(fixable), 'validate')) continue;
 
   const b = build();
   if (b.error) { report.status = 'blocked'; report.needsContent.push({ code: 'build', msg: b.error }); break; }
@@ -145,10 +168,16 @@ for (report.rounds = 1; report.rounds <= rounds; report.rounds++) {
   }
   if (!rep.issues.length) { if (full || rep.method === 'static') break; full = true; continue; }
   const targets = rep.issues.map(fixTarget);
+  for (const t of targets) if (t.code === 'covers-link' && t.ids.every((id) => shortLinks.has(`${scopeId(t)}|${id}`))) t.short = true;
   if (!noFix && fixRound(targets.filter(fixable), 'audit')) continue;
   report.status = 'needs-content';
-  report.needsContent.push(...[...new Map(rep.issues.map((i) => [`${i.code}|${i.msg}`, i])).values()].map((i) => ({ code: i.code, path: [i.lesson, i.step, i.inside].filter((x) => x != null).join(' · '), ids: [...(i.ids || []), ...(i.links || [])], msg: i.msg, shot: i.shot })));
+  report.needsContent.push(...[...new Map(rep.issues.map((i) => [`${i.code}|${i.msg}`, i])).values()].map((i) => ({ code: i.code, path: [i.lesson, i.step, i.inside].filter((x) => x != null).join(' · '), ids: [...(i.ids || []), ...(i.links || [])], msg: i.msg, shot: i.shot, ...(i.code === 'clipped' && i.viewport === 'mobile' ? { hint: MOBILE_CLIP } : {}) })));
   break;
+}
+if (report.rounds > rounds && undo) { // the last round's fixes were never checked: they don't stay
+  src = JSON.parse(undo.before); save();
+  for (const f of undo.applied) f.reverted = true;
+  say(`  undo  ${undo.applied.length} fix(es) from the last round: out of rounds before they could be checked`);
 }
 if (report.rounds > rounds) {
   const chk = await checkCourse(abs); findings = toFindings(chk.errors, chk.warnings); // the last round fixed things: report the course as it is now
@@ -164,7 +193,7 @@ if (report.status === 'ok' && report.audit.skipped) report.caveat = 'built and v
 report.html ||= lastHtml && path.relative(process.cwd(), lastHtml);
 
 fs.writeFileSync(path.join(dir, 'make-report.json'), JSON.stringify(report, null, 2) + '\n');
-say(`\n${report.status === 'ok' ? '✓' : '✗'} ${report.status} · ${report.rounds} round(s) · ${report.fixes.length} fix(es) · ${report.needsContent.length} for the author · ${report.advice.length} advice → ${path.relative(process.cwd(), path.join(dir, 'make-report.json'))}`);
+say(`\n${report.status === 'ok' ? '✓' : '✗'} ${report.status} · ${report.rounds} round(s) · ${report.fixes.filter((f) => !f.reverted).length} fix(es) · ${report.needsContent.length} for the author · ${report.advice.length} advice → ${path.relative(process.cwd(), path.join(dir, 'make-report.json'))}`);
 for (const n of report.needsContent) say(`  todo  ${n.code}${n.path ? ` ${n.path}` : ''}: ${n.msg}${n.hint ? `\n        → ${n.hint}` : ''}`);
 if (report.git?.decision === 'ask') say(`  ask   ${report.git.note}`);
 if (report.caveat) say(`  note  ${report.caveat}`);

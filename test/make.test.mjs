@@ -96,3 +96,35 @@ test('make does not edit .mjs courses (code) and reports errors as needs-content
   assert.equal(fs.readFileSync(file, 'utf8'), before);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'make-report.json'), 'utf8')).status, 'needs-content');
 });
+
+// Pinned layout, a label longer than the gap between its ends: make 1.9.0 tried four label positions that
+// could never fit, then dropped the author's coordinates; the last unchecked change stayed in the course.
+const pinnedTight = (c, L) => {
+  const d = L.defs.entities;
+  Object.assign(d.user, { x: -12, y: 0 }); Object.assign(d.app, { x: 0, y: 0 }); Object.assign(d.llm, { x: 0, y: -12 });
+  Object.assign(d.catalog, { x: 7, y: 0 }); Object.assign(d.ship, { x: 0, y: 12 });
+  L.defs.links.db.label = 'get_price(product_id)';
+};
+
+test('make opens room between pinned ends instead of dropping the author\'s layout', () => {
+  const p = project('spread', pinnedTight);
+  make(p);
+  const rep = reportOf(p);
+  const kept = rep.fixes.filter((f) => !f.reverted);
+  assert.ok(kept.some((f) => /moved catalog/.test(f.fix)), JSON.stringify(rep.fixes));
+  assert.ok(!rep.fixes.some((f) => /^labelAt/.test(f.fix)), 'the line is shorter than the label: no label positions are tried');
+  const L = (c) => c.lessons[0] || Object.values(c.lessons)[0];
+  const d = L(JSON.parse(fs.readFileSync(p.file, 'utf8'))).defs.entities;
+  assert.equal(typeof d.app.x, 'number', 'the author\'s coordinates stay');
+  assert.ok(d.catalog.x > 7);
+});
+
+test('a fix applied in the last round, never checked, does not stay in the course', () => {
+  const p = project('rounds', pinnedTight);
+  const before = fs.readFileSync(p.file, 'utf8');
+  make(p, '--rounds', '1');
+  const rep = reportOf(p);
+  assert.ok(rep.fixes.length && rep.fixes.every((f) => f.reverted), JSON.stringify(rep.fixes));
+  assert.deepEqual(JSON.parse(fs.readFileSync(p.file, 'utf8')), JSON.parse(before));
+  assert.equal(rep.status, 'needs-content');
+});

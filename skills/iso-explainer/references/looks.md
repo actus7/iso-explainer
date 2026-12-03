@@ -112,7 +112,7 @@ Some boxes are best told by their brand. Declare SVG files in the course and giv
 The build takes SVG only. When all you have is a raster logo, screenshot or photo, vectorize it first and keep the result next to the course. `node SKILL_DIR/scripts/vectorize.mjs logo.png -o .iso-explainer/<id>/art/logo.svg` tries each method below in turn and writes the SVG already cleaned by the art sanitizer:
 
 1. an OpenAI-compatible endpoint serving Unlimited-SVG, when `ISX_VECTORIZE_URL` is set (`…/v1/chat/completions`; `ISX_VECTORIZE_MODEL` and `ISX_VECTORIZE_KEY` are optional), at temperature 0.2;
-2. `vtracer` on the PATH;
+2. `vtracer` on the PATH (`cargo install vtracer --version 0.6.4`: the 1.x crate is a library without the command);
 3. `potrace` with ImageMagick `magick`;
 4. otherwise it exits 2 and says what to install.
 

@@ -87,7 +87,7 @@ export async function vectorize(input, output) {
     } catch (e) { tried.push(`${name}: ${e.message}`); }
   }
   return {
-    error: 'no vectorizer worked. Set ISX_VECTORIZE_URL to an OpenAI-compatible endpoint serving Unlimited-SVG, or install vtracer (cargo install vtracer) or potrace + ImageMagick, or draw/export the logo as SVG (references/looks.md)',
+    error: 'no vectorizer worked. Set ISX_VECTORIZE_URL to an OpenAI-compatible endpoint serving Unlimited-SVG, or install vtracer (cargo install vtracer --version 0.6.4: the 1.x crate ships no command) or potrace + ImageMagick, or draw/export the logo as SVG (references/looks.md)',
     tried,
   };
 }

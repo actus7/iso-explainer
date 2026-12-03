@@ -160,6 +160,8 @@ export function collectStructure(repo) {
       const id = apps.find((a) => a.id === slug(name))?.id || slug(name);
       entities[id] ||= { look: kind === 'CronJob' ? 'scheduler' : 'service', label: name, kind: kind === 'CronJob' ? 'scheduled' : 'http' };
       ev(id, f);
+      // container env names (DATABASE_URL, REDIS_URL…) say what the workload talks to
+      for (const m of doc.matchAll(/^\s*-?\s*name:\s*["']?([A-Z][A-Z0-9_]*)["']?\s*$/gm)) { const k = kindOf(m[1], 'env'); if (k) link(id, addInfra(k, null, f), f); }
     }
   }
 

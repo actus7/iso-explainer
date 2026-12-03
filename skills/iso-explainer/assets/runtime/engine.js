@@ -347,8 +347,9 @@ function renderBlock(e, se) {
   else if (labels.length === 1) text = svgText(X, ly, labels[0], 13.5, 800) + svgText(X, ly + 14, e.sub, 10, 600);
   else if (labels.length >= 2 && e.sub) text = svgText(X, ly - 9, labels[0], 13, 800) + svgText(X, ly + 6.5, labels[1], 13, 800) + svgText(X, ly + 20.5, e.sub, 10, 600);
   else if (labels.length >= 2) text = svgText(X, ly - 3.5, labels[0], 13, 800) + svgText(X, ly + 12, labels[1], 13, 800);
-  const k = e.s >= 6 ? 1.15 : e.s < 3.5 ? 0.8 : 1;
-  const gy = labels.length ? ty - 1 : ty + 2;
+  // two name lines start higher on the face: the icon goes up and shrinks so the first line stays clear
+  const two = labels.length >= 2, k = (e.s >= 6 ? 1.15 : e.s < 3.5 ? 0.8 : 1) * (two ? 0.8 : 1);
+  const gy = two ? ty - (e.sub ? 9 : 6) : labels.length ? ty - 1 : ty + 2;
   const glyph = art ? '' : GLYPHS[e.glyph] ? GLYPHS[e.glyph](X, gy, k) : e.glyph ? iconSVG(e.glyph, X, gy, 24 * k, { stroke: 1.9 }) : '';
   const fade = 1 - e.dead * 0.5 - e.dim * 0.35;
   const cross = e.dead > 0.01 ? `<g opacity="${r2(e.dead)}" stroke="#c0392b" stroke-width="3.2" stroke-linecap="round"><path d="M${r2(X - 9)},${r2(ty - 10)} L${r2(X + 9)},${r2(ty + 8)} M${r2(X + 9)},${r2(ty - 10)} L${r2(X - 9)},${r2(ty + 8)}"/></g>` : '';

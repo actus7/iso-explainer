@@ -24,6 +24,7 @@ const shop = write(path.join(tmp, 'shop'), {
   'packages/ui/package.json': { name: '@shop/ui', dependencies: { react: '18' }, peerDependencies: {} },
   'docker-compose.yml': 'services:\n  db:\n    image: postgres:16\n  cache:\n    image: "redis:7"\n  api:\n    build: ./apps/api\n    depends_on:\n      - db\n      - cache\n  web:\n    build: ./apps/web\n    depends_on: [api]\n',
   'apps/api/Dockerfile': 'FROM node:20\n',
+  'k8s/report.yaml': 'apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: daily-report\nspec:\n  jobTemplate:\n    spec:\n      template:\n        spec:\n          containers:\n            - name: report\n              image: ghcr.io/shop/report:1\n              env:\n                - name: DATABASE_URL\n                  value: postgres://db/shop\n',
 });
 
 test('compose services, images, depends_on (list and inline) are read', () => {
@@ -48,7 +49,7 @@ test('docs mode: candidate components with looks and evidence, links, and a skel
   assert.ok(!e.ui, 'a UI library is not a running component');
   assert.ok(e.db.evidence.includes('docker-compose.yml') && e.db.evidence.includes('apps/api/package.json'));
   const pairs = Object.values(st.links).map((l) => `${l.from}>${l.to}`);
-  for (const p of ['api>db', 'api>cache', 'api>payments', 'api>llm', 'web>api']) assert.ok(pairs.includes(p), `${p} in ${pairs}`);
+  for (const p of ['api>db', 'api>cache', 'api>payments', 'api>llm', 'web>api', 'daily-report>db']) assert.ok(pairs.includes(p), `${p} in ${pairs}`);
   assert.match(fs.readFileSync(path.join(tmp, 'out', 'structure.md'), 'utf8'), /candidate/);
   const course = path.join(tmp, 'out', 'structure.course.json');
   const { errors } = await checkCourse(course);
@@ -79,14 +80,17 @@ test('docs mode on an empty folder exits 3', () => {
 });
 
 test('story mode masks secrets with English placeholders and leaves agent sessions out by default', () => {
+  // fake keys assembled at runtime: written whole, they trip GitHub secret scanning on this repo
+  const sk = ['sk', 'live', '51Habcdefghijklmnop'].join('_'), whsec = ['whsec', 'abcdefghijklmnopqrstuvwx'].join('_');
   const repo = write(path.join(tmp, 'story'), {
-    'docs/adr/0001-use-stripe.md': '# 1. Use Stripe\n\nStatus: accepted\n\n## Context\nWe chose Stripe because the old PSP was slow. Test key sk_live_51Habcdefghijklmnop and webhook whsec_abcdefghijklmnopqrstuvwx.\nAWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nConfig: `{ "client_secret": "s3cr3tJsonValue99" }`\n',
+    'docs/adr/0001-use-stripe.md': `# 1. Use Stripe\n\nStatus: accepted\n\n## Context\nWe chose Stripe because the old PSP was slow. Test key ${sk} and webhook ${whsec}.` + '\nAWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nConfig: `{ "client_secret": "s3cr3tJsonValue99" }`\n',
   });
   const r = run(repo, '--out', 'out/dossier');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const md = fs.readFileSync(path.join(tmp, 'out', 'dossier.md'), 'utf8');
   for (const leak of ['sk_live_51H', 'whsec_abc', 'wJalrXUtnFEMI', 's3cr3tJson']) assert.ok(!md.includes(leak), `${leak} leaked`);
   assert.match(md, /\[secret\]/);
+  assert.match(md, /`docs\/adr\/0001-use-stripe\.md`/, 'paths read the same on Windows and Linux');
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'out', 'dossier.json'), 'utf8')).sessions.length, 0);
 });
 

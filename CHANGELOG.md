@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.9.1 — 2026-12-03
+
+Fixes found by running 1.9.0 end to end on a demo repository (docs and story explainers, PNG art, insides, every audit rung).
+
+- **Automatic layout keeps the main path in one row.**
+  - The client in front of the edge opens the first column: before, a feeder with a single link became a "leaf" and hung below what it feeds.
+  - When every way out of a component ends in a leaf, the first one in `links` order takes the next column: worker → partner stays in the flow, and the DLQ hangs below.
+  - In a column, what carries the flow on sits on the main row and dead ends hang below. Before, a queue could land at the bottom of a column of five, with long diagonals across the stage.
+  - Columns open up for the longest label on a link between them, and a leaf whose link has a label gets half a row more.
+- **`make` no longer leaves failed attempts in the course.**
+  - When a ladder runs out, the presentation fields it touched are put back and the gaps it opened are closed again; its fixes are marked `reverted`.
+  - Fixes applied in the last round, which were never checked, are put back.
+  - The summary counts only the fixes that stayed.
+- **`make` stops trying label positions that cannot work.** A label longer than the line between its ends (`label-gap`) skips the `labelAt` rungs, in validate and in the audit.
+  - A new rung opens room instead. Between pinned ends, the far end and everything beyond it move 4 units along the link, zones stretch, and the author's layout is kept rather than dropped.
+  - A label cut at the edge of a phone screen goes to the author with a hint (the camera stops at zoom 0.3). Moving the label cannot fix it.
+- **`make` fixes link labels inside single-scene insides.** Inside views with `scene` and no `steps` were not reached.
+- **Two-line names on plain blocks:** the icon moves up and shrinks so the first line stays clear of it.
+- **`harvest --mode docs`** links Kubernetes workloads to what their container env names (`DATABASE_URL`, `REDIS_URL`…).
+- **`harvest` story:** dossier paths use `/` on Windows too.
+- **`vectorize`:** the install hint is `cargo install vtracer --version 0.6.4`. The 1.x crate is a library without the command.
+- **Tests:** fake keys in the harvest test are assembled at runtime, so GitHub secret scanning no longer flags them. New tests for autofix, layout and make (112 in total).
+
 ## 1.9.0 — 2026-12-02
 
 The skill reads a repository's structure for docs mode, turns PNG/JPG logos into course art, and the story harvester gets safer defaults.

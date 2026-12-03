@@ -18,6 +18,7 @@ function sources(src, scope, kind, id) {
   const scan = (holder) => {
     if (!isObj(holder)) return;
     add(holder.defs?.[kind]?.[id]);
+    add(holder.scene?.[kind]?.[id]); // an inside with a single scene and no steps
     for (const st of holder.steps || []) add(st?.scene?.[kind]?.[id]);
   };
   add(src.defs?.[kind]?.[id]);
@@ -58,10 +59,49 @@ const shrink = (src, scope, ids) => {
   for (const e of objs) e.s = Math.max(3, (e.s ?? 4) - 0.5);
   return objs.length ? `s −0.5 on ${ids.join(', ')}` : null;
 };
-const labelAt = (v) => (src, scope, ids) => {
+const labelAt = (v) => (src, scope, ids, t) => {
+  if (t?.short) return null; // the line is shorter than the label: no position along it can help
   const objs = links(src, scope, ids).filter((l) => l.labelAt !== v);
   for (const l of objs) l.labelAt = v;
   return objs.length ? `labelAt ${v} on link ${ids.join(', ')}` : null;
+};
+// Every authored entity object of one lesson or inside (course-level defs are shared: left alone).
+function scopeEntities(src, scope) {
+  const out = [];
+  const add = (o) => { if (isObj(o)) for (const v of Object.values(o)) if (isObj(v) && !out.includes(v)) out.push(v); };
+  const h = scope.inside ? src.insides?.[scope.inside] : scope.lesson ? lessonById(src, scope.lesson) : null;
+  if (!isObj(h)) return out;
+  add(h.defs?.entities); add(h.scene?.entities);
+  for (const st of h.steps || []) add(st?.scene?.entities);
+  return out;
+}
+const isNum = (v) => typeof v === 'number';
+// Opens a gap: every pinned entity at or beyond `cut` along `axis` (in direction `dir`) moves by `delta`;
+// zones beyond move, zones across the cut stretch. Returns how many objects moved.
+function shift(src, scope, axis, cut, delta, dir = Math.sign(delta)) {
+  const beyond = (v) => (dir > 0 ? v >= cut : v <= cut), [lo, hi] = axis === 'x' ? ['x0', 'x1'] : ['y0', 'y1'];
+  const near = dir > 0 ? lo : hi, far = dir > 0 ? hi : lo;
+  let n = 0;
+  for (const e of scopeEntities(src, scope)) {
+    if (isNum(e[axis]) && beyond(e[axis])) { e[axis] += delta; n++; }
+    if (isNum(e[lo]) && isNum(e[hi])) {
+      if (beyond(e[near])) { e[lo] += delta; e[hi] += delta; n++; } else if (beyond(e[far])) { e[far] += delta; n++; }
+    }
+  }
+  return n;
+}
+const pinned = (src, scope, id) => sources(src, scope, 'entities', id).find((e) => isNum(e.x) && isNum(e.y));
+// Both ends written by the author: keep their layout and make room instead of dropping it.
+const spread = (by) => (src, scope, ids, t) => {
+  const l = links(src, scope, ids).find((x) => x.from && x.to);
+  const a = l && pinned(src, scope, l.from), b = l && pinned(src, scope, l.to);
+  if (!a || !b) return null;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (!dx && !dy) return null;
+  const axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y', delta = by * Math.sign(axis === 'x' ? dx : dy), cut = b[axis];
+  if (!shift(src, scope, axis, cut, delta)) return null;
+  t?.state?.shifts.push({ axis, cut, delta });
+  return `moved ${l.to} and what lies beyond it ${by} units along ${axis} (room for the label)`;
 };
 const dropLinkEnds = (src, scope, ids) => {
   const ends = [...new Set(links(src, scope, ids).flatMap((l) => [l.from, l.to]).filter(Boolean))];
@@ -107,13 +147,13 @@ const recapLast = (src, scope, ids, f) => {
 
 export const LADDERS = {
   overlap: [dropXY, pillsBelow, shrink],
-  'label-gap': [labelAt(0.35), labelAt(0.65), dropLinkEnds],
+  'label-gap': [labelAt(0.35), labelAt(0.65), spread(4), spread(4), dropLinkEnds],
   'label-long': [splitLabel],
   'lesson-unlisted': [listLesson],
   'chapter-last': [recapLast],
   // snapshot audit codes; link labels are told apart by `links` on the issue
   covers: [pillsBelow, dropXY, shrink],
-  'covers-link': [labelAt(0.35), labelAt(0.65), labelAt(0.25), labelAt(0.75), dropLinkEnds],
+  'covers-link': [labelAt(0.35), labelAt(0.65), labelAt(0.25), labelAt(0.75), spread(4), spread(4), dropLinkEnds],
   hud: [pillsBelow, dropXY],
   clipped: [pillsBelow, dropXY],
 };
@@ -122,14 +162,15 @@ export const LADDERS = {
 export function fixTarget(x) {
   if (x.kind) { // audit issue (snapshot.mjs or the static audit): a link label involved → move the label; else the entity's pills/position
     const links = x.links || [];
-    const code = x.code === 'blocked' ? 'blocked' : links.length ? 'covers-link' : x.code === 'overlap' ? 'covers' : x.code;
+    const code = x.code === 'blocked' ? 'blocked' : links.length && x.code !== 'clipped' ? 'covers-link' : x.code === 'overlap' ? 'covers' : x.code;
     const ids = code === 'covers-link' ? links : x.ids || [];
     const scope = x.inside ? { inside: x.inside } : { lesson: x.lesson };
     return { key: `${code}|${x.inside || x.lesson}|${[...ids].sort().join(',')}`, code, scope, ids, path: '' };
   }
   const m = /^lessons\.([^.[]+)|^insides\.([^.[]+)/.exec(x.path) || [];
   const scope = m[2] ? { inside: m[2] } : m[1] ? { lesson: m[1] } : {};
-  return { key: `${x.code}|${x.path.replace(/\.steps\[\d+\].*/, '')}|${[...x.ids].sort().join(',')}`, code: x.code, scope, ids: x.ids, path: x.path };
+  const gap = /~(\d+) px of line; ~(\d+) px label/.exec(x.msg || '');
+  return { short: !!gap && +gap[1] < +gap[2], key: `${x.code}|${x.path.replace(/\.steps\[\d+\].*/, '')}|${[...x.ids].sort().join(',')}`, code: x.code, scope, ids: x.ids, path: x.path };
 }
 
 export const fixable = (t) => !!LADDERS[t.code] && (t.ids.length > 0 || ['lesson-unlisted', 'chapter-last'].includes(t.code));
@@ -143,4 +184,28 @@ export function applyRung(src, t, from = 0) {
     if (did) return { rung: r, did };
   }
   return null;
+}
+
+// A target whose ladder ran out leaves the course as it found it: the presentation fields of what it
+// touched are put back and the gaps it opened are closed again (a failed rung is not a fix).
+const LINK_CODES = new Set(['label-gap', 'covers-link']);
+const FIELDS = ['x', 'y', 'at', 'pills', 's', 'label', 'labelAt'];
+const pick = (o) => Object.fromEntries(FIELDS.map((f) => [f, o[f]]));
+export function capture(src, t) {
+  const isLink = LINK_CODES.has(t.code);
+  const ends = isLink ? [...new Set(links(src, t.scope, t.ids).flatMap((l) => [l.from, l.to]).filter(Boolean))] : t.ids;
+  return {
+    entities: ends.map((id) => [id, sources(src, t.scope, 'entities', id).map(pick)]),
+    links: isLink ? t.ids.map((id) => [id, sources(src, t.scope, 'links', id).map(pick)]) : [],
+  };
+}
+export function restore(src, t, state) {
+  for (const s of [...state.shifts].reverse()) shift(src, t.scope, s.axis, s.cut + s.delta, -s.delta, Math.sign(s.delta));
+  state.shifts = [];
+  for (const kind of ['entities', 'links']) for (const [id, vals] of state.snap[kind]) {
+    sources(src, t.scope, kind, id).forEach((o, i) => {
+      const v = vals[i];
+      if (v) for (const f of FIELDS) if (v[f] === undefined) delete o[f]; else o[f] = v[f];
+    });
+  }
 }

@@ -5,10 +5,10 @@
 An entity without `x`/`y` (in `defs`, in `insides.*.defs` or inline in a step) is positioned at build time by `scripts/lib/layout.mjs`:
 
 - **Columns by flow.** The column is the distance from the flow's origin, following the `links` (the entities nobody calls). Round-trip cycles do not stretch the scene: the way back becomes a return link.
-- **Leaves beside.** A database, cache or key that only talks to one central component (3 or more neighbors) sits in that component's column, just below. Up to 2 per component; with more, they become a column (fan-out).
-- **Order** within the column by barycenter of the predecessors, to untangle links.
+- **Leaves beside.** A database, cache or key that only talks to one central component (3 or more neighbors) sits in that component's column, just below. Up to 2 per component; with more, they become a column (fan-out). Two exceptions keep the main path in one row: a feeder that is the only way into its component (the client in front of the edge) opens the first column, and when every way out of a component ends in a leaf, the first of them in `links` order (worker → partner, before worker → DLQ) takes the next column.
+- **Order** within the column: what carries the flow on to a later column takes the main row, dead ends hang below; then barycenter of the predecessors, to untangle links.
 - **Lanes.** Long flows break into lanes of up to 6 columns, in a serpentine; the number of columns is what gives the biggest zoom on a 16:10 stage.
-- **Spacing** by the largest object: about 210 px between columns (fits a link label) and 133 px between rows (object + plaque). Links without a route become `via: "straight"`.
+- **Spacing** by the largest object: about 210 px between columns and 133 px between rows (object + plaque). Columns open up for the longest label on a link between them, and a leaf whose link has a label gets half a row more. Links without a route become `via: "straight"`.
 
 In other words: declare **what exists and who talks to whom**; for the layout, the order and direction of the `links` matter. Entities with `x`/`y` (and `zone`, `crowd`, `queue`, `panel`) keep the position you wrote, so you can pin just one piece. Mixing the two needs care: the layout does not dodge pinned pieces, and `validate` warns when they collide.
 

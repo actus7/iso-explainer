@@ -51,9 +51,19 @@ export function autoLayout(entities, steps = [], links = {}) {
   for (const [a, b] of edges) if (nodes.has(a) && nodes.has(b) && a !== b) { nbrs.get(a).add(b); nbrs.get(b).add(a); }
   const leafOf = new Map();
   for (const id of ids) { const [p] = nbrs.get(id); if (nbrs.get(id).size === 1 && nbrs.get(p).size >= 3) leafOf.set(id, p); } // only beside a hub: chain ends stay in the chain
+  // a feeder that is the only way into its component starts the flow (the client in front of the edge):
+  // it opens the first column instead of hanging beside what it feeds
+  const into = (id, but) => edges.some(([a, b]) => b === id && a !== but && a !== id && nodes.has(a));
+  for (const [leaf, p] of [...leafOf]) if (!into(leaf, p) && !into(p, leaf)) leafOf.delete(leaf);
   // a component with many leaves is a fan (one worker per bolt, one replica per zone): keep those as a column
   const leafCount = new Map(); for (const p of leafOf.values()) leafCount.set(p, (leafCount.get(p) || 0) + 1);
   for (const [leaf, p] of [...leafOf]) if (leafCount.get(p) > 2) leafOf.delete(leaf);
+  // the flow goes on: when every way out of a component ends in a leaf, the first of them (in link
+  // order: worker → partner before worker → DLQ) takes the next column instead of hanging below
+  for (const p of new Set(leafOf.values())) {
+    const outs = edges.filter(([a, b]) => a === p && b !== p && nodes.has(b));
+    if (outs.length && outs.every(([, b]) => leafOf.has(b))) leafOf.delete(outs[0][1]);
+  }
   const core = ids.filter((id) => !leafOf.has(id));
   const roots = core.filter((id) => !edges.some(([a, b]) => b === id && core.includes(a) && a !== id));
   for (const id of roots.length ? roots : [core[0]]) bfs(id);
@@ -73,7 +83,9 @@ export function autoLayout(entities, steps = [], links = {}) {
       if (!cols[c]) continue;
       const pos = new Map(); (cols[c - 1] || []).forEach((id, i) => pos.set(id, i));
       const bary = (id) => { const p = preds.get(id).filter((x) => pos.has(x)); return p.length ? p.reduce((s, x) => s + pos.get(x), 0) / p.length : Infinity; };
-      cols[c] = [...cols[c]].sort((a, b) => bary(a) - bary(b));
+      // what carries the flow on to a later column takes the main row; dead ends hang below it
+      const on = (id) => (edges.some(([a, b]) => a === id && (rank.get(b) ?? -1) > c) ? 0 : 1);
+      cols[c] = [...cols[c]].sort((a, b) => on(a) - on(b) || bary(a) - bary(b));
     }
   }
   for (const [leaf, p] of leafOf) { const col = cols[rank.get(p)]; col.splice(col.indexOf(p) + 1, 0, leaf); }
@@ -81,14 +93,21 @@ export function autoLayout(entities, steps = [], links = {}) {
   // spacing from the largest object: column step leaves room for a link label between objects;
   // slot step leaves room for the object height, its name plate and pills
   const big = Math.max(...ids.map((id) => sizeOf(nodes.get(id)[0])));
-  const R = big + 3.5, S = big + 5.5; // ≈ 210 px between columns, 133 px between rows (object + name plate) for s = 4
+  // A column step is 28·R px on screen and the objects take 28·big of it: the rest must hold the longest
+  // label written on a link between columns (pill ≈ 5.8 px per char + 22, as geometry.mjs measures it).
+  const across = edges.filter(([a, b, l]) => l.label && nodes.has(a) && nodes.has(b) && rank.get(a) !== rank.get(b));
+  const labelPx = Math.max(0, ...across.map(([, , l]) => Math.max(...String(l.label).split('\n').map((t) => t.length)) * 5.8 + 22));
+  const R = big + Math.max(3.5, (labelPx + 16) / 28), S = big + 5.5; // ≈ 210 px between columns, 133 px between rows for s = 4
   // Long flows wrap into bands of ≤ MAX_COLS columns, laid out as a serpentine: the next band runs
   // back right → left just below, so the link that crosses bands is short and vertical, and the
   // whole picture stays close to the stage's proportions instead of one thin, tiny row.
   // Columns per band: pick the wrap that gives the largest zoom on a 16:10 stage (screen px:
   // a column step is 28·R wide, a row step 14·S tall).
+  // a leaf whose link carries a label gets half a slot more: one slot leaves no line for the label
+  const labeled = new Set(edges.filter(([a, b, l]) => l.label && (leafOf.get(a) === b || leafOf.get(b) === a)).map(([a, b]) => (leafOf.has(a) ? a : b)));
+  const extra = (col) => (col || []).filter((id) => labeled.has(id)).length * 0.5;
   const n = cols.length;
-  const slotsOf = (per) => Array.from({ length: Math.ceil(n / per) }, (_, b) => Math.max(1, ...cols.slice(b * per, b * per + per).map((c) => c?.length || 0)));
+  const slotsOf = (per) => Array.from({ length: Math.ceil(n / per) }, (_, b) => Math.max(1, ...cols.slice(b * per, b * per + per).map((c) => (c?.length || 0) + extra(c))));
   const zoomOf = (per) => { const sl = slotsOf(per); const w = (per - 1) * 28 * R + 180, h = (sl.reduce((a, v) => a + v, 0) + 0.6 * (sl.length - 1) - 1) * 14 * S + 200; return Math.min(1440 / w, 900 / h); };
   let per = Math.min(n, MAX_COLS);
   for (let p = 2; p <= Math.min(n, MAX_COLS); p++) if (zoomOf(p) > zoomOf(per) + 1e-9) per = p;
@@ -99,8 +118,10 @@ export function autoLayout(entities, steps = [], links = {}) {
   cols.forEach((col, c) => {
     if (!col) return;
     const b = Math.floor(c / per), i = c % per, column = b % 2 ? per - 1 - i : i;
+    let off = 0;
     col.forEach((id, j) => {
-      const k = bandTop[b] + j;
+      if (labeled.has(id)) off += 0.5;
+      const k = bandTop[b] + j + off;
       const x = Math.round((column * R + k * S) * 10) / 10, y = Math.round((column * R - k * S) * 10) / 10;
       for (const o of nodes.get(id)) { o.x = x; o.y = y; }
     });
